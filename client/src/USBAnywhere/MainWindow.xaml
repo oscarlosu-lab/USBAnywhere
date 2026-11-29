@@ -36,7 +36,7 @@
 
                 <!-- Logo and Title -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="15,0,0,0">
-                    <TextBlock Text="🌐 USBAnywhere" 
+                    <TextBlock x:Name="txtAppTitle" Text="🌐 USBAnywhere"
                                FontSize="18" FontWeight="Bold" 
                                Foreground="{DynamicResource AccentOrange}"
                                VerticalAlignment="Center"/>

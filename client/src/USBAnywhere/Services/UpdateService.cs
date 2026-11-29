@@ -24,6 +24,7 @@ public class UpdateService : IUpdateService
     private readonly ILogger<UpdateService> _logger;
     private readonly IEnvironmentService _env;
     private readonly HttpClient _httpClient;
+    public string CurrentVersion => _currentVersion;
 
     public UpdateService(ILogger<UpdateService> logger, IEnvironmentService env)
     {
