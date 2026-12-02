@@ -17,7 +17,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,10">
-            <TextBlock Text="Token UA2 (opcional, rellena todo automáticamente):" Foreground="{DynamicResource ForegroundSecondary}" FontSize="11"/>
+            <TextBlock x:Name="lblUa2Token" Text="Token UA2 (opcional, rellena todo automáticamente):" Foreground="{DynamicResource ForegroundSecondary}" FontSize="11"/>
             <TextBox x:Name="txtUa2Token" Height="28" Margin="0,4,0,0" TextChanged="TxtUa2Token_TextChanged"/>
         </StackPanel>
 
@@ -28,11 +28,11 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-                <TextBlock Text="Host / IP del Servidor:" Foreground="{DynamicResource ForegroundPrimary}" FontSize="11"/>
+                <TextBlock x:Name="lblHost" Text="Host / IP del Servidor:" Foreground="{DynamicResource ForegroundPrimary}" FontSize="11"/>
                 <TextBox x:Name="txtHost" Height="28" Margin="0,4,0,0"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
-                <TextBlock Text="Código (6 dígitos):" Foreground="{DynamicResource ForegroundPrimary}" FontSize="11"/>
+                <TextBlock x:Name="lblCode" Text="Código (6 dígitos):" Foreground="{DynamicResource ForegroundPrimary}" FontSize="11"/>
                 <TextBox x:Name="txtCode" Height="28" Margin="0,4,0,0" MaxLength="6"/>
             </StackPanel>
         </Grid>

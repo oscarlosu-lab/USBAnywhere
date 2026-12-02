@@ -2,7 +2,7 @@
 
 🌐 **Language / Idioma:** **English** | [Español](README_ES.md)
 
-**v3.6.1** | [🌍 Official Website](https://oscarlosu-lab.github.io/USBAnywhere/) | [📦 Releases & Downloads](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest) | [🌐 USBAnywhere Server (Windows & macOS)](https://github.com/oscarlosu-lab/USBAnywhere-Server) | [📱 USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android) | [💬 Reddit Community](https://www.reddit.com/r/UsbAnywhere/) | [📖 User Manual](docs/USAGE_EN.md) | [🌐 VPN Connection](docs/VPN_INTERNET_EN.md)
+**v3.6.2** | [🌍 Official Website](https://oscarlosu-lab.github.io/USBAnywhere/) | [📦 Releases & Downloads](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest) | [🌐 USBAnywhere Server (Windows & macOS)](https://github.com/oscarlosu-lab/USBAnywhere-Server) | [📱 USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android) | [💬 Reddit Community](https://www.reddit.com/r/UsbAnywhere/) | [📖 User Manual](docs/USAGE_EN.md) | [🌐 VPN Connection](docs/VPN_INTERNET_EN.md)
 
 > **Why pay $49.00 per server and be restricted to a single USB device?**
 > **USBAnywhere** connects **unlimited** remote USB peripherals over LAN, Wi-Fi, and Internet with **zero licensing fees**, **Microsoft WHQL-certified drivers**, and **tunable ultra-low latency**.
@@ -51,7 +51,7 @@ The project continues to evolve through a mix of usability, interoperability, an
 
 ## ⚔️ Why Switch from VirtualHere to USBAnywhere?
 
-| Feature | **USBAnywhere v3.6.1** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
+| Feature | **USBAnywhere v3.6.2** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
 | :--- | :---: | :---: | :---: | :---: |
 | **Price & License** | **100% Free & Open Source (GPLv3)** | $49.00 USD / Server | ~$15–$30+ / mo SaaS | $159.00+ USD |
 | **Simultaneous Devices (Free)** | **♾️ Unlimited** | ⚠️ 1 Device Only | ❌ 20-min Trial / 1 Conn | ❌ Trial Expired |
@@ -101,6 +101,12 @@ Connect your diode laser (GRBL/Ruida) and overhead alignment camera simultaneous
 
 ---
 
+## 🆕 What's New in v3.6.2
+
+- 🌐 **Complete EN/ES Localization (`#27`)**: Fixed duplicate `btn_pair` override, localized `PairServerDialog` and runtime pairing/API logs, and added `[CustomMessages]` to the Windows installer.
+- 🔍 **CIDR-Aware LAN Subnet Scanning (`#28`)**: Uses the interface's actual `IPv4Mask` (`/22`, `/23`, `/25`, etc.) for host enumeration and real subnet broadcast probes instead of assuming `/24`.
+- 🏷️ **Window Title Version**: Displays the current app version dynamically in the Windows Client title bar.
+
 ## 🆕 What's New in v3.6.0
 - 🔐 **Zero-Config 6-Digit / `UA2:` Pairing & Pinned TLS 1.3 Tunneling** - One-click pairing (`PairServerDialog` GUI + `--pair` CLI) and automatic SHA-256 certificate-pinned loopback TLS bridging in `UsbipService`.
 - 🎬 **Multi-Provider Streaming Handoff** - Automatic detection and per-device `only-during-stream` attach/detach for **Sunshine, Apollo, Vibeshine, Vibepollo, Parsec, and Steam Remote Play**.
@@ -149,16 +155,16 @@ Connect your diode laser (GRBL/Ruida) and overhead alignment camera simultaneous
 ## 📦 Installation
 
 ### Option 1: Portable (No installation required)
-1. Download from [USBAnywhere Releases (v3.6.1)](https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v3.6.1):
-   - **Windows x64**: `USBAnywhere-v3.6.1-x64.zip`
-   - **Windows ARM64**: `USBAnywhere-v3.6.1-arm64.zip` (Surface Pro X, Snapdragon X Elite, etc.)
+1. Download from [USBAnywhere Releases (v3.6.2)](https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v3.6.2):
+   - **Windows x64**: `USBAnywhere-v3.6.2-x64.zip`
+   - **Windows ARM64**: `USBAnywhere-v3.6.2-arm64.zip` (Surface Pro X, Snapdragon X Elite, etc.)
    - **Linux Client & Server Suite**: Run [`scripts/install-server.sh`](scripts/install-server.sh) (see 1-line installer below)
 2. Extract the ZIP to any folder
 3. Run `USBAnywhere.exe` as Administrator
 4. Done!
 
 ### Option 2: Installer (x64 Recommended)
-1. Download `USBAnywhere_Setup_v3.6.1.exe` from [USBAnywhere Releases (v3.6.1)](https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v3.6.1)
+1. Download `USBAnywhere_Setup_v3.6.2.exe` from [USBAnywhere Releases (v3.6.2)](https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v3.6.2)
 2. Run the installer as Administrator
 3. Follow the installation wizard
 

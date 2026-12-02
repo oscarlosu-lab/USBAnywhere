@@ -1,5 +1,14 @@
 # CHANGELOG - USBAnywhere
 
+## [3.6.2] - 2026-12-02
+
+### Fixed
+- **English Translations & Bilingual Installer (`#27`)**: Removed duplicate `btn_pair` dictionary entry overriding English text, localized `PairServerDialog` and runtime pairing/API-token/attach-mode log messages, and localized Inno Setup tasks and uninstall shortcuts via `[CustomMessages]`.
+- **CIDR-Aware Subnet Discovery (`#28`)**: Replaced hardcoded `/24` assumption with actual interface `IPv4Mask` detection (`NetworkScanner.BuildCidrFromInterface`), real subnet broadcast UDP `3241` probing, bounded TCP scan concurrency (`96`), and a `4094`-host window centered on the local IP for large subnets.
+
+### Added
+- **Dynamic Window Title Version**: Displays the current application version in the Windows Client window title (`1fccc78`).
+
 ## [3.6.1] - 2026-11-28
 
 ### Fixed

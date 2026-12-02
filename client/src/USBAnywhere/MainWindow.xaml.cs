@@ -435,7 +435,7 @@ public partial class MainWindow : Window
         try
         {
             var subnet = GetLocalSubnet();
-            AddLocalizedLog("Info", "log_scanning_subnet", subnet);
+            AddLocalizedLog("Info", "log_scanning_subnet", NetworkScanner.FormatCidrDisplay(subnet));
 
             var servers = await _networkScanner.ScanNetworkAsync(subnet);
 
@@ -1004,11 +1004,11 @@ public partial class MainWindow : Window
 
     private void BtnPair_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new Views.PairServerDialog(_config, txtServerIP.Text) { Owner = this };
+        var dlg = new Views.PairServerDialog(_config, txtServerIP.Text, _localization, _currentLanguage) { Owner = this };
         if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.PairedHost))
         {
             txtServerIP.Text = dlg.PairedHost;
-            AddLog("Success", $"Emparejado con {dlg.PairedHost}");
+            AddLocalizedLog("Success", "log_paired_success", dlg.PairedHost);
         }
     }
 
@@ -1048,7 +1048,7 @@ public partial class MainWindow : Window
             _config.Save(cfg);
         }
         System.Windows.Clipboard.SetText(cfg.LocalApiToken);
-        AddLog("Success", "Token Bearer de API Local copiado al portapapeles");
+        AddLocalizedLog("Success", "log_api_token_copied");
     }
 
     private void ChkSessionIsolation_Click(object sender, RoutedEventArgs e)
@@ -1082,7 +1082,7 @@ public partial class MainWindow : Window
                     target.AttachMode = mode;
                     _config.Save(cfg);
                 }
-                AddLog("Info", $"Modo de conexión para {fav.Description} -> {mode}");
+                AddLocalizedLog("Info", "log_attach_mode_updated", fav.Description, mode);
             }
         }
     }
@@ -1308,7 +1308,9 @@ public partial class MainWindow : Window
 
         try
         {
-            var servers = await _networkScanner.ScanNetworkAsync(GetLocalSubnet());
+            var subnet = GetLocalSubnet();
+            AddLocalizedLog("Info", "log_scanning_subnet", NetworkScanner.FormatCidrDisplay(subnet));
+            var servers = await _networkScanner.ScanNetworkAsync(subnet);
 
             nodeHubs.Items.Clear();
             foreach (var server in servers)
@@ -1381,8 +1383,7 @@ public partial class MainWindow : Window
                         if (addrStr.StartsWith("169.254.", StringComparison.Ordinal))
                             continue;
 
-                        var parts = addrStr.Split('.');
-                        var subnet = $"{parts[0]}.{parts[1]}.{parts[2]}";
+                        var subnet = NetworkScanner.BuildCidrFromInterface(ip.Address, ip.IPv4Mask);
                         if (hasGateway)
                             return subnet;
                         fallbackSubnet ??= subnet;
@@ -1393,7 +1394,7 @@ public partial class MainWindow : Window
                 return fallbackSubnet;
         }
         catch (Exception dbgEx) { System.Diagnostics.Debug.WriteLine($"[MainWindow.xaml] {dbgEx.Message}"); }
-        return "192.168.1";
+        return "192.168.1.0/24";
     }
 
     #endregion

@@ -8,30 +8,62 @@ namespace USBAnywhere.Views;
 public partial class PairServerDialog : Window
 {
     private readonly IConfigService _config;
+    private readonly ILocalizationService _localization;
+    private readonly string _language;
+
     public string? PairedHost { get; private set; }
 
-    public PairServerDialog(IConfigService config, string? initialHost = null)
+    public PairServerDialog(
+        IConfigService config,
+        string? initialHost = null,
+        ILocalizationService? localization = null,
+        string language = "es")
     {
         _config = config;
+        _localization = localization ?? new LocalizationService();
+        _language = string.IsNullOrWhiteSpace(language) ? "es" : language;
+
         InitializeComponent();
+        ApplyLocalization();
+
         if (!string.IsNullOrWhiteSpace(initialHost))
+        {
             txtHost.Text = initialHost.Trim();
+        }
+    }
+
+    private void ApplyLocalization()
+    {
+        Title = _localization.GetText("pair_title", _language);
+        lblUa2Token.Text = _localization.GetText("pair_ua2_label", _language);
+        lblHost.Text = _localization.GetText("pair_host_label", _language);
+        lblCode.Text = _localization.GetText("pair_code_label", _language);
+        chkUseTls.Content = _localization.GetText("pair_tls_check", _language);
+        btnCancel.Content = _localization.GetText("pair_btn_cancel", _language);
+        btnPairNow.Content = _localization.GetText("pair_btn_confirm", _language);
     }
 
     private void TxtUa2Token_TextChanged(object sender, TextChangedEventArgs e)
     {
         var parsed = PairingClientService.ParseUa2Token(txtUa2Token.Text);
-        if (parsed == null) return;
+        if (parsed == null)
+        {
+            return;
+        }
+
         txtHost.Text = parsed.Value.Host;
         txtCode.Text = parsed.Value.Code;
         chkUseTls.IsChecked = parsed.Value.TlsPort > 0 && !string.IsNullOrWhiteSpace(parsed.Value.TlsFingerprint);
-        txtPairStatus.Text = $"Token UA2 válido para {parsed.Value.ServerName} ({parsed.Value.Host})";
+        txtPairStatus.Text = string.Format(
+            _localization.GetText("pair_status_ua2_valid", _language),
+            parsed.Value.ServerName,
+            parsed.Value.Host);
     }
 
     private async void BtnPairNow_Click(object sender, RoutedEventArgs e)
     {
         btnPairNow.IsEnabled = false;
-        txtPairStatus.Text = "Emparejando...";
+        txtPairStatus.Text = _localization.GetText("pair_status_pairing", _language);
         try
         {
             var host = txtHost.Text.Trim();
@@ -57,7 +89,10 @@ public partial class PairServerDialog : Window
 
             PairedHost = entry.Host;
             var fpPreview = string.IsNullOrEmpty(entry.TlsFingerprint) ? "N/A" : entry.TlsFingerprint[..Math.Min(16, entry.TlsFingerprint.Length)];
-            txtPairStatus.Text = $"Emparejado con {entry.ServerName} (SHA-256: {fpPreview}...)";
+            txtPairStatus.Text = string.Format(
+                _localization.GetText("pair_status_paired", _language),
+                entry.ServerName,
+                fpPreview);
             DialogResult = true;
             Close();
         }

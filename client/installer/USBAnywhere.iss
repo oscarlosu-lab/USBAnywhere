@@ -3,7 +3,7 @@
 
 #define MyAppName "USBAnywhere"
 #ifndef MyAppVersion
-#define MyAppVersion "3.6.1"
+#define MyAppVersion "3.6.2"
 #endif
 #define MyAppPublisher "SnakeFoxu (OscarLosu)"
 #define MyAppURL "https://github.com/oscarlosu-lab/USBAnywhere"
@@ -42,10 +42,26 @@ UsedUserAreasWarning=no
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[CustomMessages]
+spanish.StartupTask=Iniciar con Windows
+spanish.AdditionalOptionsGroup=Opciones adicionales:
+spanish.InstallDriversTask=Instalar drivers USB/IP (requiere reinicio)
+spanish.DriversConfigGroup=Configuración de drivers:
+spanish.InstallingFilterMsg=Instalando filtro USB/IP...
+spanish.CleaningNodesMsg=Limpiando nodos virtuales previos...
+spanish.InstallingUdeMsg=Instalando controlador emulado USB/IP (UDE)...
+english.StartupTask=Start with Windows
+english.AdditionalOptionsGroup=Additional options:
+english.InstallDriversTask=Install USB/IP drivers (requires reboot)
+english.DriversConfigGroup=Driver configuration:
+english.InstallingFilterMsg=Installing USB/IP filter driver...
+english.CleaningNodesMsg=Cleaning previous virtual nodes...
+english.InstallingUdeMsg=Installing emulated USB/IP controller (UDE)...
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "startupicon"; Description: "Iniciar con Windows"; GroupDescription: "Opciones adicionales:"; Flags: unchecked
-Name: "installdrivers"; Description: "Instalar drivers USB/IP (requiere reinicio)"; GroupDescription: "Configuración de drivers:"; Flags: unchecked
+Name: "startupicon"; Description: "{cm:StartupTask}"; GroupDescription: "{cm:AdditionalOptionsGroup}"; Flags: unchecked
+Name: "installdrivers"; Description: "{cm:InstallDriversTask}"; GroupDescription: "{cm:DriversConfigGroup}"; Flags: unchecked
 
 [Files]
 Source: "Portable\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
@@ -70,9 +86,9 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 ; Install USB/IP drivers if selected (remove any previous UDE node first to prevent duplicates)
 ; Skip usbip2_filter on Windows To Go / USB-booted Windows (PortableOperatingSystem != 0) to prevent boot-hub veto BSOD
-Filename: "pnputil.exe"; Parameters: "/add-driver ""{app}\drivers\usbip2_filter.inf"" /install"; StatusMsg: "Instalando filtro USB/IP..."; Tasks: installdrivers; Check: IsNotPortableOS; Flags: runhidden waituntilterminated
-Filename: "{app}\devnode.exe"; Parameters: "remove ROOT\USBIP_WIN2\UDE root"; StatusMsg: "Limpiando nodos virtuales previos..."; Tasks: installdrivers; Flags: runhidden waituntilterminated skipifdoesntexist
-Filename: "{app}\devnode.exe"; Parameters: "install ""{app}\drivers\usbip2_ude.inf"" ROOT\USBIP_WIN2\UDE"; StatusMsg: "Instalando controlador emulado USB/IP (UDE)..."; Tasks: installdrivers; Flags: runhidden waituntilterminated skipifdoesntexist
+Filename: "pnputil.exe"; Parameters: "/add-driver ""{app}\drivers\usbip2_filter.inf"" /install"; StatusMsg: "{cm:InstallingFilterMsg}"; Tasks: installdrivers; Check: IsNotPortableOS; Flags: runhidden waituntilterminated
+Filename: "{app}\devnode.exe"; Parameters: "remove ROOT\USBIP_WIN2\UDE root"; StatusMsg: "{cm:CleaningNodesMsg}"; Tasks: installdrivers; Flags: runhidden waituntilterminated skipifdoesntexist
+Filename: "{app}\devnode.exe"; Parameters: "install ""{app}\drivers\usbip2_ude.inf"" ROOT\USBIP_WIN2\UDE"; StatusMsg: "{cm:InstallingUdeMsg}"; Tasks: installdrivers; Flags: runhidden waituntilterminated skipifdoesntexist
 ; Launch application
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent runascurrentuser
 
