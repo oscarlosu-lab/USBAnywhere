@@ -89,8 +89,10 @@ namespace USBAnywhere.Services
             if (!string.IsNullOrWhiteSpace(hardwareId))
             {
                 var vid = hardwareId.Split(':')[0].Trim().ToLowerInvariant();
-                // Sony, Microsoft, Nintendo, GameSir, Logitech, Razer, 8BitDo, Thrustmaster, Fanatec, SteelSeries, Corsair, Elgato
-                if (vid is "054c" or "045e" or "057e" or "3537" or "046d" or "1532" or "2dc8" or "044f" or "0eb7" or "1038" or "1b1c" or "0fd9")
+                // Sony, Microsoft, Nintendo, GameSir, Logitech, Razer, 8BitDo, Thrustmaster, Fanatec, SteelSeries, Corsair, Elgato,
+                // MOZA Racing, Cammus, VKB, Virpil, Winwing, Saitek/Logitech Flight, Honeycomb
+                if (vid is "054c" or "045e" or "057e" or "3537" or "046d" or "1532" or "2dc8" or "044f" or "0eb7" or "1038" or "1b1c" or "0fd9"
+                    or "346e" or "3416" or "231d" or "3344" or "4098" or "06a3" or "294b")
                 {
                     return true;
                 }
@@ -102,9 +104,10 @@ namespace USBAnywhere.Services
                 string[] interactiveKeywords =
                 {
                     "hid", "controller", "gamepad", "dualsense", "dualshock", "wireless controller",
-                    "xbox", "gamesir", "8bitdo", "joystick", "wheel", "pedal", "mouse", "keyboard",
-                    "receiver", "lightspeed", "dongle", "audio", "headset", "microphone", "dac",
-                    "sound", "speaker", "webcam", "camera", "input"
+                    "xbox", "gamesir", "8bitdo", "joystick", "wheel", "pedal", "throttle", "rudder",
+                    "hotas", "yoke", "flight", "racing", "moza", "cammus", "virpil", "winwing", "vkb",
+                    "mouse", "keyboard", "receiver", "lightspeed", "dongle", "audio", "headset",
+                    "microphone", "dac", "sound", "speaker", "webcam", "camera", "input"
                 };
                 foreach (var kw in interactiveKeywords)
                 {

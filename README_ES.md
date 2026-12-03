@@ -270,11 +270,20 @@ Si USBAnywhere te ha servido para tu simulador, streaming o taller maker sin cab
 
 ---
 
+## 📜 Historia del Proyecto y Transparencia
+
+USBAnywhere nació como una interfaz gráfica abierta para Windows y Linux sobre los drivers WHQL firmados por Microsoft de [`usbip-win2`](https://github.com/vadimgrn/usbip-win2) (**Vadim Grn**) y la pila USB/IP de Linux, continuando el flujo multidispositivo iniciado por **OctoWrt**.
+
+- **100% Código Abierto y Auditable**: Cada release se compila directamente desde el código público mediante GitHub Actions con hashes `SHA256SUMS.txt` verificables y dependencias documentadas.
+- **Sin Telemetría Oculta ni Servicios Ocultos**: El cliente solo se comunica con los servidores USB/IP que configuras (más comprobaciones opcionales de actualización en GitHub Releases bajo tu confirmación).
+- **Atribución Clara**: Todos los autores upstream, testers de la comunidad y colaboradores aparecen acreditados explícitamente abajo.
+
 ## 🙏 Créditos
 
 | Proyecto | Autor | Contribución |
 |----------|-------|--------------|
 | [usbip-win2](https://github.com/vadimgrn/usbip-win2) | **Vadim Grn** | Drivers USB/IP firmados por Microsoft (WHQL certified). Core del cliente Windows. |
+| **Comunidad y Testers** | **[@drowhunter](https://github.com/drowhunter)**, **r/UsbAnywhere**, **@C-Losch**, **@50P15**, **@MaestroLiendre** | Feedback de arranque Windows `asInvoker` + elevación UAC bajo demanda, pruebas Logitech Unifying/K400 (`046d:c52b`/`c532`), validación SimRacing/Flight-Sim y reportes en hardware real. |
 | [OctoWrt](https://github.com/ihrapsa/OctoWrt) | **ihrapsa** | Guía original para OpenWrt en CrealityBox. Inspiración para soporte de dispositivos embebidos. |
 | [OctoWrt Fork](https://github.com/shivajiva101/OctoWrt) | **ShivaJiva** | Mantenimiento activo de OctoWrt. Releases actualizados para CrealityBox. |
 | [USB/IP](https://www.kernel.org/doc/html/latest/usb/usbip_protocol.html) | **Linux Kernel** | Protocolo original USB/IP |
