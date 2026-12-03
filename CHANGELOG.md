@@ -1,5 +1,18 @@
 # CHANGELOG - USBAnywhere
 
+## [3.6.3] - 2026-12-03
+
+### Added & Fixed
+- **Automatic Logitech Unifying DJ-to-HID Fix (`LogitechUnifyingQuirk`, `UsbipService`, `MainWindow`)**:
+  - Automatically switches virtualized Logitech Unifying receivers (`046d:c52b`, `046d:c532`) from Linux `hid-logitech-dj` mode back to standard Windows HID mode right after attach and on kernel-persistent reconnects (resolving Logitech K400 / K400 Plus keyboard/touchpad input not working after attaching from Raspberry Pi / Linux).
+  - Strictly filters via the PnP parent chain (`CM_Get_Parent`) to USB/IP VHCI-attached receivers (`usbip2_ude` / `usbip_vhci`), leaving any local physical Unifying dongle untouched.
+  - Verifies the `MI_02` collection supporting Output Report ID `0x20` and sends `20 FF 80 00 ...` padded to `OutputReportByteLength` via `HidD_SetOutputReport` (with brief PnP enumeration retries and per-path debouncing).
+- **Synced Windows Server `v3.5.3`**: Includes strict portable `usbipd-win` `Devices` registry detection, Windows Game Controller OEM name resolution, and SimRacing/Flight-Sim icons.
+- **Verification**: `188/188` Client xUnit tests passing (`LogitechUnifyingQuirkTests` added).
+- **Community Credits**:
+  - Thanks to the **[r/UsbAnywhere community post ("Fix for Logitech K400 connecting but not working")](https://www.reddit.com/r/UsbAnywhere/comments/1y9ctvj/fix_for_logitech_k400_connecting_but_not_working/)** for diagnosing the Linux `hid-logitech-dj` state persistence and sharing the HID output report fix.
+  - Thanks to **[@drowhunter](https://github.com/drowhunter)** for the Windows Server `v3.5.3` Game Controller OEM name and portable driver detection improvements.
+
 ## [3.6.2] - 2026-12-02
 
 ### Fixed
