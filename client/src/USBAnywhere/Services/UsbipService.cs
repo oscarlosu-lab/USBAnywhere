@@ -28,8 +28,10 @@ namespace USBAnywhere.Services
         private readonly IUsbIdsService? _usbIds;
         private readonly IConfigService? _configService;
         private readonly ConcurrentDictionary<int, (string ServerIP, string BusId)> _portBindings = new();
+        private readonly ConcurrentDictionary<string, string> _knownDeviceHardwareIds = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, TlsTunnelBridge> _tlsBridges = new(StringComparer.OrdinalIgnoreCase);
         public bool AllowNativeVhci { get; set; } = true;
+        internal bool EnablePostAttachQuirks { get; set; } = true;
 
         // Integrity check: SHA-256 of the bundled usbip-win client binaries, Portable/usbipw.exe == usbip.exe)
         // Any binary not listed here is NOT executed (fail-closed). Update when shipping a new usbip build.
@@ -252,6 +254,14 @@ namespace USBAnywhere.Services
                 // Dynamic Control API (TCP 3241) discovery for unbound/local physical devices
                 await TryQueryDynamicInventoryAsync(ip, devices, ct);
 
+                foreach (var dev in devices)
+                {
+                    if (!string.IsNullOrWhiteSpace(dev.BusId) && !string.IsNullOrWhiteSpace(dev.HardwareId))
+                    {
+                        _knownDeviceHardwareIds[BuildDeviceKey(ip, dev.BusId)] = dev.HardwareId.Trim();
+                    }
+                }
+
                 _logger.LogInformation("Encontrados {Count} dispositivos en {IP}", devices.Count, ip);
             }
             catch (Exception ex)
@@ -367,6 +377,7 @@ namespace USBAnywhere.Services
                                 _logger.LogInformation(
                                     "Dispositivo {BusId} conectado por IOCTL nativo (puerto {Port}, modo: {Mode}).",
                                     busId, nativeRes.Port, effectiveMode);
+                                TriggerPostAttachQuirksBestEffort(ip, busId, nativeRes.Port, hardwareId);
                                 return OperationResult.Ok();
                             }
 
@@ -402,6 +413,7 @@ namespace USBAnywhere.Services
                 if (success)
                 {
                     _logger.LogInformation("Dispositivo {BusId} conectado exitosamente.", busId);
+                    TriggerPostAttachQuirksBestEffort(ip, busId, -1, hardwareId);
                     return OperationResult.Ok();
                 }
                 else
@@ -423,6 +435,61 @@ namespace USBAnywhere.Services
                 _logger.LogError(ex, "Excepción al conectar dispositivo {BusId}", busId);
                 return OperationResult.Fail(ex.Message);
             }
+        }
+
+        private static string BuildDeviceKey(string ip, string busId) =>
+            $"{ip.Trim().ToLowerInvariant()}|{busId.Trim()}";
+
+        internal string? GetCachedHardwareId(string ip, string busId) =>
+            _knownDeviceHardwareIds.TryGetValue(BuildDeviceKey(ip, busId), out var hwId) ? hwId : null;
+
+        private void TriggerPostAttachQuirksBestEffort(string ip, string busId, int attachedPort, string? explicitHardwareId)
+        {
+            if (!EnablePostAttachQuirks || !OperatingSystem.IsWindows())
+            {
+                return;
+            }
+
+            string? knownHwId = !string.IsNullOrWhiteSpace(explicitHardwareId)
+                ? explicitHardwareId
+                : GetCachedHardwareId(ip, busId);
+
+            if (!string.IsNullOrWhiteSpace(knownHwId) && !LogitechUnifyingQuirk.IsSupportedHardwareId(knownHwId))
+            {
+                return;
+            }
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    if (string.IsNullOrWhiteSpace(knownHwId) && AllowNativeVhci)
+                    {
+                        var imported = VhciNativeClient.TryGetImportedDevices(_usbIds);
+                        var match = imported?.FirstOrDefault(d =>
+                            attachedPort > 0
+                                ? d.Port == attachedPort
+                                : string.Equals(d.ServerIP, ip, StringComparison.OrdinalIgnoreCase) &&
+                                  string.Equals(d.BusId, busId, StringComparison.OrdinalIgnoreCase));
+
+                        if (match != null &&
+                            !string.IsNullOrWhiteSpace(match.VendorId) &&
+                            !string.IsNullOrWhiteSpace(match.ProductId) &&
+                            !LogitechUnifyingQuirk.IsSupportedReceiver(match.VendorId, match.ProductId))
+                        {
+                            return;
+                        }
+                    }
+
+                    await LogitechUnifyingQuirk.TrySwitchVirtualReceiversToStandardHidModeAsync(
+                        _logger,
+                        CancellationToken.None).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogDebug(ex, "Post-attach quirk execution skipped for {BusId}", busId);
+                }
+            });
         }
 
         public async Task<bool> DetachDeviceAsync(string port, CancellationToken ct = default)

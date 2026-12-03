@@ -2557,6 +2557,14 @@ public partial class MainWindow : Window
             {
                 await VhciNativeClient.RunDeviceStateListenerAsync(evt =>
                 {
+                    if ((evt.State == VhciDeviceState.Connected || evt.State == VhciDeviceState.Plugged) &&
+                        LogitechUnifyingQuirk.IsSupportedReceiver(evt.Device.VendorId, evt.Device.ProductId))
+                    {
+                        _ = Task.Run(
+                            () => LogitechUnifyingQuirk.TrySwitchVirtualReceiversToStandardHidModeAsync(null, cts.Token),
+                            cts.Token);
+                    }
+
                     long seq = Interlocked.Increment(ref _vhciRefreshVersion);
                     _ = Task.Run(async () =>
                     {
