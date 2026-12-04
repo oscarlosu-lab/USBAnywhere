@@ -138,27 +138,27 @@
         <!-- TREEVIEW                                    -->
         <!-- ============================================ -->
         <Border Grid.Row="2" Background="{DynamicResource BackgroundPanel}" Margin="12,8,12,0">
-            <TreeView x:Name="treeDevices" BorderThickness="0" PreviewMouseRightButtonDown="TreeDevices_PreviewMouseRightButtonDown">
+            <TreeView x:Name="treeDevices" BorderThickness="0" PreviewMouseRightButtonDown="TreeDevices_PreviewMouseRightButtonDown" ContextMenuOpening="TreeDevices_ContextMenuOpening">
                 <TreeView.ContextMenu>
                     <ContextMenu>
                         <MenuItem x:Name="menuConnect" Header="🔗 Conectar" Click="MenuConnect_Click"/>
                         <MenuItem x:Name="menuDisconnect" Header="❌ Desconectar" Click="MenuDisconnect_Click"/>
-                        <Separator/>
+                        <Separator x:Name="sepConnect"/>
                         <MenuItem x:Name="menuAddFavorite" Header="⭐ Añadir a Favoritos" Click="MenuAddFavorite_Click"/>
                         <MenuItem x:Name="menuRemoveFavorite" Header="❌ Quitar de Favoritos" Click="MenuRemoveFavorite_Click"/>
                         <MenuItem x:Name="menuAttachMode" Header="🎬 Modo de conexión">
-                            <MenuItem x:Name="menuAttachAlways" Header="Siempre (always)" Tag="always" Click="MenuSetAttachMode_Click"/>
-                            <MenuItem x:Name="menuAttachStream" Header="Solo durante stream (only-during-stream)" Tag="only-during-stream" Click="MenuSetAttachMode_Click"/>
-                            <MenuItem x:Name="menuAttachManual" Header="Manual (manual)" Tag="manual" Click="MenuSetAttachMode_Click"/>
+                            <MenuItem x:Name="menuAttachAlways" Header="Siempre (always)" Tag="always" IsCheckable="True" Click="MenuSetAttachMode_Click"/>
+                            <MenuItem x:Name="menuAttachStream" Header="Solo durante stream (only-during-stream)" Tag="only-during-stream" IsCheckable="True" Click="MenuSetAttachMode_Click"/>
+                            <MenuItem x:Name="menuAttachManual" Header="Manual (manual)" Tag="manual" IsCheckable="True" Click="MenuSetAttachMode_Click"/>
                         </MenuItem>
-                        <Separator/>
+                        <Separator x:Name="sepFavorite"/>
                         <MenuItem x:Name="menuRemoveServer" Header="🗑️ Quitar servidor" Click="MenuRemoveServer_Click"/>
                         <MenuItem x:Name="menuProperties" Header="📋 Propiedades" Click="MenuProperties_Click"/>
                         <MenuItem x:Name="menuRename" Header="✏️ Renombrar" Click="MenuRename_Click"/>
                         <MenuItem x:Name="menuSetSerial" Header="🏷️ Número de serie USB..." Click="MenuSetSerial_Click"/>
                         <MenuItem x:Name="menuToggleKernelPersist" Header="📌 Persistencia Kernel (Boot)" Click="MenuToggleKernelPersist_Click"/>
                         <MenuItem x:Name="menuStopAttachRetries" Header="🛑 Detener reintentos de kernel" Click="MenuStopAttachRetries_Click"/>
-                        <Separator/>
+                        <Separator x:Name="sepTools"/>
                         <MenuItem x:Name="menuConfigureHubPorts" Header="⚙️ Puertos Hub Virtual..." Click="MenuConfigureHubPorts_Click"/>
                         <MenuItem x:Name="menuExportDiagnostics" Header="🩺 Exportar diagnóstico..." Click="MenuExportDiagnostics_Click"/>
                     </ContextMenu>

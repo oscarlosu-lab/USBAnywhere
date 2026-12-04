@@ -177,6 +177,84 @@ public partial class MainWindow : Window
         }
     }
 
+    private void TreeDevices_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        var source = e.OriginalSource as DependencyObject;
+        while (source != null && source is not TreeViewItem)
+        {
+            source = VisualTreeHelper.GetParent(source);
+        }
+
+        if (source is TreeViewItem clickedItem)
+        {
+            clickedItem.IsSelected = true;
+        }
+
+        var node = treeDevices.SelectedItem as TreeViewItem;
+        var kind = TreeNodeKind.RootOrEmpty;
+        bool isConnected = false;
+        bool isFavorite = false;
+        string? attachMode = null;
+
+        if (node != null)
+        {
+            if (node.Tag is UsbDevice dev)
+            {
+                kind = TreeNodeKind.AvailableDevice;
+                isConnected = IsDeviceInConnectedNode(dev.ServerIP, dev.BusId);
+                var fav = _favorites.GetFavorites().FirstOrDefault(f =>
+                    string.Equals(f.ServerIP, dev.ServerIP, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(f.BusId, dev.BusId, StringComparison.OrdinalIgnoreCase));
+                isFavorite = fav != null;
+                attachMode = fav?.AttachMode;
+            }
+            else if (node.Tag is ConnectedDevice cd)
+            {
+                kind = TreeNodeKind.ConnectedDevice;
+                isConnected = true;
+                var fav = _favorites.GetFavorites().FirstOrDefault(f =>
+                    string.Equals(f.ServerIP, cd.ServerIP, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(f.BusId, cd.BusId, StringComparison.OrdinalIgnoreCase));
+                isFavorite = fav != null;
+                attachMode = fav?.AttachMode;
+            }
+            else if (node.Tag is FavoriteDevice fav)
+            {
+                kind = TreeNodeKind.FavoriteDevice;
+                isConnected = IsDeviceInConnectedNode(fav.ServerIP, fav.BusId);
+                isFavorite = true;
+                attachMode = fav.AttachMode;
+            }
+            else if (node.Parent == nodeHubs)
+            {
+                kind = TreeNodeKind.Server;
+            }
+        }
+
+        var vis = ContextMenuVisibilityResolver.Resolve(kind, isConnected, isFavorite, attachMode);
+        menuConnect.Visibility = vis.ShowConnect ? Visibility.Visible : Visibility.Collapsed;
+        menuDisconnect.Visibility = vis.ShowDisconnect ? Visibility.Visible : Visibility.Collapsed;
+        menuAddFavorite.Visibility = vis.ShowAddFavorite ? Visibility.Visible : Visibility.Collapsed;
+        menuRemoveFavorite.Visibility = vis.ShowRemoveFavorite ? Visibility.Visible : Visibility.Collapsed;
+        menuAttachMode.Visibility = vis.ShowAttachMode ? Visibility.Visible : Visibility.Collapsed;
+        menuRemoveServer.Visibility = vis.ShowRemoveServer ? Visibility.Visible : Visibility.Collapsed;
+        menuProperties.Visibility = vis.ShowProperties ? Visibility.Visible : Visibility.Collapsed;
+        menuRename.Visibility = vis.ShowRename ? Visibility.Visible : Visibility.Collapsed;
+        menuSetSerial.Visibility = vis.ShowSetSerial ? Visibility.Visible : Visibility.Collapsed;
+        menuToggleKernelPersist.Visibility = vis.ShowToggleKernelPersist ? Visibility.Visible : Visibility.Collapsed;
+        menuStopAttachRetries.Visibility = vis.ShowStopAttachRetries ? Visibility.Visible : Visibility.Collapsed;
+        menuConfigureHubPorts.Visibility = vis.ShowConfigureHubPorts ? Visibility.Visible : Visibility.Collapsed;
+        menuExportDiagnostics.Visibility = vis.ShowExportDiagnostics ? Visibility.Visible : Visibility.Collapsed;
+
+        sepConnect.Visibility = vis.ShowSepConnect ? Visibility.Visible : Visibility.Collapsed;
+        sepFavorite.Visibility = vis.ShowSepFavorite ? Visibility.Visible : Visibility.Collapsed;
+        sepTools.Visibility = vis.ShowSepTools ? Visibility.Visible : Visibility.Collapsed;
+
+        menuAttachAlways.IsChecked = string.Equals(vis.CheckedAttachMode, "always", StringComparison.OrdinalIgnoreCase);
+        menuAttachStream.IsChecked = string.Equals(vis.CheckedAttachMode, "only-during-stream", StringComparison.OrdinalIgnoreCase);
+        menuAttachManual.IsChecked = string.Equals(vis.CheckedAttachMode, "manual", StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>
     /// Initialize system tray icon with context menu
     /// </summary>
@@ -705,7 +783,9 @@ public partial class MainWindow : Window
     /// </summary>
     private async Task AutoConnectFavorites()
     {
-        var favorites = _favorites.GetFavorites().Where(f => f.AutoConnect).ToList();
+        var favorites = _favorites.GetFavorites()
+            .Where(f => StreamingSessionMonitor.ShouldAutoConnectFavorite(f, _streamMonitor.IsStreamActive))
+            .ToList();
         if (favorites.Count == 0) return;
 
         AddLocalizedLog("Info", "log_auto_connecting", favorites.Count);
@@ -1070,6 +1150,12 @@ public partial class MainWindow : Window
                     string.Equals(f.ServerIP, dev.ServerIP, StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(f.BusId, dev.BusId, StringComparison.OrdinalIgnoreCase));
             }
+            else if (fav == null && node.Tag is ConnectedDevice cd)
+            {
+                fav = _favorites.GetFavorites().FirstOrDefault(f =>
+                    string.Equals(f.ServerIP, cd.ServerIP, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(f.BusId, cd.BusId, StringComparison.OrdinalIgnoreCase));
+            }
             if (fav != null)
             {
                 fav.AttachMode = mode;
@@ -1083,6 +1169,18 @@ public partial class MainWindow : Window
                     _config.Save(cfg);
                 }
                 AddLocalizedLog("Info", "log_attach_mode_updated", fav.Description, mode);
+
+                if (string.Equals(mode, "manual", StringComparison.OrdinalIgnoreCase) ||
+                    (string.Equals(mode, "only-during-stream", StringComparison.OrdinalIgnoreCase) && !_streamMonitor.IsStreamActive))
+                {
+                    _connectionMonitor.RemoveDevice(fav.ServerIP, fav.BusId);
+                }
+                else if (string.Equals(mode, "only-during-stream", StringComparison.OrdinalIgnoreCase) &&
+                         _streamMonitor.IsStreamActive &&
+                         !IsDeviceInConnectedNode(fav.ServerIP, fav.BusId))
+                {
+                    OnStreamStartedAsync(_streamMonitor, _streamMonitor.ActiveProvider);
+                }
             }
         }
     }
@@ -1864,8 +1962,9 @@ public partial class MainWindow : Window
             try
             {
                 var procs = Process.GetProcesses().Select(p => p.ProcessName);
-                var detected = StreamingSessionMonitor.DetectStreamingProvider(procs);
-                _streamMonitor.SetStreamState(detected != null, detected);
+                var udpPorts = StreamingSessionMonitor.GetActiveLocalUdpPorts();
+                var detected = StreamingSessionMonitor.DetectActiveStreamingProvider(procs, udpPorts);
+                _streamMonitor.UpdateDetectedStreamState(detected != null, detected);
             }
             catch { }
         };
@@ -1881,10 +1980,33 @@ public partial class MainWindow : Window
                 return;
 
             var targets = StreamingSessionMonitor.FilterFavoritesForStreamTransition(_favorites.GetFavorites(), true);
+            await Dispatcher.InvokeAsync(() =>
+                AddLog("Info", $"🎬 Stream started ({provider}): evaluating {targets.Count} only-during-stream favorite(s)."));
+            if (targets.Count == 0) return;
+
             foreach (var fav in targets)
             {
                 var (resolvedIp, resolvedBusId, _) = await _favorites.ResolveFavoriteTargetAsync(fav);
-                var op = await _usbip.ConnectAsync(resolvedIp, resolvedBusId, fav.ReceiveMode, fav.CustomSerial);
+                if (IsDeviceInConnectedNode(resolvedIp, resolvedBusId))
+                {
+                    var existing = (await _usbip.GetConnectedDevicesAsync()).FirstOrDefault(d =>
+                        string.Equals(d.BusId, resolvedBusId, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(d.ServerIP, resolvedIp, StringComparison.OrdinalIgnoreCase));
+                    if (existing != null)
+                    {
+                        lock (_streamAttachedPorts) { _streamAttachedPorts.Add(existing.Port); }
+                        _sessionIsolation.RegisterPortOwner(existing.Port);
+                    }
+                    continue;
+                }
+
+                var requestedMode = !string.IsNullOrWhiteSpace(fav.ReceiveMode) ? fav.ReceiveMode : _currentReceiveMode;
+                var effectiveMode = UsbipService.ResolveEffectiveReceiveMode(requestedMode, fav.Description, null);
+                string? favSerial = !string.IsNullOrWhiteSpace(fav.CustomSerial)
+                    ? fav.CustomSerial
+                    : GetCustomSerialForDevice(null, resolvedIp, resolvedBusId);
+
+                var op = await _usbip.ConnectAsync(resolvedIp, resolvedBusId, effectiveMode, favSerial);
                 if (op.Success)
                 {
                     var connected = await _usbip.GetConnectedDevicesAsync();
@@ -1896,6 +2018,13 @@ public partial class MainWindow : Window
                         lock (_streamAttachedPorts) { _streamAttachedPorts.Add(match.Port); }
                         _sessionIsolation.RegisterPortOwner(match.Port);
                     }
+                    await Dispatcher.InvokeAsync(() =>
+                        AddLog("Success", $"🎬 Stream auto-attached {fav.Description} ({resolvedIp}/{resolvedBusId}) [{effectiveMode}]"));
+                }
+                else
+                {
+                    await Dispatcher.InvokeAsync(() =>
+                        AddLog("Warning", $"🎬 Stream auto-attach failed for {fav.Description} ({resolvedIp}/{resolvedBusId}): {op.Error}"));
                 }
             }
             await Dispatcher.InvokeAsync(async () => await RefreshConnectedDevicesAsync());
@@ -1916,12 +2045,35 @@ public partial class MainWindow : Window
                 ports = _streamAttachedPorts.ToList();
                 _streamAttachedPorts.Clear();
             }
-            foreach (var port in ports)
+
+            var portSet = new HashSet<int>(ports);
+            var streamFavs = StreamingSessionMonitor.FilterFavoritesForStreamTransition(_favorites.GetFavorites(), false);
+            if (streamFavs.Count > 0)
+            {
+                var connected = await _usbip.GetConnectedDevicesAsync();
+                foreach (var fav in streamFavs)
+                {
+                    var (resolvedIp, resolvedBusId, _) = await _favorites.ResolveFavoriteTargetAsync(fav);
+                    foreach (var dev in connected)
+                    {
+                        if (string.Equals(dev.BusId, resolvedBusId, StringComparison.OrdinalIgnoreCase) &&
+                            string.Equals(dev.ServerIP, resolvedIp, StringComparison.OrdinalIgnoreCase))
+                        {
+                            portSet.Add(dev.Port);
+                        }
+                    }
+                }
+            }
+
+            await Dispatcher.InvokeAsync(() =>
+                AddLog("Info", $"🎬 Stream stopped ({provider}): detaching {portSet.Count} stream-managed device(s)."));
+
+            foreach (var port in portSet)
             {
                 await _usbip.DisconnectAsync(port);
                 _sessionIsolation.ReleasePortOwner(port);
             }
-            if (ports.Count > 0)
+            if (portSet.Count > 0)
                 await Dispatcher.InvokeAsync(async () => await RefreshConnectedDevicesAsync());
         }
         catch (Exception ex)
@@ -1990,9 +2142,39 @@ public partial class MainWindow : Window
 
     private async void MenuDisconnect_Click(object sender, RoutedEventArgs e)
     {
-        if (treeDevices.SelectedItem is TreeViewItem node && node.Tag is ConnectedDevice device)
+        if (treeDevices.SelectedItem is not TreeViewItem node) return;
+
+        if (node.Tag is ConnectedDevice device)
         {
             await DisconnectDeviceCoreAsync(device, node);
+            return;
+        }
+
+        string? serverIp = null;
+        string? busId = null;
+        if (node.Tag is UsbDevice usbDev)
+        {
+            serverIp = usbDev.ServerIP;
+            busId = usbDev.BusId;
+        }
+        else if (node.Tag is FavoriteDevice fav)
+        {
+            serverIp = fav.ServerIP;
+            busId = fav.BusId;
+        }
+
+        if (!string.IsNullOrEmpty(serverIp) && !string.IsNullOrEmpty(busId))
+        {
+            foreach (TreeViewItem connNode in nodeConnected.Items)
+            {
+                if (connNode.Tag is ConnectedDevice cd &&
+                    string.Equals(cd.ServerIP, serverIp, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(cd.BusId, busId, StringComparison.OrdinalIgnoreCase))
+                {
+                    await DisconnectDeviceCoreAsync(cd, connNode);
+                    return;
+                }
+            }
         }
     }
 
@@ -2041,6 +2223,11 @@ public partial class MainWindow : Window
             {
                 serverIP = fav.ServerIP;
                 busId = fav.BusId;
+            }
+            else if (node.Tag is ConnectedDevice cd)
+            {
+                serverIP = cd.ServerIP;
+                busId = cd.BusId;
             }
 
             if (!string.IsNullOrEmpty(serverIP))

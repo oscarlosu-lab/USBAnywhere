@@ -1,17 +1,22 @@
 using System.Diagnostics;
 using System.IO;
+using System.Net.NetworkInformation;
 using USBAnywhere.Models;
 
 namespace USBAnywhere.Services;
 
 public sealed class StreamingSessionMonitor
 {
+    public static readonly int[] GameStreamActiveUdpPorts = { 47998, 47999, 48000 };
+
     private readonly object _lock = new();
     private bool _isStreamActive;
     private string _activeProvider = string.Empty;
+    private bool _manualOverrideActive;
 
     public bool IsStreamActive { get { lock (_lock) return _isStreamActive; } }
     public string ActiveProvider { get { lock (_lock) return _activeProvider; } }
+    public bool IsManualOverrideActive { get { lock (_lock) return _manualOverrideActive; } }
 
     public event EventHandler<string>? StreamStarted;
     public event EventHandler<string>? StreamStopped;
@@ -31,12 +36,96 @@ public sealed class StreamingSessionMonitor
         return null;
     }
 
+    public static IReadOnlyCollection<int> GetActiveLocalUdpPorts()
+    {
+        try
+        {
+            return IPGlobalProperties.GetIPGlobalProperties()
+                .GetActiveUdpListeners()
+                .Select(ep => ep.Port)
+                .ToArray();
+        }
+        catch
+        {
+            return Array.Empty<int>();
+        }
+    }
+
+    /// <summary>
+    /// Detects an actually active streaming session rather than an idle background Windows service.
+    /// Sunshine, Apollo, and Vibepollo keep their daemon running 24/7, but only bind UDP media/control
+    /// ports (47998-48000) while a Moonlight/Artemis session is live.
+    /// </summary>
+    public static string? DetectActiveStreamingProvider(
+        IEnumerable<string> runningProcessNames,
+        IEnumerable<int> activeLocalUdpPorts)
+    {
+        var names = new HashSet<string>(
+            runningProcessNames.Select(n => Path.GetFileNameWithoutExtension(n).Trim()),
+            StringComparer.OrdinalIgnoreCase);
+
+        if (names.Contains("streaming_client"))
+            return "steam_remote_play";
+
+        string? gameStreamDaemon = null;
+        if (names.Contains("vibepollo") || names.Contains("vibepollosvc") || names.Contains("vibepollo_dualsense_haptics"))
+            gameStreamDaemon = "vibepollo";
+        else if (names.Contains("apollo") || names.Contains("apollosvc"))
+            gameStreamDaemon = "apollo";
+        else if (names.Contains("vibeshine"))
+            gameStreamDaemon = "vibeshine";
+        else if (names.Contains("sunshine") || names.Contains("sunshinesvc"))
+            gameStreamDaemon = "sunshine";
+
+        var udpSet = activeLocalUdpPorts as HashSet<int> ?? new HashSet<int>(activeLocalUdpPorts);
+        int matchedUdpPorts = 0;
+        foreach (var port in GameStreamActiveUdpPorts)
+        {
+            if (udpSet.Contains(port))
+                matchedUdpPorts++;
+        }
+
+        if (gameStreamDaemon != null && matchedUdpPorts >= 1)
+            return gameStreamDaemon;
+
+        if (gameStreamDaemon == null && matchedUdpPorts >= 2)
+            return "sunshine";
+
+        if (names.Contains("parsec"))
+            return "parsec";
+
+        return null;
+    }
+
     public void SetStreamState(bool active, string? provider = null)
+    {
+        ApplyState(active, provider, manualOverride: null);
+    }
+
+    public void SetManualStreamState(bool active, string? provider = null)
+    {
+        ApplyState(active, provider, manualOverride: active);
+    }
+
+    public void UpdateDetectedStreamState(bool active, string? provider = null)
+    {
+        lock (_lock)
+        {
+            if (_manualOverrideActive)
+                return;
+        }
+        ApplyState(active, provider, manualOverride: null);
+    }
+
+    private void ApplyState(bool active, string? provider, bool? manualOverride)
     {
         var prov = string.IsNullOrWhiteSpace(provider) ? "sunshine" : provider.Trim().ToLowerInvariant();
         bool changed = false;
         lock (_lock)
         {
+            if (manualOverride.HasValue)
+                _manualOverrideActive = manualOverride.Value;
+
             if (_isStreamActive != active || (active && _activeProvider != prov))
             {
                 _isStreamActive = active;
@@ -49,6 +138,15 @@ public sealed class StreamingSessionMonitor
             if (active) StreamStarted?.Invoke(this, prov);
             else StreamStopped?.Invoke(this, prov);
         }
+    }
+
+    public static bool ShouldAutoConnectFavorite(FavoriteDevice favorite, bool isStreamActive)
+    {
+        if (string.Equals(favorite.AttachMode, "manual", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (string.Equals(favorite.AttachMode, "only-during-stream", StringComparison.OrdinalIgnoreCase))
+            return isStreamActive;
+        return favorite.AutoConnect;
     }
 
     public static List<FavoriteDevice> FilterFavoritesForStreamTransition(

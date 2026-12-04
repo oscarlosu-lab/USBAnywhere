@@ -225,7 +225,9 @@ public class FavoritesService : IFavoritesService
     public async Task<List<FavoriteConnectResult>> ConnectFavoritesAsync()
     {
         var results = new List<FavoriteConnectResult>();
-        var favorites = GetFavorites().Where(f => f.AutoConnect).ToList();
+        var favorites = GetFavorites()
+            .Where(f => StreamingSessionMonitor.ShouldAutoConnectFavorite(f, isStreamActive: false))
+            .ToList();
 
         foreach (var fav in favorites)
         {

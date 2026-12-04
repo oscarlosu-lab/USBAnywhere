@@ -262,7 +262,7 @@ public sealed class LocalControlApiService : IDisposable
                         var r = doc.RootElement;
                         bool active = r.TryGetProperty("active", out var aEl) && aEl.ValueKind == JsonValueKind.True;
                         string provider = r.TryGetProperty("provider", out var pEl) ? (pEl.GetString() ?? "sunshine") : "sunshine";
-                        _streamMonitor?.SetStreamState(active, provider);
+                        _streamMonitor?.SetManualStreamState(active, provider);
                         await WriteHttpJsonAsync(stream, 200, new { status = "ok", active, provider }, reqCts.Token);
                     }
                 }

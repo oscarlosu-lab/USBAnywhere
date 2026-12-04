@@ -90,9 +90,9 @@ namespace USBAnywhere.Services
             {
                 var vid = hardwareId.Split(':')[0].Trim().ToLowerInvariant();
                 // Sony, Microsoft, Nintendo, GameSir, Logitech, Razer, 8BitDo, Thrustmaster, Fanatec, SteelSeries, Corsair, Elgato,
-                // MOZA Racing, Cammus, VKB, Virpil, Winwing, Saitek/Logitech Flight, Honeycomb
+                // MOZA Racing, Cammus, VKB, Virpil, Winwing, Saitek/Logitech Flight, Honeycomb, Valve, Pimax
                 if (vid is "054c" or "045e" or "057e" or "3537" or "046d" or "1532" or "2dc8" or "044f" or "0eb7" or "1038" or "1b1c" or "0fd9"
-                    or "346e" or "3416" or "231d" or "3344" or "4098" or "06a3" or "294b")
+                    or "346e" or "3416" or "231d" or "3344" or "4098" or "06a3" or "294b" or "28de" or "34a4")
                 {
                     return true;
                 }
@@ -106,6 +106,7 @@ namespace USBAnywhere.Services
                     "hid", "controller", "gamepad", "dualsense", "dualshock", "wireless controller",
                     "xbox", "gamesir", "8bitdo", "joystick", "wheel", "pedal", "throttle", "rudder",
                     "hotas", "yoke", "flight", "racing", "moza", "cammus", "virpil", "winwing", "vkb",
+                    "steam controller", "pimax",
                     "mouse", "keyboard", "receiver", "lightspeed", "dongle", "audio", "headset",
                     "microphone", "dac", "sound", "speaker", "webcam", "camera", "input"
                 };
