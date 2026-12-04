@@ -1961,7 +1961,14 @@ public partial class MainWindow : Window
         {
             try
             {
-                var procs = Process.GetProcesses().Select(p => p.ProcessName);
+                var rawProcs = Process.GetProcesses();
+                var procs = new List<string>(rawProcs.Length);
+                foreach (var proc in rawProcs)
+                {
+                    try { procs.Add(proc.ProcessName); }
+                    catch { }
+                    finally { proc.Dispose(); }
+                }
                 var udpPorts = StreamingSessionMonitor.GetActiveLocalUdpPorts();
                 var detected = StreamingSessionMonitor.DetectActiveStreamingProvider(procs, udpPorts);
                 _streamMonitor.UpdateDetectedStreamState(detected != null, detected);
@@ -1977,7 +1984,11 @@ public partial class MainWindow : Window
         {
             var cfg = _config.Load();
             if (!SessionIsolationService.ShouldAllowAutoConnect(SessionIsolationService.GetCurrentSessionInfo(), cfg.EnforceSessionIsolation))
+            {
+                await Dispatcher.InvokeAsync(() =>
+                    AddLog("Warning", $"🎬 Stream started ({provider}), but auto-attach was skipped because Enforce Session Isolation is enabled for this session."));
                 return;
+            }
 
             var targets = StreamingSessionMonitor.FilterFavoritesForStreamTransition(_favorites.GetFavorites(), true);
             await Dispatcher.InvokeAsync(() =>
