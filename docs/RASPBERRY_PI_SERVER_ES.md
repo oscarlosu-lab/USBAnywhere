@@ -235,5 +235,5 @@ usbanywhere-ctl logs          # últimas 100 líneas sin bloqueo; usa -f para se
 
 - El `bus-id` (ej: `1-1.4`) puede cambiar si reconectas el dispositivo
 - Algunos dispositivos USB no son compatibles con USB/IP
-- **Receptores Logitech Unifying (`046d:c52b`, `046d:c532`, K400 / K400 Plus)**: Desde el cliente Windows `v3.6.3`, el cliente cambia automáticamente el receptor desde el modo Linux `hid-logitech-dj` a HID estándar al conectar, por lo que **no** necesitas hacer blacklist de `hid_logitech_dj` en la Raspberry Pi.
+- **Receptores Logitech Unifying (`046d:c52b`, `046d:c532`, K400 / K400 Plus)**: Desde el cliente Windows `v3.6.4`, el cliente cambia automáticamente el receptor desde el modo Linux `hid-logitech-dj` a HID estándar al conectar, por lo que **no** necesitas hacer blacklist de `hid_logitech_dj` en la Raspberry Pi.
 - El servidor debe estar en la misma red que el cliente Windows
