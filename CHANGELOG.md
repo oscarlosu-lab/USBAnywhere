@@ -1,5 +1,24 @@
 # CHANGELOG - USBAnywhere
 
+## [3.6.5] - 2026-12-08
+
+### Added & Fixed
+- **1-Click Detailed Diagnostic Log Export (`KernelDiagnosticsService`, `MainWindow`)**:
+  - Added a visible **`🩺 Export Log`** button in the Activity Log header (alongside `Clear`) that opens a `SaveFileDialog` (Desktop by default), reveals the generated `.zip` in File Explorer (`/select`), and offers a 1-click prompt to open GitHub Issues.
+  - Fixed portable-mode log collection by injecting `IEnvironmentService` (`_env.LogsPath`) and reading active/locked `.log` files safely via `FileShare.ReadWrite`.
+  - Added `--export-diagnostics [path] [--json]` headless CLI flag (`App.xaml.cs`).
+- **Linux/macOS CLI (`usbanywhere-ctl v3.6.5`)**:
+  - Added `usbanywhere-ctl export-logs [-o path] [--json]` and interactive dashboard option `[e] Export Diagnostic ZIP` with bounded captures and redacted `control_token`.
+- **Synced Windows/macOS Server (`v3.5.5`) & Android (`v3.5.1`)**:
+  - Updated `server-windows` submodule to `v3.5.5` (matching 1-click diagnostic export across Windows, macOS, and Android).
+
+## [3.6.4] - 2026-12-04
+
+### Added & Fixed
+- **Active Stream Detection (`#30`) & Dynamic Context Menu (`#31`)**:
+  - Verified active Sunshine/Vibepollo/Apollo/Vibeshine streams via dual-stack UDP listeners (`47998–48000`) and gated context menu items cleanly by selection type (`ContextMenuVisibilityResolver`).
+  - Added Valve (`28de`) and Pimax (`34a4`) low-latency guards and synced Windows/macOS Server `v3.5.4` (`IOUSBHost` transport hardening).
+
 ## [3.6.3] - 2026-12-03
 
 ### Added & Fixed

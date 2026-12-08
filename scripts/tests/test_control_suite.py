@@ -672,5 +672,24 @@ class TestClientSleepGuard(unittest.TestCase):
             self.assertFalse(os.path.exists(target))
             self.assertEqual(mod.apply_usbipd_systemd_dropin("0.0.0.0", dropin_dir=dropin_dir, reload_systemd=False), "unchanged")
 
+    def test_export_diagnostics_bundle_creates_zip_and_redacts_token(self):
+        import tempfile
+        import zipfile
+        mod = _load_ctl_module()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_zip = os.path.join(tmpdir, "diag.zip")
+            with mock.patch.object(mod, "load_policy", return_value={"control_token": "TOP_SECRET_123", "protect_hid": True}), \
+                 mock.patch.object(mod, "collect_doctor_report", return_value={"os": "Linux", "healthy": True}), \
+                 mock.patch.object(mod, "IS_LINUX", False), \
+                 mock.patch.object(mod, "IS_MACOS", False):
+                zip_path, entries = mod.export_diagnostics_bundle(out_zip)
+            self.assertEqual(zip_path, os.path.abspath(out_zip))
+            self.assertIn("summary.json", entries)
+            self.assertIn("policy_redacted.json", entries)
+            with zipfile.ZipFile(zip_path, "r") as zf:
+                pol_raw = zf.read("policy_redacted.json").decode("utf-8")
+                self.assertNotIn("TOP_SECRET_123", pol_raw)
+                self.assertIn("<redacted>", pol_raw)
+
 if __name__ == "__main__":
     unittest.main()

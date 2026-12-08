@@ -1,4 +1,6 @@
 using System.IO;
+using System.IO.Compression;
+using System.Linq;
 using System.Text;
 using USBAnywhere.Services;
 using Xunit;
@@ -150,5 +152,74 @@ public class KernelFeaturesTests
 
         byte[] cleanBlob = Encoding.Unicode.GetBytes("*Upper\0OtherFilter\0\0");
         Assert.Null(DriverService.StripFilterFromUtf16PropertyBlob(cleanBlob, "usbip2_filter"));
+    }
+
+    [Fact]
+    public void KernelDiagnosticsService_ExportDiagnosticBundle_IncludesCustomPortableLogsEvenWhenLocked()
+    {
+        string tempRoot = Path.Combine(Path.GetTempPath(), $"USBAnywhere_TestDiagDir_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempRoot);
+        string lockedLog = Path.Combine(tempRoot, "usbanywhere_test.log");
+        string outZip = Path.Combine(tempRoot, "out.zip");
+        try
+        {
+            using (var lockWriter = new FileStream(lockedLog, FileMode.Create, FileAccess.Write, FileShare.ReadWrite))
+            {
+                byte[] data = new UTF8Encoding(false).GetBytes("2026-12-08 [Info] Portable log line\n");
+                lockWriter.Write(data, 0, data.Length);
+                lockWriter.Flush();
+
+                string created = KernelDiagnosticsService.ExportDiagnosticBundle(
+                    outputZipPath: outZip,
+                    recentUiLogs: new[] { "ui1" },
+                    driverStatusText: "Installed",
+                    logsDirectory: tempRoot,
+                    appVersion: "3.6.5",
+                    isPortableMode: true,
+                    extraSummaryLines: new[] { "ReceiveMode: low-latency" });
+                Assert.True(File.Exists(created));
+            }
+
+            using var zip = ZipFile.OpenRead(outZip);
+            Assert.Contains(zip.Entries, e => e.FullName == "usbanywhere_test.log");
+            var summaryEntry = zip.GetEntry("summary.txt");
+            Assert.NotNull(summaryEntry);
+            using var sr = new StreamReader(summaryEntry!.Open(), Encoding.UTF8);
+            string summary = sr.ReadToEnd();
+            Assert.Contains("3.6.5", summary);
+            Assert.Contains("Portable", summary);
+            Assert.Contains("ReceiveMode: low-latency", summary);
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void KernelDiagnosticsService_GetDefaultDiagnosticZipPath_UsesExpectedPrefix()
+    {
+        string zipPath = KernelDiagnosticsService.GetDefaultDiagnosticZipPath(Path.GetTempPath());
+        Assert.EndsWith(".zip", zipPath);
+        Assert.StartsWith("USBAnywhere_Diagnostics_", Path.GetFileName(zipPath));
+    }
+
+    [Theory]
+    [InlineData("es", "btn_export_log")]
+    [InlineData("es", "tooltip_export_log")]
+    [InlineData("es", "diag_export_title")]
+    [InlineData("es", "diag_export_prompt")]
+    [InlineData("es", "diag_export_failed")]
+    [InlineData("en", "btn_export_log")]
+    [InlineData("en", "tooltip_export_log")]
+    [InlineData("en", "diag_export_title")]
+    [InlineData("en", "diag_export_prompt")]
+    [InlineData("en", "diag_export_failed")]
+    public void LocalizationService_DiagnosticExportKeys_ExistInBothLanguages(string lang, string key)
+    {
+        var loc = new LocalizationService();
+        string val = loc.GetText(key, lang, "test.zip");
+        Assert.NotEqual(key, val);
+        Assert.False(string.IsNullOrWhiteSpace(val));
     }
 }

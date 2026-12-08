@@ -13,15 +13,32 @@ public static class KernelDiagnosticsService
     public const string UdeTraceProviderGuid = "{ed18c9c5-8322-48ae-bf78-d01d898a1562}";
     public const string FilterTraceProviderGuid = "{90c336ed-69fb-43d6-b800-1552d72d200b}";
 
+    public static string GetDefaultDiagnosticZipPath(string? preferredDirectory = null)
+    {
+        string? dir = !string.IsNullOrWhiteSpace(preferredDirectory) ? preferredDirectory : null;
+        if (string.IsNullOrWhiteSpace(dir))
+        {
+            string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            dir = !string.IsNullOrWhiteSpace(desktop) && Directory.Exists(desktop)
+                ? desktop
+                : Path.GetTempPath();
+        }
+        return Path.Combine(dir, $"USBAnywhere_Diagnostics_{DateTime.Now:yyyyMMdd_HHmmss}.zip");
+    }
+
     public static string ExportDiagnosticBundle(
         string? outputZipPath = null,
         IEnumerable<string>? recentUiLogs = null,
         string? driverStatusText = null,
         IReadOnlyList<ConnectedDevice>? connectedDevices = null,
-        IReadOnlyList<VhciPersistentDevice>? persistentDevices = null)
+        IReadOnlyList<VhciPersistentDevice>? persistentDevices = null,
+        string? logsDirectory = null,
+        string? appVersion = null,
+        bool? isPortableMode = null,
+        IEnumerable<string>? extraSummaryLines = null)
     {
         string targetZip = string.IsNullOrWhiteSpace(outputZipPath)
-            ? Path.Combine(Path.GetTempPath(), $"USBAnywhere_Diagnostics_{DateTime.Now:yyyyMMdd_HHmmss}.zip")
+            ? GetDefaultDiagnosticZipPath()
             : outputZipPath;
 
         string? parentDir = Path.GetDirectoryName(targetZip);
@@ -34,8 +51,24 @@ public static class KernelDiagnosticsService
         try
         {
             var sb = new StringBuilder();
+            string resolvedVersion = string.IsNullOrWhiteSpace(appVersion)
+                ? (typeof(KernelDiagnosticsService).Assembly.GetName().Version?.ToString(3) ?? "unknown")
+                : appVersion;
+            string modeLabel = isPortableMode switch
+            {
+                true => "Portable",
+                false => "Installed",
+                null => "Unknown"
+            };
+            string resolvedLogsDir = !string.IsNullOrWhiteSpace(logsDirectory)
+                ? logsDirectory
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "USBAnywhere", "logs");
+
             sb.AppendLine($"=== USBAnywhere Diagnostic Report ({DateTimeOffset.Now:O}) ===");
+            sb.AppendLine($"Version: {resolvedVersion}");
+            sb.AppendLine($"Mode: {modeLabel}");
             sb.AppendLine($"OS: {Environment.OSVersion} ({(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")})");
+            sb.AppendLine($"Logs Directory: {resolvedLogsDir}");
             sb.AppendLine($"Driver Status: {driverStatusText ?? "unknown"}");
 
             var hub = KernelConfigService.GetVirtualHubPortSettings();
@@ -55,17 +88,47 @@ public static class KernelDiagnosticsService
                     sb.AppendLine($"  {p.Host}:{p.Service} {p.BusId} Serial='{p.Serial}' Mode={p.ReceiveMode} Once={p.AttachOnce}");
             }
 
-            File.WriteAllText(Path.Combine(staging, "summary.txt"), sb.ToString(), new UTF8Encoding(false));
+            if (extraSummaryLines != null)
+            {
+                sb.AppendLine("Extra Diagnostics:");
+                foreach (string line in extraSummaryLines)
+                {
+                    if (!string.IsNullOrWhiteSpace(line))
+                        sb.AppendLine($"  {line}");
+                }
+            }
 
             if (recentUiLogs != null)
                 File.WriteAllText(Path.Combine(staging, "ui_activity.log"), string.Join(Environment.NewLine, recentUiLogs), new UTF8Encoding(false));
 
-            string appDataLogs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "USBAnywhere", "logs");
-            if (Directory.Exists(appDataLogs))
+            var includedLogs = new List<string>();
+            var copyWarnings = new List<string>();
+            if (Directory.Exists(resolvedLogsDir))
             {
-                foreach (string logFile in Directory.GetFiles(appDataLogs, "*.log").OrderByDescending(File.GetLastWriteTimeUtc).Take(3))
-                    File.Copy(logFile, Path.Combine(staging, Path.GetFileName(logFile)), overwrite: true);
+                foreach (string logFile in Directory.GetFiles(resolvedLogsDir, "*.log").OrderByDescending(File.GetLastWriteTimeUtc).Take(3))
+                {
+                    string fileName = Path.GetFileName(logFile);
+                    try
+                    {
+                        CopyFileShared(logFile, Path.Combine(staging, fileName));
+                        includedLogs.Add(fileName);
+                    }
+                    catch (Exception ex)
+                    {
+                        copyWarnings.Add($"{fileName}: {ex.Message}");
+                    }
+                }
             }
+
+            sb.AppendLine($"Included Log Files: {(includedLogs.Count > 0 ? string.Join(", ", includedLogs) : "none")}");
+            if (copyWarnings.Count > 0)
+            {
+                sb.AppendLine("Log Copy Warnings:");
+                foreach (string w in copyWarnings)
+                    sb.AppendLine($"  {w}");
+            }
+
+            File.WriteAllText(Path.Combine(staging, "summary.txt"), sb.ToString(), new UTF8Encoding(false));
 
             if (File.Exists(targetZip))
                 File.Delete(targetZip);
@@ -76,6 +139,13 @@ public static class KernelDiagnosticsService
         {
             try { if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true); } catch { }
         }
+    }
+
+    private static void CopyFileShared(string sourcePath, string destinationPath)
+    {
+        using var src = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var dst = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None);
+        src.CopyTo(dst);
     }
 
     public static async Task<OperationResult> CaptureKernelEtwSnapshotAsync(string outputEtlBasePath, int durationSeconds = 3, CancellationToken ct = default)

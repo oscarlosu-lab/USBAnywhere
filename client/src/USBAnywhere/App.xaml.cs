@@ -214,6 +214,7 @@ public partial class App : System.Windows.Application
             a.Equals("--exit", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("--status", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("--doctor", StringComparison.OrdinalIgnoreCase) ||
+            a.Equals("--export-diagnostics", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("--pair", StringComparison.OrdinalIgnoreCase));
     }
 
@@ -268,6 +269,16 @@ public partial class App : System.Windows.Application
         bool quitApp = args.Any(a => a.Equals("--quit", StringComparison.OrdinalIgnoreCase) || a.Equals("--exit", StringComparison.OrdinalIgnoreCase));
         bool statusCmd = args.Any(a => a.Equals("--status", StringComparison.OrdinalIgnoreCase));
         bool doctorCmd = args.Any(a => a.Equals("--doctor", StringComparison.OrdinalIgnoreCase));
+        bool exportDiagCmd = args.Any(a => a.Equals("--export-diagnostics", StringComparison.OrdinalIgnoreCase));
+        string? exportDiagPath = null;
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (args[i].Equals("--export-diagnostics", StringComparison.OrdinalIgnoreCase) && !args[i + 1].StartsWith("--", StringComparison.Ordinal))
+            {
+                exportDiagPath = args[i + 1];
+                break;
+            }
+        }
         bool jsonOut = args.Any(a => a.Equals("--json", StringComparison.OrdinalIgnoreCase));
         string? pairHost = null;
         string? pairCode = null;
@@ -290,12 +301,12 @@ public partial class App : System.Windows.Application
             }
         }
 
-        if (!disconnectAll && !quitApp && !statusCmd && !doctorCmd && string.IsNullOrWhiteSpace(pairHost) && string.IsNullOrWhiteSpace(disconnectPort))
+        if (!disconnectAll && !quitApp && !statusCmd && !doctorCmd && !exportDiagCmd && string.IsNullOrWhiteSpace(pairHost) && string.IsNullOrWhiteSpace(disconnectPort))
             return false;
 
         try
         {
-            if ((statusCmd || doctorCmd || !string.IsNullOrWhiteSpace(pairHost)) && !Console.IsOutputRedirected)
+            if ((statusCmd || doctorCmd || exportDiagCmd || !string.IsNullOrWhiteSpace(pairHost)) && !Console.IsOutputRedirected)
             {
                 try { AttachConsole(-1); } catch { }
             }
@@ -341,6 +352,38 @@ public partial class App : System.Windows.Application
                 var (ok, entry, msg) = await pairSvc.PairWithServerAsync(pairHost, pairCode);
                 Console.WriteLine(ok ? $"Paired with {entry?.ServerName} ({entry?.Host})" : $"Pairing failed: {msg}");
             }
+            else if (exportDiagCmd)
+            {
+                var env = sp.GetRequiredService<IEnvironmentService>();
+                var cfg = sp.GetRequiredService<IConfigService>().Load();
+                var drvSvc = sp.GetRequiredService<IDriverService>();
+                string drvStatus = drvSvc.GetDriverStatus();
+                var connected = await usbip.GetConnectedDevicesAsync();
+                var persistent = await usbip.GetKernelPersistentDevicesAsync();
+                var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "3.6.5";
+                var extraLines = new[]
+                {
+                    $"ReceiveMode: {cfg.DefaultReceiveMode}",
+                    $"AutoDetachOnSleep: {cfg.AutoDetachOnSleep}",
+                    $"LocalApiEnabled: {cfg.LocalApiEnabled}",
+                    $"EnforceSessionIsolation: {cfg.EnforceSessionIsolation}",
+                    $"FavoritesCount: {cfg.Favorites?.Count ?? 0}",
+                    $"PairedServersCount: {cfg.PairedServers?.Count ?? 0}"
+                };
+                string zipPath = KernelDiagnosticsService.ExportDiagnosticBundle(
+                    outputZipPath: exportDiagPath,
+                    recentUiLogs: null,
+                    driverStatusText: drvStatus,
+                    connectedDevices: connected,
+                    persistentDevices: persistent,
+                    logsDirectory: env.LogsPath,
+                    appVersion: ver,
+                    isPortableMode: env.IsPortableMode,
+                    extraSummaryLines: extraLines);
+                Console.WriteLine(jsonOut
+                    ? System.Text.Json.JsonSerializer.Serialize(new { zipPath })
+                    : zipPath);
+            }
             else if (statusCmd || doctorCmd)
             {
                 var cfg = sp.GetRequiredService<IConfigService>().Load();
@@ -352,7 +395,7 @@ public partial class App : System.Windows.Application
                 };
                 var connected = await usbip.GetConnectedDevicesAsync();
                 var favCount = cfg.Favorites?.Count ?? 0;
-                var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "3.6.4";
+                var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "3.6.5";
                 bool portable = false;
                 try
                 {

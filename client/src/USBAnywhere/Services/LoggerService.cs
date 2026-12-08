@@ -31,7 +31,7 @@ public class LoggerService : ILoggerService
 
         CleanupOldLogs(logsDir, keepDays: 7);
 
-        var appVersion = typeof(LoggerService).Assembly.GetName().Version?.ToString(3) ?? "3.6.4";
+        var appVersion = typeof(LoggerService).Assembly.GetName().Version?.ToString(3) ?? "3.6.5";
         Info($"=== USBAnywhere v{appVersion} Logger Initialized ===");
     }
 

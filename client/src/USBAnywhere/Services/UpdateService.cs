@@ -31,7 +31,7 @@ public class UpdateService : IUpdateService
         _logger = logger;
         _env = env;
         _currentVersion = System.Reflection.Assembly.GetExecutingAssembly()
-            .GetName().Version?.ToString(3) ?? "3.6.4";
+            .GetName().Version?.ToString(3) ?? "3.6.5";
         _httpClient = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
         _httpClient.DefaultRequestHeaders.Add("User-Agent", $"USBAnywhere-WPF/{_currentVersion}");
     }

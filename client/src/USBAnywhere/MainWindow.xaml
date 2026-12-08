@@ -183,9 +183,14 @@
                     <Label x:Name="lblLogTitle" Content="📋 Log de Actividad" 
                            Foreground="{DynamicResource AccentBlue}" FontWeight="Bold"
                            VerticalAlignment="Center" Margin="5,0,0,0"/>
-                    <Button x:Name="btnClearLog" Content="Limpiar" Style="{StaticResource FlatButton}"
-                            HorizontalAlignment="Right" Width="70" Height="30" FontSize="11"
-                            Margin="0,0,5,0" Click="BtnClearLog_Click"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0">
+                        <Button x:Name="btnExportLog" Content="🩺 Exportar log" Style="{StaticResource FlatButton}"
+                                Height="30" Padding="10,0" FontSize="11" Margin="0,0,6,0"
+                                Click="BtnExportLog_Click"/>
+                        <Button x:Name="btnClearLog" Content="Limpiar" Style="{StaticResource FlatButton}"
+                                Width="70" Height="30" FontSize="11"
+                                Click="BtnClearLog_Click"/>
+                    </StackPanel>
                 </Grid>
                 
                 <TextBox Grid.Row="1" x:Name="txtLog" 

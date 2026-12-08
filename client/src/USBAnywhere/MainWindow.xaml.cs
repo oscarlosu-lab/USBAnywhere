@@ -43,6 +43,7 @@ public partial class MainWindow : Window
     private readonly IUsbIdsService _usbIds;
     private readonly IConnectionMonitorService _connectionMonitor;
     private readonly INotificationService _notificationService;
+    private readonly IEnvironmentService? _env;
 
     // TrayIcon
     private Forms.NotifyIcon? _trayIcon;
@@ -105,7 +106,8 @@ public partial class MainWindow : Window
         IVpnService vpn,
         IUsbIdsService usbIds,
         IConnectionMonitorService connectionMonitor,
-        INotificationService? notificationService = null)
+        INotificationService? notificationService = null,
+        IEnvironmentService? env = null)
     {
         _localization = localization;
         _config = config;
@@ -118,6 +120,7 @@ public partial class MainWindow : Window
         _usbIds = usbIds;
         _connectionMonitor = connectionMonitor;
         _notificationService = notificationService ?? new NotificationService();
+        _env = env;
 
         InitializeComponent();
 
@@ -1350,6 +1353,8 @@ public partial class MainWindow : Window
         UpdateConnectedCount();
         nodeFavorites.Header = $"⭐ {_localization.GetText("node_favorites", _currentLanguage).Replace("⭐ ", "")} ({nodeFavorites.Items.Count})";
         lblLogTitle.Content = _localization.GetText("log_title", _currentLanguage);
+        btnExportLog.Content = _localization.GetText("btn_export_log", _currentLanguage);
+        btnExportLog.ToolTip = _localization.GetText("tooltip_export_log", _currentLanguage);
         btnClearLog.Content = _localization.GetText("log_clear", _currentLanguage);
         btnInstallDrivers.Content = _localization.GetText("btn_install_drivers", _currentLanguage);
         btnUninstallDrivers.Content = _localization.GetText("btn_uninstall_drivers", _currentLanguage);
@@ -2392,18 +2397,105 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void BtnExportLog_Click(object sender, RoutedEventArgs e)
+    {
+        await ExportDiagnosticsAsync();
+    }
+
     private async void MenuExportDiagnostics_Click(object sender, RoutedEventArgs e)
     {
-        var connected = await _usbip.GetConnectedDevicesAsync();
-        var persistent = await _usbip.GetKernelPersistentDevicesAsync();
-        var zipPath = KernelDiagnosticsService.ExportDiagnosticBundle(
-            recentUiLogs: txtLog.Text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries),
-            driverStatusText: lblDriverValue.Text,
-            connectedDevices: connected,
-            persistentDevices: persistent);
-        bool isEs = _currentLanguage == "es";
-        AddLog("Success", isEs ? $"Diagnóstico exportado: {zipPath}" : $"Diagnostics exported: {zipPath}");
-        lblStatus.Text = System.IO.Path.GetFileName(zipPath);
+        await ExportDiagnosticsAsync();
+    }
+
+    private async Task ExportDiagnosticsAsync()
+    {
+        btnExportLog.IsEnabled = false;
+        try
+        {
+            string defaultPath = KernelDiagnosticsService.GetDefaultDiagnosticZipPath();
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = _localization.GetText("btn_export_log", _currentLanguage),
+                InitialDirectory = System.IO.Path.GetDirectoryName(defaultPath),
+                FileName = System.IO.Path.GetFileName(defaultPath),
+                DefaultExt = ".zip",
+                Filter = "ZIP Diagnostics (*.zip)|*.zip"
+            };
+
+            if (dialog.ShowDialog(this) != true || string.IsNullOrWhiteSpace(dialog.FileName))
+                return;
+
+            string[] recentUiLogs = txtLog.Text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            string driverStatus = lblDriverValue.Text;
+            var connected = await _usbip.GetConnectedDevicesAsync();
+            var persistent = await _usbip.GetKernelPersistentDevicesAsync();
+            var cfg = _config.Load();
+            string appVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "3.6.5";
+            var extraLines = new[]
+            {
+                $"ReceiveMode: {cfg.DefaultReceiveMode}",
+                $"AutoDetachOnSleep: {cfg.AutoDetachOnSleep}",
+                $"LocalApiEnabled: {cfg.LocalApiEnabled}",
+                $"EnforceSessionIsolation: {cfg.EnforceSessionIsolation}",
+                $"FavoritesCount: {cfg.Favorites?.Count ?? 0}",
+                $"PairedServersCount: {cfg.PairedServers?.Count ?? 0}"
+            };
+
+            string zipPath = await Task.Run(() => KernelDiagnosticsService.ExportDiagnosticBundle(
+                outputZipPath: dialog.FileName,
+                recentUiLogs: recentUiLogs,
+                driverStatusText: driverStatus,
+                connectedDevices: connected,
+                persistentDevices: persistent,
+                logsDirectory: _env?.LogsPath,
+                appVersion: appVersion,
+                isPortableMode: _env?.IsPortableMode,
+                extraSummaryLines: extraLines));
+
+            bool isEs = _currentLanguage == "es";
+            AddLog("Success", isEs ? $"Diagnóstico exportado: {zipPath}" : $"Diagnostics exported: {zipPath}");
+            lblStatus.Text = System.IO.Path.GetFileName(zipPath);
+
+            try
+            {
+                Process.Start("explorer.exe", $"/select,\"{zipPath}\"");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[ExportDiagnostics] {ex.Message}");
+            }
+
+            var openIssues = System.Windows.MessageBox.Show(
+                this,
+                _localization.GetText("diag_export_prompt", _currentLanguage, zipPath),
+                _localization.GetText("diag_export_title", _currentLanguage),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information);
+
+            if (openIssues == MessageBoxResult.Yes)
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "https://github.com/oscarlosu-lab/USBAnywhere/issues/new",
+                        UseShellExecute = true
+                    });
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[ExportDiagnostics] {ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AddLog("Error", _localization.GetText("diag_export_failed", _currentLanguage, ex.Message));
+        }
+        finally
+        {
+            btnExportLog.IsEnabled = true;
+        }
     }
 
     private void MenuRename_Click(object sender, RoutedEventArgs e)

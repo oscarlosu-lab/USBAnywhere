@@ -25,13 +25,17 @@ import base64
 import hashlib
 import secrets
 import ssl
+import copy
+import datetime
+import tempfile
+import zipfile
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
-VERSION = "3.6.4"
+VERSION = "3.6.5"
 PORT = 3240
 CONTROL_PORT = 3241
 
@@ -1392,6 +1396,90 @@ def collect_doctor_report():
         "healthy": bool(st.get("running")) if IS_LINUX else True,
     }
 
+
+def _run_capture_bounded(cmd, timeout=5, max_chars=250000):
+    try:
+        res = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+        )
+        out = res.stdout or ""
+        if res.stderr:
+            out = f"{out}\n[stderr]\n{res.stderr}" if out else res.stderr
+        if len(out) > max_chars:
+            out = out[-max_chars:]
+        return f"$ {' '.join(cmd)} (rc={res.returncode})\n{out.strip()}\n"
+    except FileNotFoundError:
+        return f"$ {' '.join(cmd)}\n<command not found>\n"
+    except Exception as exc:
+        return f"$ {' '.join(cmd)}\n<capture error: {exc}>\n"
+
+
+def export_diagnostics_bundle(output_path=None):
+    """Create a redacted diagnostic ZIP bundle for Linux/macOS support."""
+    ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d_%H%M%S")
+    default_name = f"usbanywhere_diagnostics_{ts}.zip"
+    if output_path:
+        target_zip = os.path.abspath(output_path)
+    else:
+        cwd = os.getcwd()
+        if os.access(cwd, os.W_OK):
+            target_zip = os.path.join(cwd, default_name)
+        else:
+            target_zip = os.path.join(tempfile.gettempdir(), default_name)
+
+    parent = os.path.dirname(target_zip)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+
+    summary = dict(collect_doctor_report())
+    summary["version"] = VERSION
+    summary["generated_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+    pol = copy.deepcopy(load_policy())
+    if isinstance(pol, dict) and pol.get("control_token"):
+        pol["control_token"] = "<redacted>"
+
+    written_entries = []
+    with zipfile.ZipFile(target_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("summary.json", json.dumps(summary, indent=2, ensure_ascii=False))
+        written_entries.append("summary.json")
+
+        zf.writestr("policy_redacted.json", json.dumps(pol, indent=2, ensure_ascii=False))
+        written_entries.append("policy_redacted.json")
+
+        if IS_LINUX:
+            captures = {
+                "lsusb.txt": _run_capture_bounded(["lsusb"]),
+                "lsusb_tree.txt": _run_capture_bounded(["lsusb", "-t"]),
+                "usbip_list.txt": _run_capture_bounded(["usbip", "list", "-l"]),
+                "usbip_port.txt": _run_capture_bounded(["usbip", "port"]),
+                "dmesg_tail.txt": "\n".join(_run_capture_bounded(["dmesg", "-T"]).splitlines()[-150:]),
+                "journalctl_usbipd.txt": _run_capture_bounded(["journalctl", "-u", "usbipd", "-n", "200", "--no-pager"]),
+            }
+            for fname, content in captures.items():
+                zf.writestr(fname, content)
+                written_entries.append(fname)
+        elif IS_MACOS:
+            zf.writestr("ioreg_iousb.txt", _run_capture_bounded(["ioreg", "-p", "IOUSB", "-l", "-w", "0"], max_chars=250000))
+            written_entries.append("ioreg_iousb.txt")
+            mac_log = "/var/log/usbanywhere-server.log"
+            if os.path.exists(mac_log):
+                try:
+                    with open(mac_log, "r", encoding="utf-8", errors="replace") as f:
+                        tail_lines = f.read().splitlines()[-200:]
+                    zf.writestr("server_log_tail.txt", "\n".join(tail_lines))
+                    written_entries.append("server_log_tail.txt")
+                except Exception as exc:
+                    zf.writestr("server_log_tail.txt", f"<unreadable: {exc}>")
+                    written_entries.append("server_log_tail.txt")
+
+    return target_zip, written_entries
+
 def run_doctor():
     """System health check and diagnostic inspection."""
     print(f"\n{BOLD}{CYAN}═══ 🩺 USBAnywhere System Doctor ═══{RESET}\n")
@@ -1755,14 +1843,14 @@ def _render_dashboard(role, temporary):
         print(f"""
 {CYAN}══════════════════════════════════════════════════════════════════════════════{RESET}
   {BOLD}{CYAN}[m] Change mode: Server / Client / Both{RESET}
-  {BOLD}[5]{RESET} Health Doctor   {BOLD}[8]{RESET} Refresh   {BOLD}[q]{RESET} Quit
+  {BOLD}[5]{RESET} Health Doctor   {BOLD}[e]{RESET} Export Diagnostic ZIP   {BOLD}[8]{RESET} Refresh   {BOLD}[q]{RESET} Quit
 """)
 
-        valid = ["5", "8", "m"] + (["1", "2", "3", "4", "6", "7"] if is_server else []) + (["9", "0"] if is_client else [])
+        valid = ["5", "8", "e", "m"] + (["1", "2", "3", "4", "6", "7"] if is_server else []) + (["9", "0"] if is_client else [])
         if is_client and IS_LINUX:
             valid.append("g")
         keys = "0-9" if (is_server and is_client) else ", ".join(sorted(k for k in valid if k.isdigit()))
-        keys += (", g" if "g" in valid else "") + ", m, q"
+        keys += (", g" if "g" in valid else "") + ", e, m, q"
         try:
             choice = input(f"{BOLD}Select an action [{keys}]: {RESET}").strip().lower()
         except (KeyboardInterrupt, EOFError):
@@ -1829,6 +1917,10 @@ def _render_dashboard(role, temporary):
                 pause()
             elif choice == "5":
                 run_doctor()
+                pause()
+            elif choice == "e":
+                zip_path, entries = export_diagnostics_bundle()
+                print(f"{GREEN}✓ Diagnostic ZIP exported ({len(entries)} entries): {zip_path}{RESET}")
                 pause()
             elif choice == "6":
                 run_self_test()
@@ -2843,6 +2935,7 @@ def main():
                         choices=["dashboard", "status", "start", "stop", "restart",
                                  "list", "share", "unshare", "policy", "auto-unbind",
                                  "dynamic-daemon", "fix-dualsense", "doctor", "test", "logs",
+                                 "export-logs", "diagnostics",
                                  "scan", "remote", "connect", "attach", "disconnect", "detach", "ports", "mode",
                                  "client-guard", "client-sleep-hook", "pair", "tls-tunnel"],
                         help="Action to perform (default: interactive dashboard)")
@@ -2851,6 +2944,7 @@ def main():
     parser.add_argument("--json", action="store_true", help="Output status, list, policy, or doctor in JSON format")
     parser.add_argument("--reset", action="store_true", help="Reset USB device before sharing")
     parser.add_argument("-f", "--follow", action="store_true", help="Follow logs continuously (for 'logs' command)")
+    parser.add_argument("-o", "--output", default=None, help="Output ZIP path (for 'export-logs' / 'diagnostics')")
 
     args = parser.parse_args()
 
@@ -3013,6 +3107,13 @@ def main():
             os.system("tail -f /var/log/usbanywhere-server.log" if args.follow else "tail -n 100 /var/log/usbanywhere-server.log")
         elif IS_LINUX:
             os.system("journalctl -u usbipd -f" if args.follow else "journalctl -u usbipd -n 100 --no-pager")
+    elif args.command in ("export-logs", "diagnostics"):
+        target_out = args.output or args.busid
+        zip_path, entries = export_diagnostics_bundle(target_out)
+        if args.json:
+            print(json.dumps({"zip_path": zip_path, "entries": entries}, indent=2))
+        else:
+            print(f"{GREEN}✓ Diagnostic ZIP exported ({len(entries)} entries): {zip_path}{RESET}")
     elif args.command == "scan":
         scan_network_servers()
     elif args.command == "remote":
