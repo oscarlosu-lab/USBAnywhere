@@ -30,6 +30,7 @@ public class AppConfig
     public int LocalApiPort { get; set; } = 13241;
     public string LocalApiToken { get; set; } = string.Empty;
     public bool EnforceSessionIsolation { get; set; } = true;
+    public int GameStreamBasePort { get; set; } = 47989;
 }
 
 public class PairedServerEntry

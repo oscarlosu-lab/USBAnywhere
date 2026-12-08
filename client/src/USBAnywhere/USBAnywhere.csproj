@@ -23,6 +23,7 @@
     <SelfContained>true</SelfContained>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <UseWindowsThreadPool>false</UseWindowsThreadPool>
     
     <!-- Icon -->
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>

@@ -9,26 +9,26 @@
 ║ 🌐 USBAnywhere v3.0 — Virtual USB Hub   [🌙] [ESP] [⬆️ Actualizar] 🟡🟢🔴║
 ╠═════════════════════════════════════════════════════════════════════════╣
 ║  Servidor: ┌──────────────┐ ┌──────────┐┌────────┐┌──────┐┌──────────┐  ║
-║            │192.168.1.50  │ │🔍Escanear││📋Listar││🔗 SSH││ ● VPN    │  ║
+║            │198.51.100.50  │ │🔍Escanear││📋Listar││🔗 SSH││ ● VPN    │  ║
 ║            └──────────────┘ └──────────┘└────────┘└──────┘└──────────┘  ║
 ╠═════════════════════════════════════════════════════════════════════════╣
 ║  🖥️ USB Hubs (3)                                                        ║
-║   ├─ 🖧 192.168.1.50 (2) [2ms]                                          ║
+║   ├─ 🖧 198.51.100.50 (2) [2ms]                                          ║
 ║   │   ├─ 🎮 1-1.2: Sony Corp. : DualSense Wireless Controller (054c:0ce6)║
 ║   │   └─ 🏎️ 1-1.4: Logitech, Inc. : G29 Driving Force Wheel (046d:c24f) ║
-║   └─ 🖧 192.168.1.105 (1) [4ms]                                         ║
+║   └─ 🖧 198.51.100.105 (1) [4ms]                                         ║
 ║       └─ 💾 2-1: SanDisk Corp. : Ultra Flair 64GB USB 3.0 (0781:5591)   ║
 ║                                                                         ║
 ║  ☑️ Dispositivos Conectados (1)                                         ║
-║   └─ 🔌 Puerto 00: 1-1.2: DualSense Wireless Controller ← 192.168.1.50  ║
+║   └─ 🔌 Puerto 00: 1-1.2: DualSense Wireless Controller ← 198.51.100.50  ║
 ║                                                                         ║
 ║  ⭐ Favoritos (2)                                                       ║
-║   ├─ 🎮 1-1.2: DualSense Controller @ 192.168.1.50                      ║
-║   └─ 🏎️ 1-1.4: G29 Driving Force @ 192.168.1.50                         ║
+║   ├─ 🎮 1-1.2: DualSense Controller @ 198.51.100.50                      ║
+║   └─ 🏎️ 1-1.4: G29 Driving Force @ 198.51.100.50                         ║
 ╠═════════════════════════════════════════════════════════════════════════╣
 ║ 📋 Log de Actividad                                          [Limpiar]  ║
 ╠─────────────────────────────────────────────────────────────────────────╣
-║ [14:32:15] ☑ Conectado: 1-1.2 desde 192.168.1.50                        ║
+║ [14:32:15] ☑ Conectado: 1-1.2 desde 198.51.100.50                        ║
 ║ [14:32:10] ℹ Escaneando red...                                          ║
 ║ [14:32:12] ☑ 2 servidor(es) encontrado(s)                               ║
 ╠═════════════════════════════════════════════════════════════════════════╣
@@ -54,7 +54,7 @@
 ### Panel de Servidor
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ Servidor: [__192.168.1.50___] [🔍Escanear][📋Listar][🔗 SSH][ ● VPN] │
+│ Servidor: [__198.51.100.50___] [🔍Escanear][📋Listar][🔗 SSH][ ● VPN] │
 └──────────────────────────────────────────────────────────────────────┘
                 │                    │          │        │       │
   IP del servidor│    Buscar en red ──┘          │        │       │
@@ -96,7 +96,7 @@ El cliente USBAnywhere se conecta de forma transparente a cualquier servidor USB
    `ash
    curl -fsSL https://raw.githubusercontent.com/oscarlosu-lab/USBAnywhere-Server/main/scripts/install-server-mac.sh | sudo bash
    `
-2. En USBAnywhere Client, introduce la IP del Mac (ej. 192.168.1.50) y pulsa **📋 Listar**.
+2. En USBAnywhere Client, introduce la IP del Mac (ej. 198.51.100.50) y pulsa **📋 Listar**.
 3. Selecciona tu joystick, volante de SimRacing o mando y pulsa **▶️ Conectar**.
 4. Consulta el [Manual de macOS](https://github.com/oscarlosu-lab/USBAnywhere-Server/blob/main/docs/USAGE_MACOS_ES.md) para más opciones.
 

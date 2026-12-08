@@ -7,7 +7,14 @@ namespace USBAnywhere.Services;
 
 public sealed class StreamingSessionMonitor
 {
+    public const int DefaultGameStreamBasePort = 47989;
     public static readonly int[] GameStreamActiveUdpPorts = { 47998, 47999, 48000 };
+
+    public static int[] ComputeGameStreamUdpPorts(int basePort = DefaultGameStreamBasePort)
+    {
+        int p = basePort is >= 1024 and <= 65520 ? basePort : DefaultGameStreamBasePort;
+        return new[] { p + 9, p + 10, p + 11 };
+    }
 
     private readonly object _lock = new();
     private bool _isStreamActive;
@@ -58,7 +65,8 @@ public sealed class StreamingSessionMonitor
     /// </summary>
     public static string? DetectActiveStreamingProvider(
         IEnumerable<string> runningProcessNames,
-        IEnumerable<int> activeLocalUdpPorts)
+        IEnumerable<int> activeLocalUdpPorts,
+        int gameStreamBasePort = DefaultGameStreamBasePort)
     {
         var names = new HashSet<string>(
             runningProcessNames.Select(n => Path.GetFileNameWithoutExtension(n).Trim()),
@@ -79,7 +87,7 @@ public sealed class StreamingSessionMonitor
 
         var udpSet = activeLocalUdpPorts as HashSet<int> ?? new HashSet<int>(activeLocalUdpPorts);
         int matchedUdpPorts = 0;
-        foreach (var port in GameStreamActiveUdpPorts)
+        foreach (var port in ComputeGameStreamUdpPorts(gameStreamBasePort))
         {
             if (udpSet.Contains(port))
                 matchedUdpPorts++;

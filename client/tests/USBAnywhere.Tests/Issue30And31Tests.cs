@@ -173,4 +173,26 @@ public class Issue30And31Tests
         Assert.True(UsbipService.IsInteractiveOrIsochronousDevice("Steam Controller", "28de:1102"));
         Assert.True(UsbipService.IsInteractiveOrIsochronousDevice("Pimax Crystal", "34a4:0001"));
     }
+
+    [Fact]
+    public void ComputeGameStreamUdpPorts_SupportsCustomBasePortAndFallback()
+    {
+        Assert.Equal(new[] { 47998, 47999, 48000 }, StreamingSessionMonitor.ComputeGameStreamUdpPorts());
+        Assert.Equal(new[] { 48019, 48020, 48021 }, StreamingSessionMonitor.ComputeGameStreamUdpPorts(48010));
+        Assert.Equal(new[] { 47998, 47999, 48000 }, StreamingSessionMonitor.ComputeGameStreamUdpPorts(80));
+        Assert.Equal(new[] { 47998, 47999, 48000 }, StreamingSessionMonitor.ComputeGameStreamUdpPorts(70000));
+    }
+
+    [Fact]
+    public void DetectActiveStreamingProvider_DetectsCustomGameStreamBasePort()
+    {
+        Assert.Null(StreamingSessionMonitor.DetectActiveStreamingProvider(
+            new[] { "apollo.exe" },
+            new[] { 48019 }));
+
+        Assert.Equal("apollo", StreamingSessionMonitor.DetectActiveStreamingProvider(
+            new[] { "apollo.exe" },
+            new[] { 48019 },
+            gameStreamBasePort: 48010));
+    }
 }

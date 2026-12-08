@@ -166,8 +166,8 @@ journalctl -u usbanywhere -u usbipd -f
 
 If you have an active firewall (ufw), restrict port 3240 to your local subnet (recommended):
 ```bash
-# Allow only from your local network (e.g., 192.168.1.0/24)
-sudo ufw allow from 192.168.1.0/24 to any port 3240 proto tcp comment 'USBAnywhere LAN'
+# Allow only from your local network (e.g., 198.51.100.0/24)
+sudo ufw allow from 198.51.100.0/24 to any port 3240 proto tcp comment 'USBAnywhere LAN'
 
 # Or open port 3240 globally if on an isolated/dedicated LAN:
 # sudo ufw allow 3240/tcp
@@ -212,8 +212,8 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 Restrict access to the TCP `3241` control plane on Linux hosts using `usbanywhere-ctl`:
 
 ```bash
-sudo usbanywhere-ctl policy allow-ip 192.168.1.50
-sudo usbanywhere-ctl policy deny-ip 192.168.1.50
+sudo usbanywhere-ctl policy allow-ip 198.51.100.50
+sudo usbanywhere-ctl policy deny-ip 198.51.100.50
 sudo usbanywhere-ctl policy set-token <secret-token>
 sudo usbanywhere-ctl policy clear-token
 sudo usbanywhere-ctl policy show

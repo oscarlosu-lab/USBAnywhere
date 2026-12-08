@@ -1975,7 +1975,7 @@ public partial class MainWindow : Window
                     finally { proc.Dispose(); }
                 }
                 var udpPorts = StreamingSessionMonitor.GetActiveLocalUdpPorts();
-                var detected = StreamingSessionMonitor.DetectActiveStreamingProvider(procs, udpPorts);
+                var detected = StreamingSessionMonitor.DetectActiveStreamingProvider(procs, udpPorts, _config.Load().GameStreamBasePort);
                 _streamMonitor.UpdateDetectedStreamState(detected != null, detected);
             }
             catch { }
