@@ -104,7 +104,7 @@ Connect your diode laser (GRBL/Ruida) and overhead alignment camera simultaneous
 ## 🆕 What's New in v3.6.5
 
 - 🩺 **1-Click Detailed Diagnostic Log Export (`🩺 Export Log`)**: Added a dedicated button in the Activity Log bar (plus `--export-diagnostics` CLI and Linux `usbanywhere-ctl export-logs`) that packages `summary.txt`, `ui_activity.log`, and active portable/installed `.log` files into a `.zip`, opens Explorer with it selected, and offers a shortcut to GitHub Issues.
-- 🔄 **Ecosystem Parity**: Synced `USBAnywhere-Server v3.5.5` and `USBAnywhere-Android v3.5.1` with unified 1-click diagnostic export across Windows, macOS, Linux, and Android.
+- 🔄 **Ecosystem Parity**: Synced `USBAnywhere-Server v3.5.5` and `USBAnywhere-Android v3.5.2` (rootless native `usbfs` Isochronous/`CLEAR_HALT` engine, hub filtering, and remembered USB devices).
 
 ## 🆕 What's New in v3.6.4
 

@@ -9,8 +9,8 @@
   - Added `--export-diagnostics [path] [--json]` headless CLI flag (`App.xaml.cs`).
 - **Linux/macOS CLI (`usbanywhere-ctl v3.6.5`)**:
   - Added `usbanywhere-ctl export-logs [-o path] [--json]` and interactive dashboard option `[e] Export Diagnostic ZIP` with bounded captures and redacted `control_token`.
-- **Synced Windows/macOS Server (`v3.5.5`) & Android (`v3.5.1`)**:
-  - Updated `server-windows` submodule to `v3.5.5` (matching 1-click diagnostic export across Windows, macOS, and Android).
+- **Synced Windows/macOS Server (`v3.5.5`) & Android (`v3.5.2`)**:
+  - Updated `server-windows` submodule to `v3.5.5` (matching 1-click diagnostic export across Windows, macOS, and Android) and linked `USBAnywhere-Android v3.5.2` (rootless native `usbfs` Isochronous + `CLEAR_HALT` engine, hub filtering, and remembered USB devices).
 
 ## [3.6.4] - 2026-12-04
 

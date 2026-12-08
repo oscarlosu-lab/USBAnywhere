@@ -96,7 +96,7 @@ Conecta tu grabadora láser diodo (GRBL/Ruida) y tu cámara cenital simultáneam
 ## 🆕 Novedades en v3.6.5
 
 - 🩺 **Exportación de Logs de Diagnóstico en 1 Clic (`🩺 Exportar log`)**: Nuevo botón visible en la barra de Logs (además de `--export-diagnostics` por CLI y `usbanywhere-ctl export-logs` en Linux) que empaqueta `summary.txt`, `ui_activity.log` y los `.log` activos (tanto en modo portable como instalado), abre el Explorador con el `.zip` seleccionado y ofrece acceso directo a GitHub Issues.
-- 🔄 **Paridad del Ecosistema**: Sincronizado con `USBAnywhere-Server v3.5.5` y `USBAnywhere-Android v3.5.1`.
+- 🔄 **Paridad del Ecosistema**: Sincronizado con `USBAnywhere-Server v3.5.5` y `USBAnywhere-Android v3.5.2` (motor nativo `usbfs` sin root para Isochronous/`CLEAR_HALT`, filtro de hubs y dispositivos recordados).
 
 ## 🆕 Novedades en v3.6.4
 
