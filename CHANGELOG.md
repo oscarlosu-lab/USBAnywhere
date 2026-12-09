@@ -1,5 +1,14 @@
 # CHANGELOG - USBAnywhere
 
+## [3.6.6] - 2026-12-08
+
+### Added & Fixed
+- **Windows 11 24H2/25H2 Driver Safety Advisory (`DriverService`, `DriverSafetyAdvisoryTests`)**: Added `EvaluateDriverSafetyAdvisory` to detect Windows 11 25H2+ (`26200+`) and legacy `usbip2_ude.inf` dates before `09/22/2026` (mitigating `PFN_LIST_CORRUPT` `0x4E`).
+- **Portable Thread Pool & Custom GameStream Base Port**: Added portable thread pool bounds and configurable GameStream base port support.
+- **Synced Windows/macOS Server (`v3.5.6`) & Android (`v3.5.3`)**:
+  - Updated `server-windows` submodule to `v3.5.6` (`IOUSBHost` `kIOReturnUnderrun` short-packet fix on macOS + `VBoxUSB.inf` 7.2.x advisory on Windows).
+  - Updated `server-android` submodule to `v3.5.3` (hardened native `usbfs` `EOVERFLOW`/`EACCES`/`EPERM` handling, `isFatalDeviceGoneError`, and OLED Keep-Awake dim mode).
+
 ## [3.6.5] - 2026-12-08
 
 ### Added & Fixed

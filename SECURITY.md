@@ -6,9 +6,9 @@
 
 | Version | Supported          | Status |
 | ------- | ------------------ | ------ |
-| 3.6.5   | :white_check_mark: | Latest Stable Release |
+| 3.6.6   | :white_check_mark: | Latest Stable Release |
 | 3.5.x   | :white_check_mark: | Active Stable |
-| < 3.5   | :x:                | Unsupported (Upgrade to USBAnywhere v3.6.5) |
+| < 3.5   | :x:                | Unsupported (Upgrade to USBAnywhere v3.6.6) |
 
 ---
 

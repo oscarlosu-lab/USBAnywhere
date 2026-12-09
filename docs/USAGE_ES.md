@@ -1,4 +1,4 @@
-# 📖 Manual de Usuario de USBAnywhere v3.6.5
+# 📖 Manual de Usuario de USBAnywhere v3.6.6
 
 🌐 **Idioma / Language:** [English](USAGE_EN.md) | **Español**
 
@@ -197,7 +197,7 @@ Al cerrar la aplicación, apagar el PC (`AutoDetachOnExit: true`) o desinstalar 
 - **Persistencia en Kernel al Arrancar**: Guarda dispositivos USB en la configuración del driver `usbip2_ude` para reconectarlos automáticamente al iniciar Windows.
 - **Números de Serie USB Personalizados**: Asigna un `Serial` personalizado por dispositivo para mantener estables puertos COM, mandos o dongles de licencia.
 - **Capacidad de Puertos del Hub Virtual**: Configura el número de puertos USB 2.0 y USB 3.0 del hub virtual (`30` / `30` por defecto).
-- **Paquete de Diagnóstico en 1 Clic (`v3.6.5`)**: Pulsa **`🩺 Exportar log`** en la cabecera del panel de Log (o ejecuta `USBAnywhere.exe --export-diagnostics`) para guardar un `.zip` con el estado del driver, puertos VHCI importados, configuración del hub y los `.log` detallados (modo portable e instalado), abrirlo en el Explorador y abrir GitHub Issues opcionalmente. En Linux/macOS ejecuta `usbanywhere-ctl export-logs`.
+- **Paquete de Diagnóstico en 1 Clic (`v3.6.6`)**: Pulsa **`🩺 Exportar log`** en la cabecera del panel de Log (o ejecuta `USBAnywhere.exe --export-diagnostics`) para guardar un `.zip` con el estado del driver, puertos VHCI importados, configuración del hub y los `.log` detallados (modo portable e instalado), abrirlo en el Explorador y abrir GitHub Issues opcionalmente. En Linux/macOS ejecuta `usbanywhere-ctl export-logs`.
 
 ## 🔐 Emparejamiento, TLS 1.3 Pinning, Handoff de Streaming y Automatización (`v3.6.0`)
 

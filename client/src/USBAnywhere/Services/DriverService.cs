@@ -10,12 +10,39 @@ using USBAnywhere.Services.Interfaces;
 
 namespace USBAnywhere.Services;
 
+public sealed record DriverSafetyAdvisory(
+    bool IsWin1125H2OrNewer,
+    bool HasKnownMdlBugRisk,
+    string? WarningMessage);
+
 /// <summary>
 /// Industrial Driver Service - Manage USBIP drivers via Plug-and-Play Utility (pnputil)
 /// and virtual device node creator (devnode.exe).
 /// </summary>
 public class DriverService : IDriverService
 {
+    public static DriverSafetyAdvisory EvaluateDriverSafetyAdvisory(string? udeInfContent, Version? osVersion)
+    {
+        bool is25H2 = osVersion is { Major: >= 10, Build: >= 26200 };
+        bool mdlRisk = false;
+        if (!string.IsNullOrWhiteSpace(udeInfContent))
+        {
+            var m = Regex.Match(udeInfContent, @"DriverVer\s*=\s*(\d{2}/\d{2}/\d{4})\s*,\s*([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)", RegexOptions.IgnoreCase);
+            if (m.Success && DateTime.TryParseExact(m.Groups[1].Value, "MM/dd/yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var drvDate))
+            {
+                if (drvDate < new DateTime(2026, 9, 22))
+                    mdlRisk = true;
+            }
+        }
+
+        var parts = new List<string>();
+        if (is25H2)
+            parts.Add("Windows 11 25H2+ detected: use clean PnP installation and avoid forced third-party driver overrides.");
+        if (mdlRisk)
+            parts.Add("Bundled usbip2_ude.inf predates 09/22/2026: verify MDL completion fix against PFN_LIST_CORRUPT (0x4E).");
+
+        return new DriverSafetyAdvisory(is25H2, mdlRisk, parts.Count > 0 ? string.Join(" ", parts) : null);
+    }
     public static readonly HashSet<string> KnownDevnodeHashes = new(StringComparer.OrdinalIgnoreCase)
     {
         "5B9C45F5BE344676BB434C14697965DE608FC3B0F6CAE7E5670B1D90C9196806", // v0.9.7.x x64
@@ -357,6 +384,13 @@ public class DriverService : IDriverService
             var udeInf = Path.Combine(driverDir, "usbip2_ude.inf");
             if (File.Exists(udeInf))
             {
+                try
+                {
+                    var advisory = EvaluateDriverSafetyAdvisory(File.ReadAllText(udeInf), Environment.OSVersion.Version);
+                    if (!string.IsNullOrWhiteSpace(advisory.WarningMessage))
+                        _logger.LogWarning("{Advisory}", advisory.WarningMessage);
+                }
+                catch { }
                 progress?.Report("Instalando controlador emulado USB/IP (UDE)...");
                 _logger.LogInformation("Instalando controlador UDE: {Inf}", udeInf);
 
