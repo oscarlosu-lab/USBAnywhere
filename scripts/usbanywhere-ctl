@@ -29,15 +29,21 @@ import copy
 import datetime
 import tempfile
 import zipfile
+import urllib.request
+import urllib.error
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
-VERSION = "3.6.6"
+VERSION = "3.6.5"
 PORT = 3240
 CONTROL_PORT = 3241
+UPDATE_REPO = "oscarlosu-lab/USBAnywhere-Server"
+UPDATE_CTL_URL = "https://raw.githubusercontent.com/oscarlosu-lab/USBAnywhere-Server/main/scripts/usbanywhere-ctl"
+UPDATE_LINUX_INSTALLER_URL = "https://raw.githubusercontent.com/oscarlosu-lab/USBAnywhere-Server/main/scripts/install-server-linux.sh"
+UPDATE_MAC_INSTALLER_URL = "https://raw.githubusercontent.com/oscarlosu-lab/USBAnywhere-Server/main/scripts/install-server-mac.sh"
 
 IS_MACOS = platform.system() == "Darwin"
 IS_LINUX = platform.system() == "Linux"
@@ -67,7 +73,8 @@ DEFAULT_POLICY = {
     "control_token": "",
     "bind_address": "",
     "disable_autosuspend": True,
-    "reset_xpad_before_bind": True
+    "reset_xpad_before_bind": True,
+    "reset_steam_before_bind": True
 }
 
 def load_policy(path=POLICY_FILE):
@@ -250,6 +257,47 @@ def _has_interface_driver(busid, driver_name, sysfs_root="/sys/bus/usb/devices")
     except OSError:
         pass
     return False
+
+def _is_steam_controller_device(busid, sysfs_root="/sys/bus/usb/devices"):
+    """Return True if the USB device at busid is Valve hardware (e.g. Steam Controller / dongle 28de)."""
+    if not is_valid_busid(busid):
+        return False
+    v_file = os.path.join(sysfs_root, busid.strip(), "idVendor")
+    if not os.path.isfile(v_file):
+        return False
+    try:
+        with open(v_file, "r", encoding="utf-8") as f:
+            return f.read().strip().lower() == "28de"
+    except OSError:
+        return False
+
+def _unbind_hid_steam_linux(busid, sysfs_root="/sys/bus/usb/devices", hid_driver_root="/sys/bus/hid/drivers/steam"):
+    """Best-effort unbind of Linux hid-steam interfaces so the dongle leaves lizard mode cleanly on attach."""
+    if not is_valid_busid(busid) or not os.path.isdir(hid_driver_root):
+        return False
+    clean_bus = busid.strip()
+    unbind_path = os.path.join(hid_driver_root, "unbind")
+    if not os.path.exists(unbind_path):
+        return False
+    unbound = False
+    try:
+        for entry in sorted(os.listdir(hid_driver_root)):
+            if entry in ("bind", "unbind", "new_id", "remove_id", "uevent", "module"):
+                continue
+            full_entry = os.path.join(hid_driver_root, entry)
+            if not os.path.islink(full_entry):
+                continue
+            target = os.path.realpath(full_entry)
+            if f"/{clean_bus}/" in target or entry.startswith(f"{clean_bus}:"):
+                try:
+                    with open(unbind_path, "w", encoding="utf-8") as f:
+                        f.write(entry)
+                    unbound = True
+                except OSError:
+                    pass
+    except OSError:
+        pass
+    return unbound
 
 def _reset_usb_device_linux(busid, sysfs_root="/sys/bus/usb/devices"):
     """Perform a clean USB device reset via USBDEVFS_RESET ioctl (with authorized fallback)."""
@@ -515,7 +563,12 @@ def start_service():
             apply_usbipd_systemd_dropin(load_policy().get("bind_address", ""))
         except Exception as e:
             print(f"{YELLOW}[!] Skipping usbipd bind override: {e}{RESET}")
-        rc, _, err = run_cmd_result(["systemctl", "restart", "usbipd"])
+        rc, _, err = run_cmd_result(["systemctl", "restart", "usbipd"], timeout=15)
+        if rc is None:
+            print(f"{YELLOW}[!] usbipd restart timed out; forcing clean stop and start...{RESET}")
+            run_cmd_result(["systemctl", "kill", "-s", "SIGKILL", "usbipd"], timeout=5)
+            run_cmd_result(["pkill", "-x", "usbipd"], timeout=5)
+            rc, _, err = run_cmd_result(["systemctl", "start", "usbipd"], timeout=15)
         if rc != 0:
             print(f"{RED}✗ Failed to start usbipd via systemd: {err or f'exit code {rc}'}{RESET}")
             return False
@@ -537,8 +590,8 @@ def stop_service():
         print(f"{GREEN}✓ macOS service stopped.{RESET}")
         return True
     elif IS_LINUX:
-        run_cmd(["systemctl", "stop", "usbipd"])
-        run_cmd(["pkill", "-f", "usbipd"])
+        run_cmd_result(["systemctl", "stop", "usbipd"], timeout=15)
+        run_cmd_result(["pkill", "-x", "usbipd"], timeout=5)
         print(f"{GREEN}✓ Linux service stopped.{RESET}")
         return True
     return False
@@ -696,7 +749,10 @@ def _share_device_linux(busid, bin_path, reset_device=False):
             return False
 
         pol = load_policy()
-        if reset_device or (pol.get("reset_xpad_before_bind", True) and _has_interface_driver(busid, "xpad")):
+        is_steam_dev = pol.get("reset_steam_before_bind", True) and _is_steam_controller_device(busid)
+        if is_steam_dev:
+            _unbind_hid_steam_linux(busid)
+        if reset_device or is_steam_dev or (pol.get("reset_xpad_before_bind", True) and _has_interface_driver(busid, "xpad")):
             if _reset_usb_device_linux(busid):
                 time.sleep(0.3)
                 _wait_udev_settle(2)
@@ -1843,14 +1899,14 @@ def _render_dashboard(role, temporary):
         print(f"""
 {CYAN}══════════════════════════════════════════════════════════════════════════════{RESET}
   {BOLD}{CYAN}[m] Change mode: Server / Client / Both{RESET}
-  {BOLD}[5]{RESET} Health Doctor   {BOLD}[e]{RESET} Export Diagnostic ZIP   {BOLD}[8]{RESET} Refresh   {BOLD}[q]{RESET} Quit
+  {BOLD}[5]{RESET} Health Doctor   {BOLD}[e]{RESET} Export Diagnostic ZIP   {BOLD}[u]{RESET} Update   {BOLD}[8]{RESET} Refresh   {BOLD}[q]{RESET} Quit
 """)
 
-        valid = ["5", "8", "e", "m"] + (["1", "2", "3", "4", "6", "7"] if is_server else []) + (["9", "0"] if is_client else [])
+        valid = ["5", "8", "e", "u", "m"] + (["1", "2", "3", "4", "6", "7"] if is_server else []) + (["9", "0"] if is_client else [])
         if is_client and IS_LINUX:
             valid.append("g")
         keys = "0-9" if (is_server and is_client) else ", ".join(sorted(k for k in valid if k.isdigit()))
-        keys += (", g" if "g" in valid else "") + ", e, m, q"
+        keys += (", g" if "g" in valid else "") + ", e, u, m, q"
         try:
             choice = input(f"{BOLD}Select an action [{keys}]: {RESET}").strip().lower()
         except (KeyboardInterrupt, EOFError):
@@ -1922,6 +1978,9 @@ def _render_dashboard(role, temporary):
                 zip_path, entries = export_diagnostics_bundle()
                 print(f"{GREEN}✓ Diagnostic ZIP exported ({len(entries)} entries): {zip_path}{RESET}")
                 pause()
+            elif choice == "u":
+                run_self_update()
+                pause()
             elif choice == "6":
                 run_self_test()
                 pause()
@@ -1957,6 +2016,9 @@ def _render_dashboard(role, temporary):
             continue
         except KeyboardInterrupt:
             print(f"\n{YELLOW}Cancelled.{RESET}")
+            pause()
+        except Exception as e:
+            print(f"\n{RED}✗ Action error: {e}{RESET}")
             pause()
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -2926,6 +2988,165 @@ def apply_dualsense_fix():
             break
     return True
 
+def parse_version_tuple(version_str):
+    """Parse a semantic-like version string ('3.6.5' or 'v3.6.5') into a comparable int tuple."""
+    if not version_str or not isinstance(version_str, str):
+        return ()
+    cleaned = version_str.strip().lstrip("vV")
+    nums = re.findall(r"\d+", cleaned)
+    return tuple(int(x) for x in nums[:4]) if nums else ()
+
+def extract_script_version(content):
+    """Extract VERSION = '...' from a control suite script."""
+    if not content or not isinstance(content, str):
+        return ""
+    m = re.search(r'(?m)^VERSION\s*=\s*["\']([^"\']+)["\']', content)
+    return m.group(1).strip() if m else ""
+
+def fetch_url_text(url, timeout=15, max_bytes=2_097_152):
+    """Fetch a bounded UTF-8 text payload over HTTPS."""
+    if not isinstance(url, str) or not url.startswith("https://"):
+        raise ValueError(f"Refusing non-HTTPS URL: {url}")
+    req = urllib.request.Request(url, headers={"User-Agent": f"USBAnywhere-ctl/{VERSION}"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise ValueError(f"Remote payload exceeds {max_bytes} bytes")
+    return raw.decode("utf-8")
+
+def validate_python_script(content, label="<remote>"):
+    """Verify remote control script has a Python 3 shebang and valid syntax."""
+    if not content or not content.startswith("#!/usr/bin/env python3"):
+        raise ValueError("Remote control script missing expected #!/usr/bin/env python3 header")
+    compile(content, label, "exec")
+
+def validate_bash_script(content):
+    """Verify remote installer script has a bash shebang and non-empty body."""
+    if not content or not (content.startswith("#!/usr/bin/env bash") or content.startswith("#!/bin/bash")):
+        raise ValueError("Remote installer script missing expected bash shebang")
+
+def check_for_update(timeout=15):
+    """Check upstream control script version and return (info_dict, remote_ctl_content)."""
+    remote_ctl = fetch_url_text(UPDATE_CTL_URL, timeout=timeout)
+    validate_python_script(remote_ctl, label="usbanywhere-ctl")
+    remote_ver = extract_script_version(remote_ctl)
+    if not remote_ver:
+        raise ValueError("Could not determine remote VERSION")
+    cur_t = parse_version_tuple(VERSION)
+    rem_t = parse_version_tuple(remote_ver)
+    update_available = (rem_t > cur_t) if (cur_t and rem_t) else (remote_ver != VERSION)
+    installer_url = UPDATE_MAC_INSTALLER_URL if IS_MACOS else UPDATE_LINUX_INSTALLER_URL
+    info = {
+        "current_version": VERSION,
+        "remote_version": remote_ver,
+        "update_available": update_available,
+        "platform": platform.system(),
+        "ctl_url": UPDATE_CTL_URL,
+        "installer_url": installer_url,
+    }
+    return info, remote_ctl
+
+def run_self_update(check_only=False, assume_yes=False, force=False, json_output=False):
+    """Check for or apply a server & control-suite update on Linux/macOS."""
+    try:
+        info, remote_ctl = check_for_update()
+    except Exception as e:
+        if json_output:
+            print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+        else:
+            print(f"{RED}✗ Update check failed: {e}{RESET}")
+        return False
+
+    if check_only:
+        if json_output:
+            print(json.dumps({"ok": True, **info}, indent=2))
+        else:
+            if info["update_available"]:
+                print(f"{YELLOW}Update available:{RESET} v{info['current_version']} -> {GREEN}v{info['remote_version']}{RESET}")
+                print(f"  Run: {CYAN}sudo usbanywhere-ctl update{RESET}")
+            else:
+                print(f"{GREEN}✓ Up to date (v{info['current_version']}).{RESET}")
+        return True
+
+    if not info["update_available"] and not force:
+        if json_output:
+            print(json.dumps({"ok": True, "updated": False, **info}, indent=2))
+        else:
+            print(f"{GREEN}✓ Already up to date (v{VERSION}).{RESET} Use '--force' to reinstall services and rules.")
+        return True
+
+    if not (IS_LINUX or IS_MACOS):
+        print(f"{RED}Error: Server self-update is only supported on Linux and macOS.{RESET}")
+        return False
+
+    if not is_root():
+        sudo_args = ["update"] + (["--yes"] if assume_yes else []) + (["--force"] if force else [])
+        print(f"{YELLOW}[!] Superuser privileges required for server update. Re-running with sudo...{RESET}")
+        return rerun_with_sudo(*sudo_args)
+
+    if not assume_yes:
+        if info["update_available"]:
+            print(f"{CYAN}Update available:{RESET} v{VERSION} -> {GREEN}v{info['remote_version']}{RESET}")
+        else:
+            print(f"{CYAN}Reinstalling server components:{RESET} v{info['remote_version']} (--force)")
+        try:
+            ans = input("Proceed with server update? [y/N]: ").strip().lower()
+        except (KeyboardInterrupt, EOFError):
+            print(f"\n{YELLOW}Update cancelled.{RESET}")
+            return False
+        if ans not in ("y", "yes", "s", "si", "sí"):
+            print(f"{YELLOW}Update cancelled.{RESET}")
+            return False
+
+    try:
+        installer_body = fetch_url_text(info["installer_url"], timeout=20)
+        validate_bash_script(installer_body)
+    except Exception as e:
+        print(f"{RED}✗ Failed to fetch/verify installer: {e}{RESET}")
+        return False
+
+    ctl_target = "/usr/local/bin/usbanywhere-ctl"
+    ctl_backup = "/usr/local/bin/usbanywhere-ctl.bak"
+    had_backup = False
+    tmp_dir = tempfile.mkdtemp(prefix="usbanywhere_update_")
+    try:
+        staged_ctl = os.path.join(tmp_dir, "usbanywhere-ctl")
+        staged_installer = os.path.join(tmp_dir, "install-server.sh")
+        with open(staged_ctl, "w", encoding="utf-8", newline="\n") as f:
+            f.write(remote_ctl)
+        os.chmod(staged_ctl, 0o755)
+        with open(staged_installer, "w", encoding="utf-8", newline="\n") as f:
+            f.write(installer_body)
+        os.chmod(staged_installer, 0o700)
+
+        if os.path.isfile(ctl_target):
+            shutil.copy2(ctl_target, ctl_backup)
+            had_backup = True
+
+        res = subprocess.run(["bash", staged_installer], timeout=300)
+        if res.returncode != 0:
+            if had_backup and os.path.isfile(ctl_backup):
+                shutil.copy2(ctl_backup, ctl_target)
+            print(f"{RED}✗ Server installer exited with code {res.returncode}.{RESET}")
+            return False
+        if had_backup and os.path.isfile(ctl_backup):
+            try:
+                os.remove(ctl_backup)
+            except OSError:
+                pass
+        print(f"{GREEN}✓ Server updated to v{info['remote_version']} (configuration in /etc/usbanywhere preserved).{RESET}")
+        return True
+    except Exception as e:
+        if had_backup and os.path.isfile(ctl_backup):
+            try:
+                shutil.copy2(ctl_backup, ctl_target)
+            except OSError:
+                pass
+        print(f"{RED}✗ Update failed: {e}{RESET}")
+        return False
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
 def main():
     parser = argparse.ArgumentParser(
         description=f"USBAnywhere Control Suite v{VERSION} — macOS & Linux",
@@ -2937,7 +3158,7 @@ def main():
                                  "dynamic-daemon", "fix-dualsense", "doctor", "test", "logs",
                                  "export-logs", "diagnostics",
                                  "scan", "remote", "connect", "attach", "disconnect", "detach", "ports", "mode",
-                                 "client-guard", "client-sleep-hook", "pair", "tls-tunnel"],
+                                 "client-guard", "client-sleep-hook", "pair", "tls-tunnel", "update"],
                         help="Action to perform (default: interactive dashboard)")
     parser.add_argument("busid", nargs="?", default=None, help="Target USB bus ID or action parameter")
     parser.add_argument("extra", nargs="?", default=None, help="Additional argument for policy management")
@@ -2945,6 +3166,9 @@ def main():
     parser.add_argument("--reset", action="store_true", help="Reset USB device before sharing")
     parser.add_argument("-f", "--follow", action="store_true", help="Follow logs continuously (for 'logs' command)")
     parser.add_argument("-o", "--output", default=None, help="Output ZIP path (for 'export-logs' / 'diagnostics')")
+    parser.add_argument("--check", action="store_true", help="Check for server updates without modifying the system")
+    parser.add_argument("-y", "--yes", action="store_true", help="Skip interactive confirmation prompt during update")
+    parser.add_argument("--force", action="store_true", help="Reinstall even if already on the latest version")
 
     args = parser.parse_args()
 
@@ -3147,6 +3371,14 @@ def main():
     elif args.command == "tls-tunnel":
         pol = load_policy()
         sys.exit(0 if run_tls_tunnel(bind_address=pol.get("bind_address", "0.0.0.0")) else 1)
+    elif args.command == "update":
+        ok = run_self_update(
+            check_only=args.check,
+            assume_yes=args.yes,
+            force=args.force,
+            json_output=args.json,
+        )
+        sys.exit(0 if ok else 1)
 
 if __name__ == "__main__":
     try:

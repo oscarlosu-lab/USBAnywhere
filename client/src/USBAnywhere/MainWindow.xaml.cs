@@ -204,9 +204,10 @@ public partial class MainWindow : Window
             if (node.Tag is UsbDevice dev)
             {
                 kind = TreeNodeKind.AvailableDevice;
-                isConnected = IsDeviceInConnectedNode(dev.ServerIP, dev.BusId);
+                var resolvedIp = ResolveNodeServerIp(node, dev.ServerIP);
+                isConnected = IsDeviceInConnectedNode(resolvedIp, dev.BusId);
                 var fav = _favorites.GetFavorites().FirstOrDefault(f =>
-                    string.Equals(f.ServerIP, dev.ServerIP, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(f.ServerIP, resolvedIp, StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(f.BusId, dev.BusId, StringComparison.OrdinalIgnoreCase));
                 isFavorite = fav != null;
                 attachMode = fav?.AttachMode;
@@ -696,18 +697,22 @@ public partial class MainWindow : Window
         return -1;
     }
 
-    private bool IsDeviceInConnectedNode(string serverIP, string busId)
+    private static string ResolveNodeServerIp(TreeViewItem node, string? currentIp)
     {
-        foreach (TreeViewItem item in nodeConnected.Items)
-        {
-            if (item.Tag is ConnectedDevice cd &&
-                string.Equals(cd.ServerIP, serverIP, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(cd.BusId, busId, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-        return false;
+        var parentHub = node.Parent as TreeViewItem;
+        return ConnectedDeviceMatcher.ResolveServerIp(
+            currentIp,
+            parentHub?.Header?.ToString(),
+            parentHub?.Tag as string);
+    }
+
+    private bool IsDeviceInConnectedNode(string? serverIP, string? busId)
+    {
+        var candidates = nodeConnected.Items
+            .OfType<TreeViewItem>()
+            .Select(i => i.Tag as ConnectedDevice)
+            .Where(cd => cd != null)!;
+        return ConnectedDeviceMatcher.FindMatch(candidates!, serverIP, busId) != null;
     }
 
     private void AddDeviceToConnectedTree(ConnectedDevice device)
@@ -796,7 +801,7 @@ public partial class MainWindow : Window
         foreach (var fav in favorites)
         {
             var rawMode = !string.IsNullOrWhiteSpace(fav.ReceiveMode) ? fav.ReceiveMode : _currentReceiveMode;
-            var effectiveMode = UsbipService.ResolveEffectiveReceiveMode(rawMode, fav.Description, null);
+            var effectiveMode = UsbipService.ResolveEffectiveReceiveMode(rawMode, fav.Description, fav.HardwareId);
 
             if (IsDeviceInConnectedNode(fav.ServerIP, fav.BusId))
             {
@@ -905,7 +910,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task DisconnectDeviceCoreAsync(ConnectedDevice connectedDevice, TreeViewItem selectedNode)
+    private async Task DisconnectDeviceCoreAsync(ConnectedDevice connectedDevice, TreeViewItem? selectedNode)
     {
         AddLocalizedLog("Info", "log_disconnecting", connectedDevice.BusId);
         lblStatus.Text = $"{_localization.GetText("status_disconnecting", _currentLanguage)} {connectedDevice.BusId}...";
@@ -913,39 +918,21 @@ public partial class MainWindow : Window
 
         var connectedDevices = await _usbip.GetConnectedDevicesAsync();
 
-        // 1. Match exact ServerIP AND BusId first so multi-device servers disconnect the right port
-        var portDevice = connectedDevices.FirstOrDefault(d =>
-            string.Equals(d.ServerIP?.Trim(), connectedDevice.ServerIP?.Trim(), StringComparison.OrdinalIgnoreCase) &&
-            !string.IsNullOrEmpty(d.BusId) &&
-            string.Equals(d.BusId, connectedDevice.BusId, StringComparison.OrdinalIgnoreCase));
-
-        // 2. Safe fallback: if exact IP didn't match (e.g. hostname vs IP resolution difference),
-        // match BusId and ensure there is exactly one unique candidate before disconnecting
-        if (portDevice == null)
+        var portDevice = ConnectedDeviceMatcher.FindMatch(connectedDevices, connectedDevice.ServerIP, connectedDevice.BusId);
+        if (portDevice == null && !string.IsNullOrWhiteSpace(connectedDevice.ServerIP))
         {
-            var candidates = connectedDevices.Where(d =>
-                !string.IsNullOrEmpty(d.BusId) &&
-                string.Equals(d.BusId, connectedDevice.BusId, StringComparison.OrdinalIgnoreCase) &&
-                (d.ServerIP.Contains(connectedDevice.ServerIP, StringComparison.OrdinalIgnoreCase) ||
-                 connectedDevice.ServerIP.Contains(d.ServerIP, StringComparison.OrdinalIgnoreCase))
-            ).ToList();
-
-            if (candidates.Count == 1)
-            {
-                portDevice = candidates[0];
-            }
-            else
-            {
-                // Fallback to exact ServerIP alone if unique
-                portDevice = connectedDevices.FirstOrDefault(d =>
-                    string.Equals(d.ServerIP?.Trim(), connectedDevice.ServerIP?.Trim(), StringComparison.OrdinalIgnoreCase));
-            }
+            var sameServer = connectedDevices.Where(d =>
+                string.Equals(d.ServerIP?.Trim(), connectedDevice.ServerIP.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            if (sameServer.Count == 1)
+                portDevice = sameServer[0];
         }
 
         if (portDevice != null)
         {
             // Remove from monitor before detaching to prevent auto-reconnect race during detach
             _connectionMonitor.RemoveDevice(connectedDevice.ServerIP, connectedDevice.BusId);
+            if (!string.Equals(portDevice.ServerIP, connectedDevice.ServerIP, StringComparison.OrdinalIgnoreCase))
+                _connectionMonitor.RemoveDevice(portDevice.ServerIP, portDevice.BusId);
             var result = await _usbip.DisconnectAsync(portDevice.Port);
 
             if (result.Success)
@@ -953,7 +940,21 @@ public partial class MainWindow : Window
                 AddLocalizedLog("Success", "log_disconnected_port", portDevice.Port);
                 lblStatus.Text = $"✓ {_localization.GetText("log_disconnected", _currentLanguage)}";
                 lblStatus.Foreground = (SolidColorBrush)FindResource("StatusSuccess");
-                nodeConnected.Items.Remove(selectedNode);
+                if (selectedNode != null)
+                {
+                    nodeConnected.Items.Remove(selectedNode);
+                }
+                else
+                {
+                    var matchingNodes = nodeConnected.Items
+                        .OfType<TreeViewItem>()
+                        .Where(n => n.Tag is ConnectedDevice cd &&
+                            (ConnectedDeviceMatcher.IsMatch(cd, connectedDevice.ServerIP, connectedDevice.BusId) ||
+                             ConnectedDeviceMatcher.IsMatch(cd, portDevice.ServerIP, portDevice.BusId)))
+                        .ToList();
+                    foreach (var n in matchingNodes)
+                        nodeConnected.Items.Remove(n);
+                }
                 UpdateConnectedCount();
 
                 foreach (TreeViewItem hubNode in nodeHubs.Items)
@@ -961,11 +962,15 @@ public partial class MainWindow : Window
                     foreach (TreeViewItem deviceNode in hubNode.Items)
                     {
                         if (deviceNode.Tag is UsbDevice dev &&
-                            string.Equals(dev.ServerIP, connectedDevice.ServerIP, StringComparison.OrdinalIgnoreCase) &&
                             string.Equals(dev.BusId, connectedDevice.BusId, StringComparison.OrdinalIgnoreCase))
                         {
-                            deviceNode.Header = $"🔌 {dev.BusId}: {dev.Description}";
-                            break;
+                            var resolvedIp = ResolveNodeServerIp(deviceNode, dev.ServerIP);
+                            if (string.Equals(resolvedIp, connectedDevice.ServerIP, StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(resolvedIp, portDevice.ServerIP, StringComparison.OrdinalIgnoreCase))
+                            {
+                                deviceNode.Header = $"🔌 {dev.BusId}: {dev.Description}";
+                                break;
+                            }
                         }
                     }
                 }
@@ -983,7 +988,7 @@ public partial class MainWindow : Window
         else
         {
             AddLocalizedLog("Warning", "log_device_not_found");
-            nodeConnected.Items.Remove(selectedNode);
+            if (selectedNode != null) nodeConnected.Items.Remove(selectedNode);
             _connectionMonitor.RemoveDevice(connectedDevice.ServerIP, connectedDevice.BusId);
             UpdateConnectedCount();
         }
@@ -2170,7 +2175,7 @@ public partial class MainWindow : Window
         string? busId = null;
         if (node.Tag is UsbDevice usbDev)
         {
-            serverIp = usbDev.ServerIP;
+            serverIp = ResolveNodeServerIp(node, usbDev.ServerIP);
             busId = usbDev.BusId;
         }
         else if (node.Tag is FavoriteDevice fav)
@@ -2179,17 +2184,32 @@ public partial class MainWindow : Window
             busId = fav.BusId;
         }
 
-        if (!string.IsNullOrEmpty(serverIp) && !string.IsNullOrEmpty(busId))
+        if (!string.IsNullOrWhiteSpace(busId))
         {
-            foreach (TreeViewItem connNode in nodeConnected.Items)
+            var nodeCandidates = nodeConnected.Items
+                .OfType<TreeViewItem>()
+                .Where(n => n.Tag is ConnectedDevice)
+                .Select(n => (Node: n, Device: (ConnectedDevice)n.Tag))
+                .ToList();
+
+            var matched = ConnectedDeviceMatcher.FindMatch(
+                nodeCandidates.Select(x => x.Device),
+                serverIp,
+                busId);
+
+            if (matched != null)
             {
-                if (connNode.Tag is ConnectedDevice cd &&
-                    string.Equals(cd.ServerIP, serverIp, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(cd.BusId, busId, StringComparison.OrdinalIgnoreCase))
-                {
-                    await DisconnectDeviceCoreAsync(cd, connNode);
-                    return;
-                }
+                var connNode = nodeCandidates.First(x => ReferenceEquals(x.Device, matched)).Node;
+                await DisconnectDeviceCoreAsync(matched, connNode);
+                return;
+            }
+
+            // Fallback: query live VHCI ports in case nodeConnected was out of sync
+            var liveConnected = await _usbip.GetConnectedDevicesAsync();
+            var liveMatch = ConnectedDeviceMatcher.FindMatch(liveConnected, serverIp, busId);
+            if (liveMatch != null)
+            {
+                await DisconnectDeviceCoreAsync(liveMatch, null);
             }
         }
     }
