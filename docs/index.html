@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>USBAnywhere v3.6.6 — Share Joysticks, 3D Printers, Laser Engravers &amp; Any USB Over Network</title>
-  <meta name="description" content="Free open-source USB over IP software to share DualSense/Xbox joysticks, 3D printers, LightBurn/GRBL laser cutters, webcams, audio, and any USB device over LAN or VPN. Native Windows VHCI IOCTL engine with WHQL drivers.">
-  <meta name="keywords" content="USBAnywhere, USB over IP, USB over network, share USB over network, FlexiHub alternative, VirtualHere alternative, USB Network Gate alternative, share joystick over network, DualSense remote USB, 3D printer USB over network, LightBurn laser USB over IP, Raspberry Pi USB server, usbip windows WHQL">
+  <title>USBAnywhere v3.6.6 — Wireless Laser Engravers (LightBurn), 3D Printers &amp; Any USB Over IP</title>
+  <meta name="description" content="Free open-source USB over IP software to share LightBurn/GRBL/Ruida laser engravers, overhead cameras, 3D printers (Klipper, Marlin, Prusa, Creality), DualSense/Xbox joysticks, and any USB device over LAN or VPN. Native Windows VHCI IOCTL engine with WHQL drivers.">
+  <meta name="keywords" content="USBAnywhere, LightBurn wireless laser USB over IP, 3D printer USB over network, GRBL Ruida USB over WiFi, USB over IP, USB over network, share USB over network, VirtualHere alternative, FlexiHub alternative, share joystick over network, Raspberry Pi USB server, usbip windows WHQL">
   <meta name="author" content="oscarlosu-lab">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="theme-color" content="#090b0e">
@@ -79,13 +79,30 @@
           },
           {
             "@type": "Question",
+            "name": "Can I use LightBurn with my laser engraver and overhead alignment camera simultaneously?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Unlike VirtualHere's 1-device free tier, USBAnywhere allows unlimited simultaneous USB devices under GPL-3.0, so you can share both your CH340/CP2102/FTDI laser controller and UVC overhead camera over Wi-Fi or LAN."
+            }
+          },
+          {
+            "@type": "Question",
             "name": "Can I run USBAnywhere Server on a Raspberry Pi or Orange Pi?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. The Linux headless server supports Raspberry Pi, Orange Pi, Debian, Ubuntu, and Arch with udev hotplug auto-export and TCP/UDP 3241 on-demand control."
+              "text": "Yes. The Linux headless server supports Raspberry Pi, Orange Pi, Debian, Ubuntu, and Arch with udev hotplug auto-export, one-command updates (sudo usbanywhere-ctl update), and TCP/UDP 3241 on-demand control."
             }
           }
         ]
+      },
+      {
+        "@type": "VideoObject",
+        "name": "Connect Diode Laser & Camera to LightBurn Wirelessly over Wi-Fi / VPN",
+        "description": "Step-by-step tutorial on sharing a LightBurn diode laser and overhead alignment camera wirelessly with USBAnywhere.",
+        "thumbnailUrl": "https://img.youtube.com/vi/lyqBBE8xdFQ/maxresdefault.jpg",
+        "contentUrl": "https://www.youtube.com/watch?v=lyqBBE8xdFQ",
+        "embedUrl": "https://www.youtube.com/embed/lyqBBE8xdFQ",
+        "uploadDate": "2026-11-01"
       }
     ]
   }
@@ -161,7 +178,7 @@
 
       <nav class="hidden md:flex items-center gap-7 text-xs font-mono uppercase tracking-wider text-slate-400">
         <a href="#architecture" class="hover:text-signal-amber transition-colors" data-i18n="nav_arch">Architecture</a>
-        <a href="#specifications" class="hover:text-signal-amber transition-colors" data-i18n="nav_specs">Specifications</a>
+        <a href="laser-3d-printing.html" class="text-signal-amber hover:text-amber-300 transition-colors" data-i18n="nav_laser">Laser &amp; 3D Print</a>
         <a href="#deployment" class="hover:text-signal-amber transition-colors" data-i18n="nav_deploy">Deployment</a>
         <a href="#matrix" class="hover:text-signal-amber transition-colors" data-i18n="nav_matrix">Comparison</a>
         <a href="#downloads" class="hover:text-signal-amber transition-colors" data-i18n="nav_downloads">Binaries</a>
@@ -210,6 +227,10 @@
               <i data-lucide="download" class="w-4 h-4"></i>
               <span data-i18n="hero_cta_primary">Get Windows, Linux &amp; Android Binaries</span>
             </a>
+            <a href="laser-3d-printing.html" class="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-chassis-900 hover:bg-chassis-800 border border-signal-amber/50 text-signal-amber font-mono font-semibold text-xs uppercase tracking-wider transition-colors">
+              <i data-lucide="flame" class="w-4 h-4"></i>
+              <span data-i18n="hero_cta_laser">Laser &amp; 3D Print Guide</span>
+            </a>
             <a href="#deployment" class="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-chassis-900 hover:bg-chassis-800 border border-chassis-700 text-slate-200 font-mono font-semibold text-xs uppercase tracking-wider transition-colors">
               <i data-lucide="terminal" class="w-4 h-4 text-signal-amber"></i>
               <span data-i18n="hero_cta_secondary">Linux Server Bootstrap</span>
@@ -249,12 +270,12 @@
             </div>
             <div class="p-4 font-mono text-xs space-y-2 text-slate-300 leading-relaxed">
               <div class="text-slate-500"># 1. Probe LAN/VPN hosts on UDP/TCP 3241</div>
-              <div><span class="text-signal-amber">$</span> usbanywhere-ctl status --host 192.168.1.50</div>
+              <div><span class="text-signal-amber">$</span> usbanywhere-ctl status --host 198.51.100.50</div>
               <div class="text-slate-400">{"status":"OK","platform":"linux","port":3240,"exported":2}</div>
               <div class="text-slate-500 pt-1"># 2. On-demand bind + native VHCI IOCTL attach</div>
-              <div><span class="text-signal-amber">$</span> USBAnywhere.exe --attach 192.168.1.50 2-1</div>
+              <div><span class="text-signal-amber">$</span> USBAnywhere.exe --attach 198.51.100.50 2-1</div>
               <div class="text-signal-emerald">[VHCI] Opened \\.\usbip2_ude (push events active)</div>
-              <div class="text-signal-emerald">[TCP ] Connected 192.168.1.50:3240 (WSK low-latency)</div>
+              <div class="text-signal-emerald">[TCP ] Connected 198.51.100.50:3240 (WSK low-latency)</div>
               <div class="text-white">[OK  ] BusID 2-1 mounted on Port 1 (0 subprocesses)</div>
               <div class="text-slate-500 pt-1"># 3. Clean release on detach / shutdown</div>
               <div><span class="text-signal-amber">$</span> USBAnywhere.exe --disconnect-all</div>
@@ -428,6 +449,8 @@
       <div class="rounded border border-chassis-700 bg-chassis-900 p-5 font-mono text-xs text-slate-300 overflow-x-auto space-y-2">
         <div class="text-slate-500"># One-line bootstrap: installs usbip, vhci-hcd, udev hotplug &amp; systemd Control API (TCP 3240/3241)</div>
         <div><span class="text-signal-amber">curl -fsSL</span> https://raw.githubusercontent.com/oscarlosu-lab/USBAnywhere/main/scripts/install-server.sh | <span class="text-signal-amber">sudo bash</span></div>
+        <div class="text-slate-500 pt-2"># Update an existing Linux server anytime (preserves /etc/usbanywhere):</div>
+        <div><span class="text-signal-emerald">sudo usbanywhere-ctl</span> update</div>
         <div class="text-slate-500 pt-2"># Generate 6-digit / UA2: pairing code, or connect from Linux CLI:</div>
         <div><span class="text-signal-amber">sudo usbanywhere-ctl</span> pair --json &amp;&amp; <span class="text-signal-amber">sudo usbanywhere-ctl</span> connect &lt;ip&gt; &lt;busid&gt;</div>
       </div>
@@ -457,7 +480,7 @@
             <tr>
               <td class="py-3 px-4 font-medium text-white" data-i18n="row_price">License &amp; Device Limit</td>
               <td class="py-3 px-4 font-mono text-signal-emerald bg-chassis-800/40">100% Free (GPL-3.0) • Unlimited</td>
-              <td class="py-3 px-4 text-slate-400">$49+ / server</td>
+              <td class="py-3 px-4 text-slate-400" data-i18n="vh_price">Free: 1 device · Paid: $49+/server</td>
               <td class="py-3 px-4 text-slate-400">$168+/yr subscription</td>
               <td class="py-3 px-4 text-slate-400">$159+ / license</td>
             </tr>
@@ -604,15 +627,17 @@
     const i18n = {
       en: {
         nav_arch: "Architecture",
+        nav_laser: "Laser & 3D Print",
         nav_specs: "Specifications",
         nav_deploy: "Deployment",
         nav_matrix: "Comparison",
         nav_downloads: "Binaries",
         btn_download_nav: "Download v3.6.6",
         hero_status: "PRODUCTION BUILD v3.6.6 • DIRECT KERNEL IOCTL TRANSPORT",
-        hero_title: "Share Joysticks, 3D Printers, Laser Engravers & Any USB Device Over Your Network.",
-        hero_desc: "USBAnywhere exposes remote USB hardware—gamepads, DualSense/Xbox controllers, 3D printers, laser cutters (LightBurn/GRBL), audio interfaces, and storage—over TCP/IP and VPN links as native local devices. Built on a direct C#/.NET 9 Windows VHCI IOCTL engine, WHQL-signed drivers, and an on-demand TCP/3241 control plane.",
+        hero_title: "Share Laser Engravers (LightBurn), 3D Printers, Gamepads & Any USB Over Your Network.",
+        hero_desc: "USBAnywhere exposes remote USB hardware—diode/CO2 laser engravers (LightBurn/GRBL/Ruida), overhead cameras, 3D printers (Klipper/Marlin), DualSense/Xbox controllers, and audio—over TCP/IP and VPN as native local devices. Direct C#/.NET 9 Windows VHCI IOCTL engine, WHQL drivers, and TCP/3241 control.",
         hero_cta_primary: "Get Windows, Linux & Android Binaries",
+        hero_cta_laser: "Laser & 3D Print Guide",
         hero_cta_secondary: "Linux Server Bootstrap",
         stat_engine_lbl: "Windows Engine",
         stat_ports_lbl: "Control / Data",
@@ -647,6 +672,7 @@
         sec_cmp_title: "USBAnywhere vs Commercial Alternatives",
         tbl_feature: "Capability",
         row_price: "License & Device Limit",
+        vh_price: "Free: 1 device · Paid: $49+/server",
         row_vhci: "Windows Driver Transport",
         row_ctrl: "On-Demand Bind / Unbind API",
         row_platforms: "Platforms",
@@ -656,15 +682,17 @@
       },
       es: {
         nav_arch: "Arquitectura",
+        nav_laser: "Láser e Imp. 3D",
         nav_specs: "Especificaciones",
         nav_deploy: "Despliegue",
         nav_matrix: "Comparativa",
         nav_downloads: "Binarios",
         btn_download_nav: "Descargar v3.6.6",
         hero_status: "BUILD PRODUCCIÓN v3.6.6 • TRANSPORTE NATIVO IOCTL KERNEL",
-        hero_title: "Comparte Joysticks, Mandos USB, Impresoras 3D, Grabadores Láser y Cualquier Dispositivo USB.",
-        hero_desc: "USBAnywhere expone hardware USB remoto —mandos DualSense/Xbox, joysticks, impresoras 3D, cortadores y grabadores láser (LightBurn/GRBL), audio o almacenamiento— sobre TCP/IP y VPN como dispositivos locales nativos. Motor IOCTL VHCI directo en C#/.NET 9, drivers WHQL y control bajo demanda TCP/3241.",
+        hero_title: "Comparte Grabadores Láser (LightBurn), Impresoras 3D, Mandos y Cualquier USB.",
+        hero_desc: "USBAnywhere expone hardware USB remoto —cortadores y grabadores láser (LightBurn/GRBL/Ruida), cámaras cenitales, impresoras 3D (Klipper/Marlin), mandos DualSense/Xbox y audio— sobre TCP/IP y VPN como dispositivos locales nativos. Motor IOCTL VHCI directo en C#/.NET 9, drivers WHQL y control bajo demanda TCP/3241.",
         hero_cta_primary: "Descargar Binarios Windows, Linux y Android",
+        hero_cta_laser: "Guía Láser e Impresión 3D",
         hero_cta_secondary: "Despliegue Servidor Linux",
         stat_engine_lbl: "Motor Windows",
         stat_ports_lbl: "Control / Datos",
@@ -699,6 +727,7 @@
         sec_cmp_title: "USBAnywhere frente a Alternativas Comerciales",
         tbl_feature: "Capacidad",
         row_price: "Licencia y Límite de Dispositivos",
+        vh_price: "Gratis: 1 disp. · Pago: $49+/serv.",
         row_vhci: "Transporte Driver Windows",
         row_ctrl: "API Bind / Unbind Bajo Demanda",
         row_platforms: "Plataformas",
