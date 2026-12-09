@@ -15,7 +15,8 @@ Transform any Linux device (or Windows PC) into a high-performance Virtual USB H
 [![SignPath Release Signing](https://github.com/oscarlosu-lab/USBAnywhere/actions/workflows/sign-release.yml/badge.svg?branch=main)](https://github.com/oscarlosu-lab/USBAnywhere/actions/workflows/sign-release.yml)
 [![GitHub Pages](https://github.com/oscarlosu-lab/USBAnywhere/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/oscarlosu-lab/USBAnywhere/actions/workflows/pages.yml)
 [![Latest Release](https://img.shields.io/github/v/release/oscarlosu-lab/USBAnywhere?style=flat-square&logo=github&color=0ea5e9)](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest)
-[![GitHub Downloads](https://img.shields.io/github/downloads/oscarlosu-lab/USBAnywhere-Downloads/total?style=flat-square&logo=github&color=blue)](https://github.com/oscarlosu-lab/USBAnywhere-Downloads/releases)
+[![GitHub Downloads](https://img.shields.io/github/downloads/oscarlosu-lab/USBAnywhere/total?style=flat-square&logo=github&color=blue&label=Client%20Downloads)](https://github.com/oscarlosu-lab/USBAnywhere/releases)
+[![Mirror Downloads](https://img.shields.io/github/downloads/oscarlosu-lab/USBAnywhere-Downloads/total?style=flat-square&logo=github&color=0ea5e9&label=Mirror%20Downloads)](https://github.com/oscarlosu-lab/USBAnywhere-Downloads/releases)
 [![Last Commit](https://img.shields.io/github/last-commit/oscarlosu-lab/USBAnywhere?style=flat-square&color=10b981)](https://github.com/oscarlosu-lab/USBAnywhere/commits/main)
 [![Issues Closed](https://img.shields.io/github/issues-closed/oscarlosu-lab/USBAnywhere?style=flat-square&color=22c55e)](https://github.com/oscarlosu-lab/USBAnywhere/issues?q=is%3Aissue+is%3Aclosed)
 [![Security Policy](https://img.shields.io/badge/Security-Policy%20%26%20Zero--Trust-10b981?style=flat-square&logo=shield&logoColor=white)](SECURITY.md)
@@ -27,6 +28,21 @@ Transform any Linux device (or Windows PC) into a high-performance Virtual USB H
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20(x64%20%26%20ARM64)-lightgrey?style=flat-square&logo=windows)](https://github.com/oscarlosu-lab/USBAnywhere)
 [![Reddit Community](https://img.shields.io/badge/Reddit-r%2FUsbAnywhere-FF4500?style=flat-square&logo=reddit&logoColor=white)](https://www.reddit.com/r/UsbAnywhere/)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Project-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/oscarlosu)
+
+---
+
+## 🎥 Live 60s Real-Hardware Demo (LightBurn Pro + GRBL Laser + 5MP USB Camera)
+
+<a href="https://youtu.be/byy_o7lmflQ">
+  <img src="https://img.youtube.com/vi/byy_o7lmflQ/maxresdefault.jpg" width="78%" alt="Wireless LightBurn Laser & USB Camera over WiFi/LAN — FREE VirtualHere Alternative (USBAnywhere)">
+</a>
+
+▶️ **[Watch 60s Live Hardware Demo on YouTube (`youtu.be/byy_o7lmflQ`)](https://youtu.be/byy_o7lmflQ)** — real `USBAnywhere v3.6.6` attaching a CH340 GRBL diode laser (`COM6`) and a 5MP UVC alignment camera (`2592x1944 @ 15 fps`) from a Raspberry Pi over LAN into `LightBurn Pro 2.1.04`.
+
+### 📦 Package Managers
+- **Scoop (Windows Portable):** [`packaging/scoop/usbanywhere.json`](packaging/scoop/usbanywhere.json)
+- **Arch Linux (AUR):** [`packaging/aur/PKGBUILD`](packaging/aur/PKGBUILD)
+- **WinGet (`microsoft/winget-pkgs`):** Manifest submitted for `OscarLosu.USBAnywhere` (`v3.6.6`)
 
 ---
 
@@ -82,6 +98,13 @@ The project continues to evolve through a mix of usability, interoperability, an
 ---
 
 ## 🎬 Video Tutorials & Guides (YouTube)
+
+### ⚡ 60-Second Real-Hardware Demo: Wireless LightBurn Laser + 5MP USB Camera
+<a href="https://youtu.be/byy_o7lmflQ">
+  <img src="https://img.youtube.com/vi/byy_o7lmflQ/maxresdefault.jpg" width="70%" alt="Wireless LightBurn Laser & USB Camera over WiFi/LAN — USBAnywhere">
+</a>
+
+▶️ **[Watch 60s Live Hardware Demo on YouTube](https://youtu.be/byy_o7lmflQ)**
 
 ### 🌟 Full Masterclass Tutorial (The FREE VirtualHere Alternative)
 <a href="https://www.youtube.com/watch?v=gKoUBd5_lj8">

@@ -1,0 +1,27 @@
+# Maintainer: OscarLosu <https://github.com/oscarlosu-lab>
+pkgname=usbanywhere-bin
+pkgver=3.6.6
+pkgrel=1
+pkgdesc="Free, open-source USB-over-IP client & server bootstrapper (VirtualHere alternative)"
+arch=('x86_64')
+url="https://github.com/oscarlosu-lab/USBAnywhere"
+license=('GPL-3.0-only')
+depends=('glibc' 'usbip')
+provides=('usbanywhere')
+conflicts=('usbanywhere')
+source=("USBAnywhere-Linux-v${pkgver}.tar.gz::https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v${pkgver}/USBAnywhere-Linux-v${pkgver}.tar.gz")
+sha256sums=('ef2d4b03b4646b2cb55a22f5754d790befd65d748f96dfca13af453949ee9b9a')
+
+package() {
+    install -d "${pkgdir}/opt/usbanywhere" "${pkgdir}/usr/bin"
+    cp -a "${srcdir}"/* "${pkgdir}/opt/usbanywhere/"
+    rm -f "${pkgdir}/opt/usbanywhere/USBAnywhere-Linux-v${pkgver}.tar.gz"
+    if [[ -f "${pkgdir}/opt/usbanywhere/USBAnywhere" ]]; then
+        chmod 755 "${pkgdir}/opt/usbanywhere/USBAnywhere"
+        ln -s "/opt/usbanywhere/USBAnywhere" "${pkgdir}/usr/bin/usbanywhere"
+    fi
+    if [[ -f "${pkgdir}/opt/usbanywhere/usbanywhere-ctl" ]]; then
+        chmod 755 "${pkgdir}/opt/usbanywhere/usbanywhere-ctl"
+        ln -s "/opt/usbanywhere/usbanywhere-ctl" "${pkgdir}/usr/bin/usbanywhere-ctl"
+    fi
+}

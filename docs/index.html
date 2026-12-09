@@ -267,6 +267,35 @@
     </div>
   </section>
 
+  <!-- LIVE HARDWARE DEMO -->
+  <section id="live-demo" class="py-12 border-b border-chassis-700 bg-chassis-900/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-5 space-y-4">
+          <span class="text-xs font-mono uppercase tracking-widest text-signal-emerald" data-i18n="sec_demo_tag">00 // LIVE REAL-HARDWARE CAPTURE</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white" data-i18n="sec_demo_title">See USBAnywhere Running Live (60s)</h2>
+          <p class="text-sm text-slate-400 leading-relaxed" data-i18n="sec_demo_desc">
+            Real unedited capture of USBAnywhere v3.6.6 attaching both a CH340 GRBL diode laser (COM6) and a 5MP USB alignment camera (2592x1944 @ 15 fps) from a Raspberry Pi over LAN into LightBurn Pro 2.1.04 simultaneously.
+          </p>
+          <a href="https://youtu.be/byy_o7lmflQ" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-signal-amber hover:bg-amber-400 text-chassis-950 font-mono font-bold text-xs uppercase tracking-wider transition-colors">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span data-i18n="sec_demo_cta">Watch 60s Live Demo on YouTube</span>
+          </a>
+        </div>
+        <div class="lg:col-span-7">
+          <a href="https://youtu.be/byy_o7lmflQ" target="_blank" rel="noopener" class="group block relative rounded-lg overflow-hidden border border-chassis-700 hover:border-signal-amber transition-colors shadow-2xl">
+            <img src="https://img.youtube.com/vi/byy_o7lmflQ/maxresdefault.jpg" alt="USBAnywhere v3.6.6 + LightBurn Pro Live Hardware Demo" class="w-full aspect-video object-cover">
+            <div class="absolute inset-0 bg-black/25 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+              <div class="w-16 h-16 rounded-full bg-signal-amber/95 text-chassis-950 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
+                <i data-lucide="play" class="w-7 h-7 fill-current"></i>
+              </div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ARCHITECTURE & CAPABILITIES -->
   <section id="architecture" class="py-16 border-b border-chassis-700 bg-chassis-950">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -590,6 +619,10 @@
         stat_devices_lbl: "Device Cap",
         stat_devices_val: "Unlimited",
         stat_license_lbl: "Licensing",
+        sec_demo_tag: "00 // LIVE REAL-HARDWARE CAPTURE",
+        sec_demo_title: "See USBAnywhere Running Live (60s)",
+        sec_demo_desc: "Real unedited capture of USBAnywhere v3.6.6 attaching both a CH340 GRBL diode laser (COM6) and a 5MP USB alignment camera (2592x1944 @ 15 fps) from a Raspberry Pi over LAN into LightBurn Pro 2.1.04 simultaneously.",
+        sec_demo_cta: "Watch 60s Live Demo on YouTube",
         sec_arch_tag: "01 // SYSTEM ARCHITECTURE",
         sec_arch_title: "Engineered for Reliability Under Load",
         card1_title: "Direct Windows VHCI IOCTL",
@@ -638,6 +671,10 @@
         stat_devices_lbl: "Límite USB",
         stat_devices_val: "Ilimitado",
         stat_license_lbl: "Licencia",
+        sec_demo_tag: "00 // CAPTURA REAL EN DIRECTO",
+        sec_demo_title: "Mira USBAnywhere en Acción (60s)",
+        sec_demo_desc: "Captura real sin mockups de USBAnywhere v3.6.6 conectando simultáneamente un láser diodo GRBL CH340 (COM6) y una cámara USB 5MP (2592x1944 @ 15 fps) desde una Raspberry Pi por LAN en LightBurn Pro 2.1.04.",
+        sec_demo_cta: "Ver Demo Real de 60s en YouTube",
         sec_arch_tag: "01 // ARQUITECTURA DEL SISTEMA",
         sec_arch_title: "Diseñado para Fiabilidad bajo Carga",
         card1_title: "IOCTL Directo VHCI en Windows",
