@@ -194,6 +194,13 @@ curl -fsSL https://raw.githubusercontent.com/oscarlosu-lab/USBAnywhere/main/scri
 ```
 > 💡 **100% Plug & Play (¡Igual que VirtualHere!):** Instala `usbipd`, crea el servicio `systemd` y añade una **regla `udev` hotplug** que **auto-exporta automáticamente cualquier USB en cuanto lo enchufas a la Raspberry Pi/Linux**, sin necesidad de escribir `usbip bind` a mano.
 
+**Actualizar un Servidor Linux / Raspberry Pi ya instalado:**
+```bash
+usbanywhere-ctl update --check      # Comprueba si hay una versión más reciente disponible
+sudo usbanywhere-ctl update         # Actualiza usbanywhere-ctl, unidades systemd y reglas udev (conserva /etc/usbanywhere)
+sudo usbanywhere-ctl update --force # Fuerza la reinstalación aunque ya estés en la última versión
+```
+
 ### 🐳 Servidor Docker / HomeLab / NAS (`docker-compose.yml`)
 Despliega un servidor USB/IP Plug & Play en **Unraid, TrueNAS, Synology o Proxmox** usando [`docker/docker-compose.yml`](docker/docker-compose.yml):
 ```bash

@@ -231,6 +231,23 @@ usbanywhere-ctl logs          # últimas 100 líneas sin bloqueo; usa -f para se
 - **Guardia Loopback en `PAIR_CREATE`**: `PAIR_CREATE` sobre `TCP 3241` queda restringido a loopback salvo que haya un `control_token` configurado.
 - **Servidor MCP (6 herramientas)**: Ejecuta `python3 /usr/local/bin/usbanywhere-mcp.py` para automatización JSON-RPC 2.0 por stdio.
 
+## 🔄 Actualizar el Servidor Linux / Raspberry Pi
+
+Actualiza `usbanywhere-ctl`, los servicios `systemd` y las reglas `udev` conservando tu configuración en `/etc/usbanywhere/policy.json`:
+
+```bash
+# Comprobar si hay una versión más reciente disponible
+usbanywhere-ctl update --check
+
+# Descargar, verificar sintaxis y aplicar la actualización del servidor
+sudo usbanywhere-ctl update
+
+# Forzar reinstalación aunque ya estés en la última versión
+sudo usbanywhere-ctl update --force
+```
+
+También puedes lanzarlo desde la interfaz interactiva (`usbanywhere-ctl`) pulsando `[u]`. Si vienes de una versión anterior sin el subcomando `update`, vuelve a ejecutar el instalador de 1 línea indicado arriba.
+
 ## 📝 Notas
 
 - El `bus-id` (ej: `1-1.4`) puede cambiar si reconectas el dispositivo
