@@ -156,12 +156,12 @@ namespace USBAnywhere.Services
 
         public async Task<List<UsbDevice>> ListRemoteDevicesAsync(string ip, CancellationToken ct = default)
         {
-            _logger.LogInformation("Escaneando dispositivos remotos en {IP}...", ip);
+            _logger.LogInformation("Escaneando dispositivos remotos en {IP}...", InputValidator.ForLog(ip));
             var devices = new List<UsbDevice>();
 
             if (!InputValidator.IsValidHost(ip))
             {
-                _logger.LogWarning("SEGURIDAD: IP/host inválido rechazado: {IP}", ip);
+                _logger.LogWarning("SEGURIDAD: IP/host inválido rechazado: {IP}", InputValidator.ForLog(ip));
                 return devices;
             }
 
@@ -266,11 +266,11 @@ namespace USBAnywhere.Services
                     }
                 }
 
-                _logger.LogInformation("Encontrados {Count} dispositivos en {IP}", devices.Count, ip);
+                _logger.LogInformation("Encontrados {Count} dispositivos en {IP}", devices.Count, InputValidator.ForLog(ip));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error crítico al listar dispositivos remotos en {IP}", ip);
+                _logger.LogError(ex, "Error crítico al listar dispositivos remotos en {IP}", InputValidator.ForLog(ip));
             }
 
             return devices;

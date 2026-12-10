@@ -74,4 +74,11 @@ public static class InputValidator
     /// <summary>SSH user name (POSIX-ish): must not start with '-'.</summary>
     public static bool IsValidSshUser(string? value) =>
         !string.IsNullOrEmpty(value) && Regex.IsMatch(value, @"^[A-Za-z0-9_][A-Za-z0-9_\-\.]{0,31}$");
+
+    /// <summary>
+    /// Escapes CR/LF so a user-supplied value cannot forge extra log lines.
+    /// Display only: never use the result for validation or command lines.
+    /// </summary>
+    public static string ForLog(string? value) =>
+        value is null ? string.Empty : value.Replace("\r", "\\r").Replace("\n", "\\n");
 }

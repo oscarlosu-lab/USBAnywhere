@@ -73,4 +73,13 @@ public class InputValidatorTests
     [InlineData("")]
     [InlineData(null)]
     public void SshUser_Invalid(string? u) => Assert.False(InputValidator.IsValidSshUser(u));
+
+    [Theory]
+    [InlineData("my-server.local", "my-server.local")]
+    [InlineData("host\nFAKE ENTRY", "host\\nFAKE ENTRY")]
+    [InlineData("a\r\nb", "a\\r\\nb")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    public void ForLog_EscapesLineBreaks(string? input, string expected) =>
+        Assert.Equal(expected, InputValidator.ForLog(input));
 }
