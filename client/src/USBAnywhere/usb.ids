@@ -9,8 +9,8 @@
 #	The latest version can be obtained from
 #		http://www.linux-usb.org/usb.ids
 #
-# Version: 2025.12.13
-# Date:    2025-12-13 20:34:01
+# Version: 2026.11.25
+# Date:    2026-11-25 20:34:02
 #
 
 # Vendors, devices and interfaces. Please keep sorted.
@@ -11319,6 +11319,7 @@
 	4500  LV-20 Digital Camera
 	6101  fx-9750gII
 	6102  fx-CP400
+	6103  fx-CG50
 	6801  PL-40R
 	6802  MIDI Keyboard
 	6803  CTK-3500 (MIDI keyboard)
@@ -13057,6 +13058,7 @@
 	5804  BCM5880 Secure Applications Processor with fingerprint swipe sensor
 	5832  BCM5880 Secure Applications Processor Smartcard reader
 	5843  BCM58200 ControlVault 3 (FingerPrint sensor + Contacted SmartCard)
+	5865  Fingerprint Reader (Dell Control Vault)
 	6300  Pirelli Remote NDIS Device
 	6410  BCM20703A1 Bluetooth 4.1 + LE
 	bd11  BCM4320 802.11bg Wireless Adapter
@@ -20983,10 +20985,13 @@
 1de6  MICRORISC s.r.o.
 1df7  SDRplay
 	2500  RSP1
-	3000  RSP1a
+	3000  RSP1A
 	3010  RSP2/RSP2pro
 	3020  RSPduo
 	3030  RSPdx
+	3040  nRSP-ST
+	3050  RSP1B
+	3060  RSPdxR2
 1e0e  Qualcomm / Option
 	f000  iCON 210 UMTS Surfstick
 1e10  Point Grey Research, Inc.
