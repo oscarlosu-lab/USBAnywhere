@@ -232,13 +232,18 @@ Despliega un servidor USB/IP Plug & Play en **Unraid, TrueNAS, Synology o Proxmo
 git clone --recursive https://github.com/oscarlosu-lab/USBAnywhere.git && cd USBAnywhere/docker && docker compose up -d
 ```
 
-### 🎮 Automatización CLI para Moonlight / Sunshine / Playnite
-Conecta automáticamente tu mando, volante o auriculares al iniciar un juego en streaming (admite IP, hostname, dirección MAC, BusID o `VID:PID`):
+### 🎮 Automatización CLI para Moonlight / Sunshine / Apollo / Playnite
+Automatiza la conexión y liberación de mandos, volantes o dongles en los comandos **Do / Undo** de Sunshine/Apollo (admite IP, hostname/mDNS, dirección MAC, BusID o `VID:PID`):
 ```powershell
-USBAnywhere.exe --minimized --connect 192.168.1.50 1-1.4
-USBAnywhere.exe --minimized --connect usbip-host.local 054c:0df2
+# Comando Do (al iniciar stream): conectar por IP, hostname mDNS, MAC, BusID o VID:PID (ej. Xbox Wireless Adapter 045e:02fe)
+USBAnywhere.exe --minimized --connect 192.0.2.50 1-1.4
+USBAnywhere.exe --minimized --connect usbip-host.local 045e:02fe
 USBAnywhere.exe --minimized --connect dc:a6:32:aa:bb:cc vid:pid=054c:0df2
+
+# Comando Undo (al cerrar stream): desconectar limpiamente todos los puertos USB/IP
+USBAnywhere.exe --disconnect-all
 ```
+> 🎧 **Android TV / Nvidia Shield — Dongles USB Audio (Sin Root):** Acepta el diálogo de permiso USB Host con el mando TV; tras suspensión profunda Android TV puede reiniciar la alimentación OTG (activa **Auto-Share** para dispositivos recordados o despierta/reconecta el dongle). El audio isócrono funciona sobre `usbfs` sin root, por lo que interfaces UAC2 de 24 bits/alto ancho de banda o bloqueos del Audio HAL del sistema pueden sufrir microcortes sin root.
 
 ### 🌐 Conexión por Internet (VPN)
 1. Instala **[Tailscale](https://tailscale.com/download)** en Windows y en tu servidor

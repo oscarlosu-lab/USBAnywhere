@@ -188,7 +188,10 @@ When closing the application, shutting down Windows (`AutoDetachOnExit: true`), 
 - When **minimizing** (or launching with `--minimized` / `-m`), the app hides to the system tray.
 - **Double-click** on the tray icon to restore the window at any time.
 - **Right-click** for quick menu: `📡 Scan network`, `🔌 Disconnect all`, `☑️ Start minimized to tray`, `🔼 Show USBAnywhere`, `❌ Exit`.
-- **Headless CLI Commands (to running instance):** `--connect <ip> <busid>` / `--attach <ip> <busid>` (single-instance IPC forwarding), `--disconnect-all`, `--disconnect <port>`, and `--quit`.
+- **Headless CLI Commands (Sunshine / Apollo / Moonlight Do & Undo):**
+  - **Do (Attach):** `USBAnywhere.exe --minimized --connect <ip|hostname|mac> <busid|vid:pid>` (or `--attach`), e.g. `--connect usbip-host.local 045e:02fe` (resolves active remote BusID by `VID:PID` automatically).
+  - **Undo (Detach):** `USBAnywhere.exe --disconnect-all` (or `--disconnect <port>` / `--quit`).
+- **Android TV / Nvidia Shield USB Audio Note:** Grant the USB Host prompt on TV; deep sleep can power-cycle OTG ports (use Auto-Share or replug after wake), and rootless `usbfs` isochronous streaming may have bandwidth/HAL limits on high-rate UAC2 dongles.
 - **Real-Time Kernel Push Events:** The Windows client listens directly to `usbip2_ude` state transitions over asynchronous `ReadFile` / `DeviceIoControl` so connected device status updates immediately without polling subprocesses.
 
 ## 🔧 Status Bar & Driver Lifecycle

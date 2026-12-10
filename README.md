@@ -252,13 +252,18 @@ sudo usbanywhere-ctl policy allow-ip 192.168.1.50  # Restrict TCP 3241 control a
 sudo usbanywhere-ctl policy set-token <secret>     # Require HMAC token for TCP 3241 commands (optional)
 ```
 
-### 🎮 Moonlight / Sunshine / Playnite CLI Automation
-Automate controller, wheel, or headset attachment when starting a game stream (supports IP, hostname, MAC address, BusID, or `VID:PID`):
+### 🎮 Moonlight / Sunshine / Apollo / Playnite CLI Automation
+Automate controller, wheel, or wireless dongle attachment in Sunshine/Apollo **Do / Undo** app commands (supports IP, hostname/mDNS, MAC address, BusID, or `VID:PID`):
 ```powershell
-USBAnywhere.exe --minimized --connect 192.168.1.50 1-1.4
-USBAnywhere.exe --minimized --connect usbip-host.local 054c:0df2
+# Do Command (stream start): attach by IP, mDNS hostname, MAC, BusID, or VID:PID (e.g. Xbox Wireless Adapter 045e:02fe)
+USBAnywhere.exe --minimized --connect 192.0.2.50 1-1.4
+USBAnywhere.exe --minimized --connect usbip-host.local 045e:02fe
 USBAnywhere.exe --minimized --connect dc:a6:32:aa:bb:cc vid:pid=054c:0df2
+
+# Undo Command (stream end): cleanly detach all remote USB/IP ports
+USBAnywhere.exe --disconnect-all
 ```
+> 🎧 **Android TV / Nvidia Shield — USB Audio Dongles (No-Root):** Grant the Android USB Host permission prompt with D-pad navigation; after deep sleep/suspend Android TV may reset OTG bus power (enable **Auto-Share** on remembered devices or wake/replug the dongle). Isochronous audio runs over the rootless `usbfs` bridge, so high-bandwidth UAC2 24-bit/multi-channel headsets or OS audio-HAL grabs may still encounter dropouts without root.
 
 ### 🌐 Internet Connection (VPN)
 1. Install **[Tailscale](https://tailscale.com/download)** on Windows and your server

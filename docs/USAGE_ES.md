@@ -177,7 +177,10 @@ Al cerrar la aplicación, apagar el PC (`AutoDetachOnExit: true`) o desinstalar 
 - Al **minimizar** (o iniciar con `--minimized` / `-m`), la aplicación se oculta en la bandeja del sistema.
 - **Doble-click** en el icono de la bandeja para restaurar la ventana en cualquier momento.
 - **Click derecho** para menú rápido: `📡 Escanear red`, `🔌 Desconectar todo`, `☑️ Iniciar minimizado en bandeja`, `🔼 Mostrar USBAnywhere`, `❌ Salir`.
-- **Comandos CLI Headless (sobre instancia activa):** `--connect <ip> <busid>` / `--attach <ip> <busid>` (reenvío IPC a instancia única), `--disconnect-all`, `--disconnect <puerto>` y `--quit`.
+- **Comandos CLI Headless (Do & Undo para Sunshine / Apollo / Moonlight):**
+  - **Do (Conectar):** `USBAnywhere.exe --minimized --connect <ip|hostname|mac> <busid|vid:pid>` (o `--attach`), p. ej. `--connect usbip-host.local 045e:02fe` (resuelve automáticamente el BusID remoto por `VID:PID`).
+  - **Undo (Desconectar):** `USBAnywhere.exe --disconnect-all` (o `--disconnect <puerto>` / `--quit`).
+- **Nota USB Audio en Android TV / Nvidia Shield:** Concede el permiso USB Host en el diálogo de TV; tras suspensión profunda Android TV puede cortar la alimentación OTG (usa Auto-Share o reconecta al despertar), y el modo isócrono `usbfs` sin root tiene límites de ancho de banda/Audio HAL en dongles UAC2 de alta tasa.
 - **Menú Contextual de Kernel y Diagnóstico (`v3.5.0`):** Clic derecho en el árbol de dispositivos para abrir `🏷️ Número de serie USB...`, `📌 Persistencia Kernel (Boot)`, `🛑 Detener reintentos de kernel`, `⚙️ Puertos Hub Virtual...` y `🩺 Exportar diagnóstico...`.
 - **Eventos Kernel en Tiempo Real:** El cliente escucha eventos de estado del driver `usbip2_ude` vía `DeviceIoControl` / `ReadFile` asíncrono para reflejar conexiones y desconexiones al instante sin lanzar subprocesos periódicos.
 
