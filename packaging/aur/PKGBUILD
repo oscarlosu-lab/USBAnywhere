@@ -1,6 +1,6 @@
 # Maintainer: OscarLosu <https://github.com/oscarlosu-lab>
 pkgname=usbanywhere-bin
-pkgver=3.6.6
+pkgver=3.6.7
 pkgrel=1
 pkgdesc="Free, open-source USB-over-IP client & server bootstrapper (VirtualHere alternative)"
 arch=('x86_64')

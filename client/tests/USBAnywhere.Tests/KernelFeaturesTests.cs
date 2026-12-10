@@ -174,7 +174,7 @@ public class KernelFeaturesTests
                     recentUiLogs: new[] { "ui1" },
                     driverStatusText: "Installed",
                     logsDirectory: tempRoot,
-                    appVersion: "3.6.6",
+                    appVersion: "3.6.7",
                     isPortableMode: true,
                     extraSummaryLines: new[] { "ReceiveMode: low-latency" });
                 Assert.True(File.Exists(created));
@@ -186,7 +186,7 @@ public class KernelFeaturesTests
             Assert.NotNull(summaryEntry);
             using var sr = new StreamReader(summaryEntry!.Open(), Encoding.UTF8);
             string summary = sr.ReadToEnd();
-            Assert.Contains("3.6.6", summary);
+            Assert.Contains("3.6.7", summary);
             Assert.Contains("Portable", summary);
             Assert.Contains("ReceiveMode: low-latency", summary);
         }

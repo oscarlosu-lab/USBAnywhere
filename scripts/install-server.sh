@@ -167,7 +167,7 @@ if command -v avahi-daemon &> /dev/null; then
     <type>_usbanywhere._tcp</type>
     <port>3240</port>
     <txt-record>proto=usbip</txt-record>
-    <txt-record>version=3.6.6</txt-record>
+    <txt-record>version=3.6.7</txt-record>
   </service>
   <service>
     <type>_usbip._tcp</type>

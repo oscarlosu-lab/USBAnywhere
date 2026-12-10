@@ -2,7 +2,7 @@
 
 🌐 **Language / Idioma:** **English** | [Español](README_ES.md)
 
-**v3.6.6** | [🌍 Official Website](https://oscarlosu-lab.github.io/USBAnywhere/) | [📦 Releases & Downloads](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest) | [🌐 USBAnywhere Server (Windows & macOS)](https://github.com/oscarlosu-lab/USBAnywhere-Server) | [📱 USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android) | [💬 Reddit Community](https://www.reddit.com/r/UsbAnywhere/) | [📖 User Manual](docs/USAGE_EN.md) | [🌐 VPN Connection](docs/VPN_INTERNET_EN.md)
+**v3.6.7** | [🌍 Official Website](https://oscarlosu-lab.github.io/USBAnywhere/) | [📦 Releases & Downloads](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest) | [🌐 USBAnywhere Server (Windows & macOS)](https://github.com/oscarlosu-lab/USBAnywhere-Server) | [📱 USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android) | [💬 Reddit Community](https://www.reddit.com/r/UsbAnywhere/) | [📖 User Manual](docs/USAGE_EN.md) | [🌐 VPN Connection](docs/VPN_INTERNET_EN.md)
 
 > **Why settle for a 1-device free limit or pay $49.00 per server?**
 > **USBAnywhere** connects **unlimited** remote USB peripherals over LAN, Wi-Fi, and Internet with **zero licensing fees**, **Microsoft WHQL-certified drivers**, and **tunable ultra-low latency**.
@@ -67,7 +67,7 @@ The project continues to evolve through a mix of usability, interoperability, an
 
 ## ⚔️ Why Switch from VirtualHere to USBAnywhere?
 
-| Feature | **USBAnywhere v3.6.6** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
+| Feature | **USBAnywhere v3.6.7** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
 | :--- | :---: | :---: | :---: | :---: |
 | **Price & License** | **100% Free & Open Source (GPLv3)** | Free (1 device) · $49+ / Server | ~$15–$30+ / mo SaaS | $159.00+ USD |
 | **Simultaneous Devices (Free)** | **♾️ Unlimited** | ⚠️ 1 Device (Free tier) | ❌ 20-min Trial / 1 Conn | ❌ Trial Expired |
@@ -125,6 +125,14 @@ Connect your diode laser (GRBL/Ruida) and overhead alignment camera simultaneous
 ▶️ **[Watch Diode Laser & LightBurn Camera Tutorial on YouTube](https://www.youtube.com/watch?v=lyqBBE8xdFQ)**
 
 ---
+
+## 🆕 What's New in v3.6.7
+
+- 🔌 **Smarter CLI targets for Moonlight / Sunshine / Apollo (`CliTargetResolver`, `#10`)**: `--connect` / `--attach` now accept an IP, **hostname / mDNS** (`usbip-host.local`), saved server name or **MAC address** (resolved via the local ARP table), and a BusID **or `VID:PID`** (`045e:02fe`), resolving the active remote BusID automatically. `--disconnect-all` detaches everything for clean stream *Undo* commands.
+- 🖱️ **Right-click disconnect fix (`ConnectedDeviceMatcher`)**: The main device list now matches attached ports reliably when disconnecting from the context menu.
+- 🐧 **Linux server maintenance (`usbanywhere-ctl update`)**: New one-command updater; the installer no longer performs Arch/Manjaro partial upgrades (`pacman -Syu`), the systemd unit recovers cleanly on restart, and Steam Controller / Valve dongles (`28de`) are reset from `hid-steam` before binding.
+- 🔥 **Laser engraver & 3D printer guide**: New LightBurn / GRBL / OctoPrint walkthrough (`docs/laser-3d-printing.html`, EN/ES) plus Scoop and AUR packaging manifests.
+- 🔄 **Ecosystem parity**: Synced `USBAnywhere-Server v3.5.7` (macOS `IOUSBHost` hardening) and `USBAnywhere-Android v3.5.4` (HID/UVC diagnostics, TCP keepAlive).
 
 ## 🆕 What's New in v3.6.6
 

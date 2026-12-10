@@ -1,4 +1,4 @@
-# 📖 Manual de Usuario de USBAnywhere v3.6.6
+# 📖 Manual de Usuario de USBAnywhere v3.6.7
 
 🌐 **Idioma / Language:** [English](USAGE_EN.md) | **Español**
 
@@ -108,6 +108,7 @@ El cliente USBAnywhere se conecta de forma transparente a cualquier servidor USB
 ### 🐧 Conexión a un Servidor Linux / Raspberry Pi
 1. Utiliza el botón **⚡ Auto-Configurar 1-Click** en el asistente SSH, o ejecuta install-server.sh en el host.
 2. El servidor aparecerá automáticamente en el árbol de dispositivos con medición de latencia en tiempo real.
+3. Mantenlo al día con `sudo usbanywhere-ctl update` (los Steam Controller se liberan de `hid-steam` automáticamente antes del bind).
 
 ### 📱 Conexión a un Servidor Android
 1. Abre la app USBAnywhere Android en tu móvil o Android TV.
@@ -218,3 +219,10 @@ Al cerrar la aplicación, apagar el PC (`AutoDetachOnExit: true`) o desinstalar 
 - **[RASPBERRY_PI_SERVER_ES.md](RASPBERRY_PI_SERVER_ES.md)** - Configurar servidor en Raspberry Pi / Linux
 - **[VPN_INTERNET_ES.md](VPN_INTERNET_ES.md)** - Conexión remota por Internet (Tailscale / ZeroTier / WireGuard)
 - **[CHANGELOG.md](../CHANGELOG.md)** - Historial completo de versiones
+
+## Mantenimiento del Servidor Linux (`v3.6.7`)
+
+- **Actualizar en un comando**: `sudo usbanywhere-ctl update` busca en GitHub una versión más nueva del servidor, verifica el script de instalación y lo aplica tras confirmar `[y/N]` (`--check` solo informa; `--force` reinstala servicios y reglas).
+- **Arch / Manjaro**: El instalador ya no hace actualizaciones parciales (`pacman -Sy`); usa una actualización completa (`pacman -Syu`) para evitar romper librerías del sistema.
+- **systemd**: La unidad del servicio se recupera limpiamente tras reinicios o fallos (`systemctl restart`).
+- **Steam Controller / dongles Valve (`28de`)**: Antes del bind, el servidor libera las interfaces del driver `hid-steam` y reinicia el dispositivo para que salga del *lizard mode* al conectarlo en el cliente.

@@ -2488,7 +2488,7 @@ public partial class MainWindow : Window
             var connected = await _usbip.GetConnectedDevicesAsync();
             var persistent = await _usbip.GetKernelPersistentDevicesAsync();
             var cfg = _config.Load();
-            string appVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "3.6.6";
+            string appVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "3.6.7";
             var extraLines = new[]
             {
                 $"ReceiveMode: {cfg.DefaultReceiveMode}",

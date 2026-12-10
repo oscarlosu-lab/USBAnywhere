@@ -1,4 +1,4 @@
-# 📖 USBAnywhere v3.6.6 User Manual
+# 📖 USBAnywhere v3.6.7 User Manual
 
 🌐 **Language / Idioma:** **English** | [Español](USAGE_ES.md)
 
@@ -108,6 +108,7 @@ USBAnywhere client connects transparently to any USB/IP host server:
 ### 🐧 Connecting to a Linux / Raspberry Pi Server
 1. Use the **⚡ 1-Click Auto-Setup** button in the SSH wizard, or run install-server.sh on the host.
 2. The server will appear automatically in the device tree with real-time latency measurement.
+3. Keep it current with `sudo usbanywhere-ctl update` (Steam Controllers are released from `hid-steam` automatically before binding).
 
 ### 📱 Connecting to an Android Host Server
 1. Open USBAnywhere Android app on your Android device / Android TV.
@@ -230,3 +231,10 @@ When closing the application, shutting down Windows (`AutoDetachOnExit: true`), 
 - **[Windows ARM64 Guide](README_ARM64.md)** - Test-signing instructions for Snapdragon X Elite / Surface Pro
 - **[VPN_INTERNET_EN.md](VPN_INTERNET_EN.md)** - Remote connection over Internet (Tailscale / ZeroTier / WireGuard)
 - **[CHANGELOG.md](../CHANGELOG.md)** - Complete version history
+
+## Linux Server Maintenance (`v3.6.7`)
+
+- **One-command update**: `sudo usbanywhere-ctl update` checks GitHub for a newer server release, verifies the installer script and applies it after a `[y/N]` confirmation (`--check` only reports; `--force` reinstalls services and rules).
+- **Arch / Manjaro**: The installer no longer performs partial upgrades (`pacman -Sy`); it uses a full upgrade (`pacman -Syu`) so system libraries are never left half-updated.
+- **systemd**: The service unit recovers cleanly after restarts or crashes (`systemctl restart`).
+- **Steam Controller / Valve dongles (`28de`)**: Before binding, the server releases the `hid-steam` driver interfaces and resets the device so it leaves *lizard mode* cleanly when attached on the client.
