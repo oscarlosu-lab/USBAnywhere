@@ -30,7 +30,7 @@ class TestControlSuite(unittest.TestCase):
 
     def test_status_json_output(self):
         res = subprocess.run([sys.executable, SCRIPT_PATH, "status", "--json"],
-                             capture_output=True, text=True, encoding="utf-8")
+                             capture_output=True, text=True, encoding="utf-8", timeout=120)
         self.assertEqual(res.returncode, 0, f"Error running status: {res.stderr}")
         data = json.loads(res.stdout)
         self.assertIn("os", data)
@@ -42,14 +42,14 @@ class TestControlSuite(unittest.TestCase):
 
     def test_doctor_execution(self):
         res = subprocess.run([sys.executable, SCRIPT_PATH, "doctor"],
-                             capture_output=True, text=True, encoding="utf-8")
+                             capture_output=True, text=True, encoding="utf-8", timeout=120)
         self.assertEqual(res.returncode, 0, f"Doctor exited with error: {res.stderr}")
         self.assertIn("USBAnywhere System Doctor", res.stdout)
         self.assertIn("Operating System:", res.stdout)
 
     def test_list_devices(self):
         res = subprocess.run([sys.executable, SCRIPT_PATH, "list"],
-                             capture_output=True, text=True, encoding="utf-8")
+                             capture_output=True, text=True, encoding="utf-8", timeout=120)
         self.assertEqual(res.returncode, 0, f"List devices failed: {res.stderr}")
         self.assertIn("Discovered USB Peripherals", res.stdout)
 
@@ -593,7 +593,7 @@ class TestClientSleepGuard(unittest.TestCase):
     def test_list_policy_doctor_json_outputs(self):
         for cmd in (["list", "--json"], ["policy", "--json"], ["doctor", "--json"]):
             res = subprocess.run([sys.executable, SCRIPT_PATH, *cmd],
-                                 capture_output=True, text=True, encoding="utf-8")
+                                 capture_output=True, text=True, encoding="utf-8", timeout=120)
             self.assertEqual(res.returncode, 0, f"{cmd} failed: {res.stderr}")
             data = json.loads(res.stdout)
             self.assertIsInstance(data, dict)
