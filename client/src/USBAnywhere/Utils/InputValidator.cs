@@ -26,6 +26,14 @@ public static class InputValidator
         @"^[0-9]{1,3}$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+    private static readonly Regex MacAddressRegex = new(
+        @"^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex VidPidRegex = new(
+        @"^(?:vid:pid=)?[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
     /// <summary>IPv4/IPv6 literal or RFC-1123 hostname (never starting with '-').</summary>
     public static bool IsValidHost(string? value)
     {
@@ -39,6 +47,29 @@ public static class InputValidator
 
     public static bool IsValidPort(string? value) =>
         !string.IsNullOrEmpty(value) && PortRegex.IsMatch(value);
+
+    public static bool IsValidMacAddress(string? value) =>
+        !string.IsNullOrWhiteSpace(value) && MacAddressRegex.IsMatch(value.Trim());
+
+    public static bool IsValidVidPid(string? value) =>
+        !string.IsNullOrWhiteSpace(value) && VidPidRegex.IsMatch(value.Trim());
+
+    public static bool IsValidCliServerTarget(string? value) =>
+        IsValidHost(value) || IsValidMacAddress(value);
+
+    public static bool IsValidCliDeviceTarget(string? value) =>
+        IsValidBusId(value) || IsValidVidPid(value);
+
+    public static string NormalizeMacAddress(string value) =>
+        value.Trim().Replace('-', ':').ToLowerInvariant();
+
+    public static string NormalizeVidPid(string value)
+    {
+        var trimmed = value.Trim();
+        if (trimmed.StartsWith("vid:pid=", StringComparison.OrdinalIgnoreCase))
+            trimmed = trimmed[8..];
+        return trimmed.ToLowerInvariant();
+    }
 
     /// <summary>SSH user name (POSIX-ish): must not start with '-'.</summary>
     public static bool IsValidSshUser(string? value) =>

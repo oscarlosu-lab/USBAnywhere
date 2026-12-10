@@ -4,7 +4,15 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      actions:
+        patterns:
+          - "*"
   - package-ecosystem: "nuget"
     directory: "/client/src/USBAnywhere"
     schedule:
       interval: "weekly"
+    groups:
+      nuget-dependencies:
+        patterns:
+          - "*"

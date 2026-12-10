@@ -253,9 +253,11 @@ sudo usbanywhere-ctl policy set-token <secret>     # Require HMAC token for TCP 
 ```
 
 ### 🎮 Moonlight / Sunshine / Playnite CLI Automation
-Automate controller, wheel, or headset attachment when starting a game stream:
+Automate controller, wheel, or headset attachment when starting a game stream (supports IP, hostname, MAC address, BusID, or `VID:PID`):
 ```powershell
 USBAnywhere.exe --minimized --connect 192.168.1.50 1-1.4
+USBAnywhere.exe --minimized --connect usbip-host.local 054c:0df2
+USBAnywhere.exe --minimized --connect dc:a6:32:aa:bb:cc vid:pid=054c:0df2
 ```
 
 ### 🌐 Internet Connection (VPN)
@@ -331,6 +333,7 @@ See [LICENSE](LICENSE) for full legal terms and conditions.
 | **[USBAnywhere Client](https://github.com/oscarlosu-lab/USBAnywhere)** | 🖥️ Windows 10/11 (x64 / ARM64) | Connect to remote USB devices with WHQL drivers & WSK engine |
 | **[USBAnywhere Server](https://github.com/oscarlosu-lab/USBAnywhere-Server)** | 🌐 Windows & 🍎 macOS | Desktop USB/IP server with GUI (Windows) & Swift daemon (macOS) |
 | **[USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android)** | 📱 Android & Android TV | Rootless USB/IP server, Sunshine handoff & DualSense haptics |
+| **[ha-neat-scanner (Community HACS)](https://github.com/skyu0221/ha-neat-scanner)** | 🏠 Home Assistant | Rootless Neat ADF document scanner integration via USBAnywhere Android |
 | **[Official Website](https://oscarlosu-lab.github.io/USBAnywhere/)** | 🌍 Web Portal | Interactive guides, documentation & download hub |
 | **[Reddit Community](https://www.reddit.com/r/UsbAnywhere/)** | 💬 r/UsbAnywhere | Support, discussions, community setups & announcements |
 | **[Support on Ko-fi](https://ko-fi.com/oscarlosu)** | ☕ Community | Support hosting, driver testing & open-source engineering |

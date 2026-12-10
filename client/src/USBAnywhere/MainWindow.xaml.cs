@@ -589,15 +589,53 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task ConnectCliDeviceAsync(string cliIp, string cliBusId)
+    private async Task ConnectCliDeviceAsync(string cliServerTarget, string cliDeviceTarget)
     {
+        var config = _config.Load();
+        string? resolvedIp = await CliTargetResolver.ResolveServerAddressAsync(cliServerTarget, config);
+        if (string.IsNullOrWhiteSpace(resolvedIp))
+        {
+            AddLog("Error", $"Could not resolve server target '{cliServerTarget}'");
+            return;
+        }
+
+        string? resolvedBusId;
+        UsbDevice? matchedRemote = null;
+        if (USBAnywhere.Utils.InputValidator.IsValidBusId(cliDeviceTarget))
+        {
+            resolvedBusId = cliDeviceTarget.Trim();
+        }
+        else
+        {
+            var remoteDevices = await _usbip.ListDevicesAsync(resolvedIp);
+            resolvedBusId = CliTargetResolver.ResolveDeviceBusId(cliDeviceTarget, remoteDevices);
+            if (resolvedBusId != null)
+            {
+                matchedRemote = remoteDevices.FirstOrDefault(d =>
+                    string.Equals(d.BusId, resolvedBusId, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(resolvedBusId))
+        {
+            AddLog("Error", $"Could not find device '{cliDeviceTarget}' on {resolvedIp}");
+            return;
+        }
+
+        string? normalizedTargetVidPid = USBAnywhere.Utils.InputValidator.IsValidVidPid(cliDeviceTarget)
+            ? USBAnywhere.Utils.InputValidator.NormalizeVidPid(cliDeviceTarget)
+            : null;
         var fav = _favorites.GetFavorites().FirstOrDefault(f =>
-            string.Equals(f.ServerIP, cliIp, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(f.BusId, cliBusId, StringComparison.OrdinalIgnoreCase));
-        var requestedMode = _config.Load().DefaultReceiveMode;
-        var mode = UsbipService.ResolveEffectiveReceiveMode(requestedMode, fav?.Description, null);
-        string? customSerial = GetCustomSerialForDevice(null, cliIp, cliBusId);
-        await _usbip.AttachDeviceAsync(cliIp, cliBusId, mode, serial: customSerial);
+            (string.Equals(f.ServerIP, resolvedIp, StringComparison.OrdinalIgnoreCase) ||
+             (!string.IsNullOrWhiteSpace(f.ServerHostname) &&
+              string.Equals(f.ServerHostname, cliServerTarget, StringComparison.OrdinalIgnoreCase))) &&
+            (string.Equals(f.BusId, resolvedBusId, StringComparison.OrdinalIgnoreCase) ||
+             (normalizedTargetVidPid != null &&
+              string.Equals(f.HardwareId, normalizedTargetVidPid, StringComparison.OrdinalIgnoreCase))));
+        var requestedMode = config.DefaultReceiveMode;
+        var mode = UsbipService.ResolveEffectiveReceiveMode(requestedMode, fav?.Description ?? matchedRemote?.Description, matchedRemote?.HardwareId ?? fav?.HardwareId);
+        string? customSerial = GetCustomSerialForDevice(matchedRemote?.HardwareId ?? fav?.HardwareId, resolvedIp, resolvedBusId);
+        await _usbip.AttachDeviceAsync(resolvedIp, resolvedBusId, mode, serial: customSerial);
         await LoadConnectedDevicesAsync();
     }
 
@@ -2734,8 +2772,8 @@ public partial class MainWindow : Window
                     var parts = line.Split('|', 3, StringSplitOptions.TrimEntries);
                     if (parts.Length == 3 &&
                         parts[0].Equals("CONNECT", StringComparison.OrdinalIgnoreCase) &&
-                        USBAnywhere.Utils.InputValidator.IsValidHost(parts[1]) &&
-                        USBAnywhere.Utils.InputValidator.IsValidBusId(parts[2]))
+                        USBAnywhere.Utils.InputValidator.IsValidCliServerTarget(parts[1]) &&
+                        USBAnywhere.Utils.InputValidator.IsValidCliDeviceTarget(parts[2]))
                     {
                         await Dispatcher.InvokeAsync(() => ConnectCliDeviceAsync(parts[1], parts[2]));
                     }

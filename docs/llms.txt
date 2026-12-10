@@ -4,7 +4,7 @@
 ## Primary Niche: Wireless Laser Engravers (LightBurn) & 3D Printers
 - **Diode & CO2 Lasers**: Share LightBurn, LaserGRBL, xTool, Sculpfun, Ortur, Atomstack, Creality Falcon, and Ruida/OMTech controllers (`CH340`, `CP2102`, `FT232R`, `CDC-ACM`) together with overhead UVC alignment cameras simultaneously on one Raspberry Pi / Linux host without VirtualHere's 1-device free limit.
 - **3D Printers**: Share Marlin/Klipper mainboards, Prusa, Creality, Anycubic, Elegoo, OctoPrint USB webcams, and ADXL345 accelerometers over LAN or VPN.
-- **Other Workloads**: DualSense/Xbox controllers (Moonlight/Sunshine/Parsec), SimRacing/HOTAS, VR facial trackers, and HomeLab USB dongles.
+- **Other Workloads**: DualSense/Xbox controllers (Moonlight/Sunshine/Parsec with `--connect <ip|hostname|mac> <busid|vid:pid>`), SimRacing/HOTAS, VR facial trackers, and Home Assistant scanners (`skyu0221/ha-neat-scanner`).
 
 ## Architecture
 - **Windows Client**: C# / .NET 9 WPF communicating directly with WHQL-signed `usbip2_ude` via Win32 `DeviceIoControl` (`VhciNativeClient.cs`).

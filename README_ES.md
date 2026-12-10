@@ -233,9 +233,11 @@ git clone --recursive https://github.com/oscarlosu-lab/USBAnywhere.git && cd USB
 ```
 
 ### 🎮 Automatización CLI para Moonlight / Sunshine / Playnite
-Conecta automáticamente tu mando, volante o auriculares al iniciar un juego en streaming:
+Conecta automáticamente tu mando, volante o auriculares al iniciar un juego en streaming (admite IP, hostname, dirección MAC, BusID o `VID:PID`):
 ```powershell
 USBAnywhere.exe --minimized --connect 192.168.1.50 1-1.4
+USBAnywhere.exe --minimized --connect usbip-host.local 054c:0df2
+USBAnywhere.exe --minimized --connect dc:a6:32:aa:bb:cc vid:pid=054c:0df2
 ```
 
 ### 🌐 Conexión por Internet (VPN)
@@ -295,6 +297,7 @@ Consulta el archivo [LICENSE](LICENSE) para ver el texto completo de la licencia
 | **[USBAnywhere Cliente](https://github.com/oscarlosu-lab/USBAnywhere)** | 🖥️ Windows 10/11 (x64 / ARM64) | Conecta dispositivos USB remotos con drivers WHQL y motor WSK |
 | **[USBAnywhere Servidor](https://github.com/oscarlosu-lab/USBAnywhere-Server)** | 🌐 Windows 10/11 (.NET 9.0) | Comparte periféricos USB locales por red con GUI y Auto-Bind |
 | **[USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android)** | 📱 Android y Android TV | Servidor USB/IP rootless, integración Sunshine y hápticos DualSense |
+| **[ha-neat-scanner (Comunidad HACS)](https://github.com/skyu0221/ha-neat-scanner)** | 🏠 Home Assistant | Integración sin root para escáneres Neat ADF sobre USBAnywhere Android |
 | **[Web Oficial](https://oscarlosu-lab.github.io/USBAnywhere/)** | 🌍 Portal Web | Guías interactivas, documentación y centro de descargas |
 | **[Comunidad Reddit](https://www.reddit.com/r/UsbAnywhere/)** | 💬 r/UsbAnywhere | Soporte, debates, configuraciones de la comunidad y anuncios |
 | **[Apoyar en Ko-fi](https://ko-fi.com/oscarlosu)** | ☕ Comunidad | Apoya el hosting, pruebas de hardware y desarrollo libre |

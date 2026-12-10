@@ -172,8 +172,8 @@ public partial class App : System.Windows.Application
             {
                 string candIp = args[i + 1].Trim();
                 string candBusId = args[i + 2].Trim();
-                if (USBAnywhere.Utils.InputValidator.IsValidHost(candIp) &&
-                    USBAnywhere.Utils.InputValidator.IsValidBusId(candBusId))
+                if (USBAnywhere.Utils.InputValidator.IsValidCliServerTarget(candIp) &&
+                    USBAnywhere.Utils.InputValidator.IsValidCliDeviceTarget(candBusId))
                 {
                     ip = candIp;
                     busId = candBusId;
