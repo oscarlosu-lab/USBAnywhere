@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Wireless Laser Engravers (LightBurn / GRBL) &amp; 3D Printers Over USB/IP — USBAnywhere v3.6.7</title>
+  <title>Wireless Laser Engravers (LightBurn / GRBL) &amp; 3D Printers Over USB/IP: USBAnywhere v3.6.7</title>
   <meta name="description" content="Connect your diode/CO2 laser engraver (LightBurn, GRBL, Ruida, xTool, Sculpfun, Ortur, Creality Falcon), overhead alignment camera, and 3D printers (Klipper, Marlin, Prusa, Creality) wirelessly over Wi-Fi, LAN or Tailscale VPN without VirtualHere's 1-device free limit.">
   <meta name="keywords" content="LightBurn wireless laser USB over IP, share laser engraver over WiFi, 3D printer USB over network, GRBL USB over IP Raspberry Pi, Ruida LightBurn USB server, CH340 CP2102 FTDI USB over IP, overhead LightBurn camera USB, VirtualHere alternative laser, USBAnywhere">
   <meta name="author" content="oscarlosu-lab">
@@ -18,7 +18,7 @@
   <!-- Open Graph -->
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="USBAnywhere">
-  <meta property="og:title" content="Wireless Laser Engravers (LightBurn) &amp; 3D Printers Over USB/IP — USBAnywhere">
+  <meta property="og:title" content="Wireless Laser Engravers (LightBurn) &amp; 3D Printers Over USB/IP: USBAnywhere">
   <meta property="og:description" content="Share LightBurn diode/CO2 lasers, overhead UVC cameras, and Marlin/Klipper 3D printers over LAN or VPN with WHQL drivers and unlimited simultaneous USB devices.">
   <meta property="og:url" content="https://oscarlosu-lab.github.io/USBAnywhere/laser-3d-printing.html">
   <meta property="og:image" content="https://img.youtube.com/vi/lyqBBE8xdFQ/maxresdefault.jpg">
@@ -27,7 +27,7 @@
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Wireless LightBurn Laser &amp; 3D Printer Over USB/IP — USBAnywhere">
+  <meta name="twitter:title" content="Wireless LightBurn Laser &amp; 3D Printer Over USB/IP: USBAnywhere">
   <meta name="twitter:description" content="Run LightBurn + overhead camera + 3D printers from another room over Wi-Fi/LAN/VPN. Free GPL-3.0, zero device limits.">
   <meta name="twitter:image" content="https://img.youtube.com/vi/lyqBBE8xdFQ/maxresdefault.jpg">
 
@@ -136,156 +136,252 @@
   }
   </script>
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            chassis: { 950: '#090b0e', 900: '#10141a', 850: '#151a22', 800: '#1b222c', 700: '#26303d', 600: '#354254' },
-            signal: { amber: '#f59e0b', amberDim: '#b45309', emerald: '#10b981', red: '#ef4444', steel: '#94a3b8' }
-          }
-        }
-      }
-    };
-  </script>
+  <style>
+/* Hallmark · redesign: full · genre: modern-minimal (inferred) · theme: brand (chassis black, amber signal) · posture: restrained · surface: absolute · hero: headline, one sentence, actions · nav: top bar · footer: links · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E3 S4 R4 V4 · weakest: E, a guide page with no imagery of its own; the video tutorial carries it */
+/* Hallmark · dropped "LIGHTBURN • GRBL • RUIDA • KLIPPER • MARLIN" · 54 names it; the tools moved into a plain sentence */
+/* Hallmark · dropped https://cdn.tailwindcss.com · the page now ships its own tokenised CSS */
+    :root {
+      --bg: #090b0e;
+      --surface: #10141a;
+      --rule: #26303d;
+      --rule-strong: #3a4757;
+      --ink: #e6eaf0;
+      --ink-soft: #a7b3c3;
+      --ink-faint: #8794a6;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --on-accent: #090b0e;
+      --link: #f59e0b;
+      --wash: #2a1f0b;
+      --code-bg: var(--surface);
+      --code-ink: #cfd8e3;
+      --code-dim: #7f8ca0;
+      --font-display: "Avenir Next", "Segoe UI Variable Display", "Helvetica Neue", Ubuntu, Cantarell, sans-serif;
+      --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+      --wrap: 64rem;
+      --gutter: clamp(1rem, 4vw, 2.5rem);
+      --radius: 6px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; color-scheme: dark; }
+    html, body { overflow-x: clip; }
+    @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.6; }
+    a { color: var(--link); text-underline-offset: 0.18em; }
+    a:hover { color: var(--ink); }
+    a:active, button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    :focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 3px; }
+    code, pre { font-family: var(--font-mono); }
+    .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter); }
+    .skip { position: absolute; left: -999px; top: 0.5rem; background: var(--accent); color: var(--on-accent); padding: 0.5rem 0.9rem; z-index: 100; }
+    .skip:focus { left: 0.5rem; }
+
+    .site-head { position: sticky; top: 0; z-index: 50; background: var(--bg); border-bottom: 1px solid var(--rule); }
+    .head-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.75rem; }
+    .brand { color: var(--ink); text-decoration: none; font-weight: 700; }
+    .brand:hover { color: var(--ink); }
+    .brand small { font-weight: 500; color: var(--ink-faint); font-size: 0.8rem; }
+    .nav { display: none; gap: 1.5rem; font-size: 0.92rem; }
+    .nav a { color: var(--ink-soft); text-decoration: none; }
+    .nav a:hover { color: var(--ink); text-decoration: underline; }
+    @media (min-width: 860px) { .nav { display: flex; } }
+    .head-tools { display: flex; align-items: center; gap: 0.5rem; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; font: 600 0.92rem/1 var(--font-body); padding: 0.7rem 1.05rem; border-radius: var(--radius); text-decoration: none; border: 1px solid transparent; cursor: pointer; white-space: nowrap; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+    .btn-primary { background: var(--accent); color: var(--on-accent); }
+    .btn-primary:hover { background: var(--accent-hover); color: var(--on-accent); }
+    .btn-line { background: transparent; color: var(--ink); border-color: var(--rule-strong); }
+    .btn-line:hover { border-color: var(--link); color: var(--ink); background: var(--surface); }
+    .btn-small { padding: 0.48rem 0.75rem; font-size: 0.85rem; }
+    .btn-kofi { background: transparent; color: var(--link); border-color: var(--link); }
+    .btn-kofi:hover { background: var(--wash); color: var(--ink); }
+    .hide-sm { display: none; }
+    @media (min-width: 640px) { .hide-sm { display: inline-flex; } }
+
+    h1, h2, h3 { font-family: var(--font-display); font-weight: 650; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+    h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.06; margin: 0 0 1rem; max-width: 15ch; }
+    .hero { padding: clamp(2.5rem, 6vw, 4.5rem) 0; border-bottom: 1px solid var(--rule); }
+    .lede { font-size: 1.15rem; color: var(--ink); max-width: 34rem; margin: 0 0 0.6rem; }
+    .tools { color: var(--ink-soft); max-width: 38rem; margin: 0 0 1.6rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+
+    section { scroll-margin-top: 4.5rem; }
+    .block { padding: clamp(2.5rem, 6vw, 4rem) 0; border-bottom: 1px solid var(--rule); }
+    .block-alt { background: var(--surface); color: var(--ink); }
+    .block h2 { font-size: clamp(1.5rem, 2.8vw, 2rem); line-height: 1.15; margin: 0 0 1.5rem; }
+    .ledger { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+    .ledger li { display: grid; gap: 0.35rem 2rem; padding: 1.25rem 0; border-bottom: 1px solid var(--rule); }
+    @media (min-width: 800px) { .ledger li { grid-template-columns: 17rem minmax(0, 1fr); } }
+    .ledger h3 { font-size: 1.1rem; margin: 0; line-height: 1.3; }
+    .ledger p { margin: 0; color: var(--ink-soft); }
+    .code { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--rule); border-radius: var(--radius); overflow-x: auto; }
+    .code pre { margin: 0; padding: 1.1rem 1.2rem; font-size: 0.86rem; line-height: 1.7; white-space: pre; }
+    .code .c { color: var(--code-dim); }
+    .tips { margin: 0 0 2rem; padding-left: 1.2rem; max-width: 46rem; }
+    .tips li { margin: 0 0 0.75rem; color: var(--ink-soft); }
+    .tips li::marker { color: var(--link); }
+
+    .site-foot { padding: 2rem 0 2.5rem; font-size: 0.9rem; color: var(--ink-faint); }
+    .site-foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+    .site-foot nav { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+    .site-foot a { color: var(--ink-soft); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+      a:active, button:active { transform: none; }
+    }
+  </style>
 </head>
-<body class="bg-chassis-950 text-slate-200 antialiased">
-  <header class="sticky top-0 z-50 border-b border-chassis-700 bg-chassis-950/95 backdrop-blur">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <a href="index.html" class="flex items-center gap-2.5 text-sm font-bold text-white">
-        <span class="px-2 py-1 rounded bg-signal-amber/15 border border-signal-amber/40 text-signal-amber font-mono text-xs">USB</span>
-        <span>USBAnywhere</span>
-        <span class="text-xs font-mono text-slate-400">v3.6.7</span>
-      </a>
-      <nav class="hidden md:flex items-center gap-6 text-xs font-mono uppercase tracking-wider text-slate-400">
-        <a href="index.html" class="hover:text-signal-amber" data-i18n="nav_home">Home</a>
-        <a href="#hardware" class="hover:text-signal-amber" data-i18n="nav_hw">Hardware</a>
-        <a href="#setup" class="hover:text-signal-amber" data-i18n="nav_setup">3-Step Setup</a>
-        <a href="#tuning" class="hover:text-signal-amber" data-i18n="nav_tuning">Anti-Drop Tuning</a>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-head">
+    <div class="wrap head-row">
+      <a href="index.html" class="brand">USBAnywhere <small>v3.6.7</small></a>
+      <nav class="nav" aria-label="Sections">
+        <a href="index.html" data-i18n="nav_home">Home</a>
+        <a href="#hardware" data-i18n="nav_hw">Hardware</a>
+        <a href="#setup" data-i18n="nav_setup">Setup</a>
+        <a href="#tuning" data-i18n="nav_tuning">Anti-drop</a>
       </nav>
-      <div class="flex items-center gap-2.5">
-        <button id="lang-toggle" type="button" class="px-2.5 py-1 rounded border border-chassis-700 bg-chassis-900 hover:border-signal-amber text-xs font-mono text-slate-300">EN / ES</button>
-        <a href="https://ko-fi.com/oscarlosu" target="_blank" rel="noopener" class="px-3 py-1 rounded border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-mono text-rose-300">Ko-fi</a>
-        <a href="index.html#downloads" class="px-3 py-1.5 rounded bg-signal-amber hover:bg-amber-400 text-chassis-950 font-mono font-bold text-xs uppercase" data-i18n="cta_dl">Download</a>
+      <div class="head-tools">
+        <button id="lang-toggle" class="btn btn-line btn-small" type="button" aria-label="Switch language between English and Spanish">EN / ES</button>
+        <a href="https://ko-fi.com/oscarlosu" target="_blank" rel="noopener" class="btn btn-kofi btn-small hide-sm">Ko-fi</a>
+        <a href="index.html#downloads" class="btn btn-primary btn-small" data-i18n="cta_dl">Download</a>
       </div>
     </div>
   </header>
 
-  <main>
-    <section class="py-16 border-b border-chassis-700 bg-chassis-900/40">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <span class="inline-block px-2.5 py-1 rounded bg-signal-amber/15 border border-signal-amber/40 text-signal-amber font-mono text-xs uppercase tracking-wider" data-i18n="badge">LIGHTBURN • GRBL • RUIDA • KLIPPER • MARLIN</span>
-        <h1 class="text-3xl sm:text-5xl font-bold text-white leading-tight" data-i18n="hero_title">Run Your Laser Engraver, Overhead Camera &amp; 3D Printers Wirelessly Over USB/IP.</h1>
-        <p class="text-base sm:text-lg text-slate-300 leading-relaxed max-w-3xl" data-i18n="hero_desc">Keep noisy, smoky laser cutters and 3D printers in your garage or workshop attached to a Raspberry Pi, while using LightBurn, LaserGRBL, PrusaSlicer, OrcaSlicer, or Cura from your Windows PC over Wi-Fi, Ethernet, or Tailscale VPN—with zero device limits.</p>
-        <div class="flex flex-wrap gap-3">
-          <a href="index.html#downloads" class="px-5 py-2.5 rounded bg-signal-amber hover:bg-amber-400 text-chassis-950 font-mono font-bold text-xs uppercase" data-i18n="btn_start">Download USBAnywhere v3.6.7</a>
-          <a href="https://www.youtube.com/watch?v=lyqBBE8xdFQ" target="_blank" rel="noopener" class="px-5 py-2.5 rounded border border-chassis-700 bg-chassis-900 hover:border-signal-amber text-slate-200 font-mono text-xs uppercase" data-i18n="btn_video">Watch LightBurn Video Tutorial</a>
-          <a href="LASER_3D_PRINTING_EN.md" class="px-5 py-2.5 rounded border border-chassis-700 bg-chassis-900 hover:border-signal-emerald text-signal-emerald font-mono text-xs uppercase" data-i18n="btn_md">Markdown Guide</a>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <h1 id="hero-title" data-i18n="hero_title">Run your laser and printers over Wi-Fi.</h1>
+        <p class="lede" data-i18n="hero_desc">Keep the machines in the workshop and drive them from your PC.</p>
+        <p class="tools" data-i18n="hero_tools">LightBurn, LaserGRBL, PrusaSlicer, OrcaSlicer and Cura, over Wi-Fi, Ethernet or Tailscale, with no device limit.</p>
+        <div class="actions">
+          <a href="index.html#downloads" class="btn btn-primary" data-i18n="btn_start">Download USBAnywhere v3.6.7</a>
+          <a href="https://www.youtube.com/watch?v=lyqBBE8xdFQ" target="_blank" rel="noopener" class="btn btn-line" data-i18n="btn_video">Watch the LightBurn tutorial</a>
+          <a href="LASER_3D_PRINTING_EN.md" class="btn btn-line" data-i18n="btn_md">Markdown guide</a>
         </div>
       </div>
     </section>
 
-    <section id="hardware" class="py-14 border-b border-chassis-700">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 class="text-2xl font-bold text-white mb-6" data-i18n="sec_hw_title">Supported Laser Controllers, Cameras &amp; 3D Printers</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
-          <div class="p-5 rounded border border-chassis-700 bg-chassis-900">
-            <h3 class="font-bold text-signal-amber mb-2" data-i18n="hw_laser_t">Diode &amp; CO2 Laser Engravers (LightBurn / GRBL)</h3>
-            <p class="text-slate-300 leading-relaxed" data-i18n="hw_laser_d">Works with xTool, Sculpfun, Ortur, Atomstack, Creality Falcon, TwoTrees, and Ruida/OMTech DSP controllers over CH340, CP2102, FT232R, and USB CDC-ACM serial bridges.</p>
-          </div>
-          <div class="p-5 rounded border border-chassis-700 bg-chassis-900">
-            <h3 class="font-bold text-signal-emerald mb-2" data-i18n="hw_cam_t">Overhead LightBurn Cameras &amp; Rotary Axes</h3>
-            <p class="text-slate-300 leading-relaxed" data-i18n="hw_cam_d">Attach your 5MP/8MP/4K UVC alignment camera simultaneously with your laser controller on the same Raspberry Pi—no 1-device free paywall like VirtualHere's free tier.</p>
-          </div>
-          <div class="p-5 rounded border border-chassis-700 bg-chassis-900">
-            <h3 class="font-bold text-white mb-2" data-i18n="hw_3d_t">3D Printers (Marlin, Klipper, Prusa, Creality)</h3>
-            <p class="text-slate-300 leading-relaxed" data-i18n="hw_3d_d">Expose Prusa, Ender/Creality, Anycubic, Elegoo, Voron mainboards, OctoPrint webcams, and ADXL345 accelerometers directly to Windows for slicing, monitoring, or firmware flashing.</p>
-          </div>
-          <div class="p-5 rounded border border-chassis-700 bg-chassis-900">
-            <h3 class="font-bold text-slate-200 mb-2" data-i18n="hw_cmp_t">Fair Comparison vs VirtualHere</h3>
-            <p class="text-slate-300 leading-relaxed" data-i18n="hw_cmp_d">VirtualHere's free tier caps you at 1 device (requiring a $49+ per-server license for multi-device). A laser + overhead camera already needs 2 devices—USBAnywhere is unlimited under GPL-3.0.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="setup" class="py-14 border-b border-chassis-700 bg-chassis-900/40">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <h2 class="text-2xl font-bold text-white" data-i18n="sec_setup_title">3-Step Wireless Workshop Setup</h2>
-        <div class="rounded border border-chassis-700 bg-chassis-950 p-5 font-mono text-xs text-slate-300 space-y-2 overflow-x-auto">
-          <div class="text-slate-500"># 1. Install on Raspberry Pi / Orange Pi / Debian / Ubuntu / Arch</div>
-          <div><span class="text-signal-amber">curl -fsSL</span> https://raw.githubusercontent.com/oscarlosu-lab/USBAnywhere/main/scripts/install-server.sh | <span class="text-signal-amber">sudo bash</span></div>
-          <div class="text-slate-500 pt-2"># 2. Keep an existing Linux server up to date anytime (preserves /etc/usbanywhere)</div>
-          <div><span class="text-signal-emerald">sudo usbanywhere-ctl</span> update</div>
-          <div class="text-slate-500 pt-2"># 3. Attach laser serial port + overhead UVC camera on Windows</div>
-          <div>USBAnywhere.exe --attach 198.51.100.50 1-1.2 &amp;&amp; USBAnywhere.exe --attach 198.51.100.50 1-1.4</div>
-        </div>
-      </div>
-    </section>
-
-    <section id="tuning" class="py-14 border-b border-chassis-700">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 class="text-2xl font-bold text-white mb-4" data-i18n="sec_tuning_title">Zero Mid-Burn Disconnect Checklist</h2>
-        <ul class="space-y-3 text-sm text-slate-300 list-disc pl-5">
-          <li data-i18n="tip1">Use Low-Latency mode for serial GRBL/Ruida/Marlin COM ports and Zero-Copy mode for 4K UVC overhead cameras (saved per-device in Favorites).</li>
-          <li data-i18n="tip2">usbanywhere-ctl automatically disables Linux USB autosuspend on shared devices so long engraving jobs do not sleep mid-cut.</li>
-          <li data-i18n="tip3">Use Ethernet or 5 GHz Wi-Fi between the workshop Raspberry Pi and router; run usbanywhere-ctl doctor to verify dwc2 host mode on Pi USB 2.0 hubs.</li>
+    <section id="hardware" class="block" aria-labelledby="hw-title">
+      <div class="wrap">
+        <h2 id="hw-title" data-i18n="sec_hw_title">Supported lasers, cameras and 3D printers</h2>
+        <ul class="ledger">
+          <li><h3 data-i18n="hw_laser_t">Diode and CO2 laser engravers</h3><p data-i18n="hw_laser_d">xTool, Sculpfun, Ortur, Atomstack, Creality Falcon, TwoTrees and Ruida/OMTech DSP controllers over CH340, CP2102, FT232R and USB CDC-ACM serial bridges.</p></li>
+          <li><h3 data-i18n="hw_cam_t">Overhead cameras and rotary axes</h3><p data-i18n="hw_cam_d">Attach a 5MP, 8MP or 4K UVC alignment camera next to the laser controller on the same Raspberry Pi.</p></li>
+          <li><h3 data-i18n="hw_3d_t">3D printers: Marlin, Klipper, Prusa, Creality</h3><p data-i18n="hw_3d_d">Prusa, Ender/Creality, Anycubic, Elegoo and Voron boards, OctoPrint webcams and ADXL345 accelerometers, for slicing, monitoring or firmware flashing.</p></li>
+          <li><h3 data-i18n="hw_cmp_t">A fair comparison with VirtualHere</h3><p data-i18n="hw_cmp_d">VirtualHere’s free tier stops at one device and charges $49+ per server for more. A laser plus its camera is already two; USBAnywhere is unlimited under GPL-3.0.</p></li>
         </ul>
-        <div class="mt-8 flex flex-wrap gap-3">
-          <a href="https://ko-fi.com/oscarlosu" target="_blank" rel="noopener" class="px-4 py-2 rounded border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-mono text-rose-300" data-i18n="kofi_btn">Support USBAnywhere on Ko-fi</a>
-          <a href="index.html" class="px-4 py-2 rounded border border-chassis-700 bg-chassis-900 hover:border-signal-amber text-xs font-mono text-slate-300" data-i18n="back_home">Back to Main Portal</a>
+      </div>
+    </section>
+
+    <section id="setup" class="block block-alt" aria-labelledby="setup-title">
+      <div class="wrap">
+        <h2 id="setup-title" data-i18n="sec_setup_title">Workshop setup in three steps</h2>
+        <div class="code">
+<pre><span class="c"># 1. Install on Raspberry Pi, Orange Pi, Debian, Ubuntu or Arch</span>
+curl -fsSL https://raw.githubusercontent.com/oscarlosu-lab/USBAnywhere/main/scripts/install-server.sh | sudo bash
+
+<span class="c"># 2. Update an existing server anytime (keeps /etc/usbanywhere)</span>
+sudo usbanywhere-ctl update
+
+<span class="c"># 3. Attach the laser serial port and the UVC camera on Windows</span>
+USBAnywhere.exe --attach 198.51.100.50 1-1.2 &amp;&amp; USBAnywhere.exe --attach 198.51.100.50 1-1.4</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="tuning" class="block" aria-labelledby="tuning-title">
+      <div class="wrap">
+        <h2 id="tuning-title" data-i18n="sec_tuning_title">No disconnects mid-burn</h2>
+        <ol class="tips">
+          <li data-i18n="tip1">Use Low-Latency mode for GRBL, Ruida and Marlin serial ports, and Zero-Copy mode for 4K UVC cameras. Both are saved per device in Favorites.</li>
+          <li data-i18n="tip2">usbanywhere-ctl turns off Linux USB autosuspend on shared devices, so long jobs never sleep mid-cut.</li>
+          <li data-i18n="tip3">Prefer Ethernet or 5 GHz Wi-Fi between the workshop Pi and the router, and run usbanywhere-ctl doctor to check dwc2 host mode.</li>
+        </ol>
+        <div class="actions">
+          <a href="https://ko-fi.com/oscarlosu" target="_blank" rel="noopener" class="btn btn-kofi" data-i18n="kofi_btn">Support USBAnywhere on Ko-fi</a>
+          <a href="index.html" class="btn btn-line" data-i18n="back_home">Back to the main page</a>
         </div>
       </div>
     </section>
   </main>
 
+  <footer class="site-foot">
+    <div class="wrap">
+      <div>USBAnywhere v3.6.7, GPL-3.0</div>
+      <nav aria-label="Project links">
+        <a href="https://github.com/oscarlosu-lab/USBAnywhere" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/oscarlosu-lab/USBAnywhere/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://ko-fi.com/oscarlosu" target="_blank" rel="noopener">Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
   <script>
     const i18n = {
       en: {
-        nav_home: "Home", nav_hw: "Hardware", nav_setup: "3-Step Setup", nav_tuning: "Anti-Drop Tuning", cta_dl: "Download",
-        badge: "LIGHTBURN • GRBL • RUIDA • KLIPPER • MARLIN",
-        hero_title: "Run Your Laser Engraver, Overhead Camera & 3D Printers Wirelessly Over USB/IP.",
-        hero_desc: "Keep noisy, smoky laser cutters and 3D printers in your garage or workshop attached to a Raspberry Pi, while using LightBurn, LaserGRBL, PrusaSlicer, OrcaSlicer, or Cura from your Windows PC over Wi-Fi, Ethernet, or Tailscale VPN—with zero device limits.",
-        btn_start: "Download USBAnywhere v3.6.7", btn_video: "Watch LightBurn Video Tutorial", btn_md: "Markdown Guide",
-        sec_hw_title: "Supported Laser Controllers, Cameras & 3D Printers",
-        hw_laser_t: "Diode & CO2 Laser Engravers (LightBurn / GRBL)",
-        hw_laser_d: "Works with xTool, Sculpfun, Ortur, Atomstack, Creality Falcon, TwoTrees, and Ruida/OMTech DSP controllers over CH340, CP2102, FT232R, and USB CDC-ACM serial bridges.",
-        hw_cam_t: "Overhead LightBurn Cameras & Rotary Axes",
-        hw_cam_d: "Attach your 5MP/8MP/4K UVC alignment camera simultaneously with your laser controller on the same Raspberry Pi—no 1-device free paywall like VirtualHere's free tier.",
-        hw_3d_t: "3D Printers (Marlin, Klipper, Prusa, Creality)",
-        hw_3d_d: "Expose Prusa, Ender/Creality, Anycubic, Elegoo, Voron mainboards, OctoPrint webcams, and ADXL345 accelerometers directly to Windows for slicing, monitoring, or firmware flashing.",
-        hw_cmp_t: "Fair Comparison vs VirtualHere",
-        hw_cmp_d: "VirtualHere's free tier caps you at 1 device (requiring a $49+ per-server license for multi-device). A laser + overhead camera already needs 2 devices—USBAnywhere is unlimited under GPL-3.0.",
-        sec_setup_title: "3-Step Wireless Workshop Setup",
-        sec_tuning_title: "Zero Mid-Burn Disconnect Checklist",
-        tip1: "Use Low-Latency mode for serial GRBL/Ruida/Marlin COM ports and Zero-Copy mode for 4K UVC overhead cameras (saved per-device in Favorites).",
-        tip2: "usbanywhere-ctl automatically disables Linux USB autosuspend on shared devices so long engraving jobs do not sleep mid-cut.",
-        tip3: "Use Ethernet or 5 GHz Wi-Fi between the workshop Raspberry Pi and router; run usbanywhere-ctl doctor to verify dwc2 host mode on Pi USB 2.0 hubs.",
-        kofi_btn: "Support USBAnywhere on Ko-fi", back_home: "Back to Main Portal"
+        nav_home: "Home",
+        nav_hw: "Hardware",
+        nav_setup: "Setup",
+        nav_tuning: "Anti-drop",
+        cta_dl: "Download",
+        hero_title: "Run your laser and printers over Wi-Fi.",
+        hero_desc: "Keep the machines in the workshop and drive them from your PC.",
+        hero_tools: "LightBurn, LaserGRBL, PrusaSlicer, OrcaSlicer and Cura, over Wi-Fi, Ethernet or Tailscale, with no device limit.",
+        btn_start: "Download USBAnywhere v3.6.7",
+        btn_video: "Watch the LightBurn tutorial",
+        btn_md: "Markdown guide",
+        sec_hw_title: "Supported lasers, cameras and 3D printers",
+        hw_laser_t: "Diode and CO2 laser engravers",
+        hw_laser_d: "xTool, Sculpfun, Ortur, Atomstack, Creality Falcon, TwoTrees and Ruida/OMTech DSP controllers over CH340, CP2102, FT232R and USB CDC-ACM serial bridges.",
+        hw_cam_t: "Overhead cameras and rotary axes",
+        hw_cam_d: "Attach a 5MP, 8MP or 4K UVC alignment camera next to the laser controller on the same Raspberry Pi.",
+        hw_3d_t: "3D printers: Marlin, Klipper, Prusa, Creality",
+        hw_3d_d: "Prusa, Ender/Creality, Anycubic, Elegoo and Voron boards, OctoPrint webcams and ADXL345 accelerometers, for slicing, monitoring or firmware flashing.",
+        hw_cmp_t: "A fair comparison with VirtualHere",
+        hw_cmp_d: "VirtualHere’s free tier stops at one device and charges $49+ per server for more. A laser plus its camera is already two; USBAnywhere is unlimited under GPL-3.0.",
+        sec_setup_title: "Workshop setup in three steps",
+        sec_tuning_title: "No disconnects mid-burn",
+        tip1: "Use Low-Latency mode for GRBL, Ruida and Marlin serial ports, and Zero-Copy mode for 4K UVC cameras. Both are saved per device in Favorites.",
+        tip2: "usbanywhere-ctl turns off Linux USB autosuspend on shared devices, so long jobs never sleep mid-cut.",
+        tip3: "Prefer Ethernet or 5 GHz Wi-Fi between the workshop Pi and the router, and run usbanywhere-ctl doctor to check dwc2 host mode.",
+        kofi_btn: "Support USBAnywhere on Ko-fi",
+        back_home: "Back to the main page"
       },
       es: {
-        nav_home: "Inicio", nav_hw: "Hardware", nav_setup: "Instalación", nav_tuning: "Anti-Cortes", cta_dl: "Descargar",
-        badge: "LIGHTBURN • GRBL • RUIDA • KLIPPER • MARLIN",
-        hero_title: "Usa tu Láser, Cámara Cenital e Impresoras 3D sin Cables por USB/IP.",
-        hero_desc: "Deja el cortador láser y las impresoras 3D en un taller o garaje ventilado conectados a una Raspberry Pi, mientras trabajas desde LightBurn, LaserGRBL, PrusaSlicer, OrcaSlicer o Cura en Windows por Wi-Fi, Ethernet o VPN Tailscale, sin límite de dispositivos.",
-        btn_start: "Descargar USBAnywhere v3.6.7", btn_video: "Ver Tutorial de LightBurn en YouTube", btn_md: "Guía Markdown",
-        sec_hw_title: "Controladoras Láser, Cámaras e Impresoras 3D Soportadas",
-        hw_laser_t: "Láser de Diodo y CO2 (LightBurn / GRBL)",
-        hw_laser_d: "Compatible con xTool, Sculpfun, Ortur, Atomstack, Creality Falcon, TwoTrees y controladoras Ruida/OMTech mediante puentes serie CH340, CP2102, FT232R y USB CDC-ACM.",
-        hw_cam_t: "Cámaras Cenitales LightBurn y Ejes Rotatorios",
-        hw_cam_d: "Conecta tu cámara cenital UVC 5MP/8MP/4K al mismo tiempo que el láser desde una sola Raspberry Pi, sin el límite de 1 dispositivo de la edición gratuita de VirtualHere.",
-        hw_3d_t: "Impresoras 3D (Marlin, Klipper, Prusa, Creality)",
-        hw_3d_d: "Expón placas Prusa, Creality/Ender, Anycubic, Elegoo, Voron, webcams OctoPrint y acelerómetros ADXL345 directamente en Windows para laminar o flashear firmware.",
-        hw_cmp_t: "Comparativa Justa frente a VirtualHere",
-        hw_cmp_d: "La versión gratuita de VirtualHere limita a 1 dispositivo (para múltiples dispositivos requiere licencia de $49+ por servidor). Láser + cámara ya requieren 2 dispositivos; USBAnywhere es ilimitado bajo GPL-3.0.",
-        sec_setup_title: "Instalación del Taller en 3 Pasos",
-        sec_tuning_title: "Checklist Anti-Cortes en Grabados Largos",
-        tip1: "Usa modo Low-Latency para puertos serie GRBL/Ruida/Marlin y Zero-Copy para cámaras UVC 4K (guardado por dispositivo en Favoritos).",
-        tip2: "usbanywhere-ctl desactiva automáticamente el autosuspend USB en Linux para evitar desconexiones en trabajos largos.",
-        tip3: "Prioriza cable Ethernet o Wi-Fi 5 GHz entre la Raspberry Pi del taller y el router; ejecuta usbanywhere-ctl doctor para revisar dwc2.",
-        kofi_btn: "Apoyar USBAnywhere en Ko-fi", back_home: "Volver al Portal Principal"
+        nav_home: "Inicio",
+        nav_hw: "Hardware",
+        nav_setup: "Instalación",
+        nav_tuning: "Anticortes",
+        cta_dl: "Descargar",
+        hero_title: "Tu láser e impresoras 3D, por Wi-Fi.",
+        hero_desc: "Deja las máquinas en el taller y contrólalas desde tu PC.",
+        hero_tools: "LightBurn, LaserGRBL, PrusaSlicer, OrcaSlicer y Cura, por Wi-Fi, Ethernet o Tailscale, sin límite de dispositivos.",
+        btn_start: "Descargar USBAnywhere v3.6.7",
+        btn_video: "Ver el tutorial de LightBurn",
+        btn_md: "Guía en Markdown",
+        sec_hw_title: "Láseres, cámaras e impresoras 3D compatibles",
+        hw_laser_t: "Grabadoras láser de diodo y CO2",
+        hw_laser_d: "xTool, Sculpfun, Ortur, Atomstack, Creality Falcon, TwoTrees y controladoras Ruida/OMTech mediante puentes serie CH340, CP2102, FT232R y USB CDC-ACM.",
+        hw_cam_t: "Cámaras cenitales y ejes rotatorios",
+        hw_cam_d: "Conecta una cámara cenital UVC de 5 MP, 8 MP o 4K junto a la controladora láser en la misma Raspberry Pi.",
+        hw_3d_t: "Impresoras 3D: Marlin, Klipper, Prusa, Creality",
+        hw_3d_d: "Placas Prusa, Creality/Ender, Anycubic, Elegoo y Voron, webcams OctoPrint y acelerómetros ADXL345, para laminar, monitorizar o flashear firmware.",
+        hw_cmp_t: "Comparativa justa con VirtualHere",
+        hw_cmp_d: "La edición gratuita de VirtualHere se queda en un dispositivo y cobra $49+ por servidor para más. Láser y cámara ya son dos; USBAnywhere es ilimitado bajo GPL-3.0.",
+        sec_setup_title: "El taller listo en tres pasos",
+        sec_tuning_title: "Sin cortes a mitad de grabado",
+        tip1: "Usa el modo Low-Latency para los puertos serie GRBL, Ruida y Marlin, y Zero-Copy para cámaras UVC 4K. Ambos se guardan por dispositivo en Favoritos.",
+        tip2: "usbanywhere-ctl desactiva el autosuspend USB de Linux en los dispositivos compartidos, para que los trabajos largos no se duerman.",
+        tip3: "Prioriza Ethernet o Wi-Fi de 5 GHz entre la Pi del taller y el router, y ejecuta usbanywhere-ctl doctor para revisar el modo host dwc2.",
+        kofi_btn: "Apoya USBAnywhere en Ko-fi",
+        back_home: "Volver a la página principal"
       }
     };
     let lang = navigator.language && navigator.language.startsWith('es') ? 'es' : 'en';
@@ -299,7 +395,7 @@
       });
     }
     document.getElementById('lang-toggle').addEventListener('click', () => applyLang(lang === 'en' ? 'es' : 'en'));
-    applyLang(lang);
+    if (lang !== 'en') applyLang(lang);
   </script>
 </body>
 </html>

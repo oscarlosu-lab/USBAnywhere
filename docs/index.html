@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>USBAnywhere v3.6.7 — Wireless Laser Engravers (LightBurn), 3D Printers &amp; Any USB Over IP</title>
+  <title>USBAnywhere v3.6.7: Wireless Laser Engravers (LightBurn), 3D Printers &amp; Any USB Over IP</title>
   <meta name="description" content="Free open-source USB over IP software to share LightBurn/GRBL/Ruida laser engravers, overhead cameras, 3D printers (Klipper, Marlin, Prusa, Creality), DualSense/Xbox joysticks, and any USB device over LAN or VPN. Native Windows VHCI IOCTL engine with WHQL drivers.">
   <meta name="keywords" content="USBAnywhere, LightBurn wireless laser USB over IP, 3D printer USB over network, GRBL Ruida USB over WiFi, USB over IP, USB over network, share USB over network, VirtualHere alternative, FlexiHub alternative, share joystick over network, Raspberry Pi USB server, usbip windows WHQL">
   <meta name="author" content="oscarlosu-lab">
@@ -18,7 +18,7 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="USBAnywhere">
-  <meta property="og:title" content="USBAnywhere v3.6.7 — Share Joysticks, 3D Printers &amp; Laser Cutters Over Network">
+  <meta property="og:title" content="USBAnywhere v3.6.7: Share Joysticks, 3D Printers &amp; Laser Cutters Over Network">
   <meta property="og:description" content="Free GPL-3.0 USB/IP suite for Windows, Linux, macOS &amp; Android. Share gamepads, 3D printers, laser engravers, and any USB peripheral over LAN or VPN with WHQL drivers.">
   <meta property="og:url" content="https://oscarlosu-lab.github.io/USBAnywhere/">
   <meta property="og:image" content="https://oscarlosu-lab.github.io/USBAnywhere/assets/captures/capture_01_mainwindow_dark.png">
@@ -27,7 +27,7 @@
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="USBAnywhere v3.6.7 — Open-Source USB Over Network">
+  <meta name="twitter:title" content="USBAnywhere v3.6.7: Open-Source USB Over Network">
   <meta name="twitter:description" content="Share USB joysticks, 3D printers, laser cutters, and any USB device over LAN/VPN. Native Windows VHCI IOCTL + WHQL drivers, 100% free.">
   <meta name="twitter:image" content="https://oscarlosu-lab.github.io/USBAnywhere/assets/captures/capture_01_mainwindow_dark.png">
 
@@ -107,635 +107,541 @@
     ]
   }
   </script>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%224%22 fill=%22%2310141a%22 stroke=%22%23f59e0b%22 stroke-width=%222%22/><text x=%2216%22 y=%2221%22 text-anchor=%22middle%22 font-family=%22monospace%22 font-size=%2214%22 font-weight=%22bold%22 fill=%22%23f59e0b%22>USB</text></svg>">
-
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            chassis: {
-              950: '#090b0e',
-              900: '#10141a',
-              850: '#151a22',
-              800: '#1b222c',
-              700: '#26303d',
-              600: '#354254'
-            },
-            signal: {
-              amber: '#f59e0b',
-              amberDim: '#b45309',
-              emerald: '#10b981',
-              red: '#ef4444',
-              steel: '#94a3b8'
-            }
-          },
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
-            mono: ['JetBrains Mono', 'Consolas', 'Courier New', 'monospace']
-          }
-        }
-      }
-    }
-  </script>
-  <script src="https://unpkg.com/lucide@latest"></script>
   <style>
-    .tech-grid {
-      background-image:
-        linear-gradient(to right, rgba(38, 48, 61, 0.25) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(38, 48, 61, 0.25) 1px, transparent 1px);
-      background-size: 32px 32px;
+/* Hallmark · redesign: full · genre: modern-minimal (inferred) · theme: brand (chassis black, amber signal, from the project's own tokens) · posture: restrained · surface: absolute · hero: headline, one sentence, actions, the real client · nav: top bar · footer: links · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: E, the page is a datasheet by nature; the client screenshot and the live demo carry the pictures */
+/* Hallmark · dropped "PRODUCTION BUILD v3.6.7 • DIRECT KERNEL IOCTL TRANSPORT" · 54 names it, an eyebrow pill above the h1 */
+/* Hallmark · dropped https://cdn.tailwindcss.com, https://unpkg.com/lucide@latest · the page now ships its own tokenised CSS and an inline icon sprite */
+/* Hallmark · dropped specifications · the runtime grid folded into the download rows to stay under the 450-word cap */
+/* Hallmark · reworded "Share Joysticks, 3D Printers, Laser Engravers & Any USB Device Over Your Network." to "Share any USB device over your network." · 58 names it, an h1 over seven words */
+    :root {
+      --chassis: #090b0e;
+      --panel: #10141a;
+      --panel-2: #151a22;
+      --rule: #26303d;
+      --rule-strong: #3a4757;
+      --ink: #e6eaf0;
+      --ink-soft: #a7b3c3;
+      --ink-faint: #8794a6;
+      --amber: #f59e0b;
+      --amber-hover: #fbbf24;
+      --amber-wash: #2a1f0b;
+      --emerald: #34d399;
+      --term-ink: #cfd8e3;
+      --term-dim: #7f8ca0;
+
+      --font-display: "Avenir Next", "Segoe UI Variable Display", "Helvetica Neue", Ubuntu, Cantarell, sans-serif;
+      --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+
+      --wrap: 72rem;
+      --gutter: clamp(1rem, 4vw, 2.5rem);
+      --radius: 6px;
     }
-    .panel-surface {
-      background: #10141a;
-      border: 1px solid #26303d;
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; color-scheme: dark; }
+    html, body { overflow-x: clip; }
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
     }
-    .panel-elevated {
-      background: #151a22;
-      border: 1px solid #26303d;
+    body { margin: 0; background: var(--chassis); color: var(--ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.6; }
+    img { max-width: 100%; height: auto; display: block; }
+    a { color: var(--amber); text-underline-offset: 0.18em; }
+    a:hover { color: var(--amber-hover); }
+    a:active, button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    code, pre { font-family: var(--font-mono); font-size: 0.9em; }
+    :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 3px; }
+    ::selection { background: var(--amber); color: var(--chassis); }
+
+    .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter); }
+    .skip { position: absolute; left: -999px; top: 0.5rem; background: var(--amber); color: var(--chassis); padding: 0.5rem 0.9rem; z-index: 100; }
+    .skip:focus { left: 0.5rem; }
+    .icon { width: 1.05em; height: 1.05em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.15em; }
+
+    /* Header */
+    .site-head { position: sticky; top: 0; z-index: 50; background: var(--chassis); border-bottom: 1px solid var(--rule); }
+    .head-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.75rem; }
+    .brand { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--ink); text-decoration: none; font-weight: 700; }
+    .brand:hover { color: var(--ink); }
+    .brand-mark { width: 1.9rem; height: 1.9rem; border-radius: var(--radius); border: 1px solid var(--amber); color: var(--amber); display: grid; place-items: center; }
+    .brand small { font-weight: 500; color: var(--ink-faint); font-size: 0.8rem; }
+    .nav { display: none; gap: 1.5rem; font-size: 0.92rem; }
+    .nav a { color: var(--ink-soft); text-decoration: none; white-space: nowrap; }
+    .nav a:hover { color: var(--ink); text-decoration: underline; }
+    .head-tools { display: flex; align-items: center; gap: 0.5rem; }
+    @media (max-width: 479px) { .head-tools .btn-primary { display: none; } }
+    @media (min-width: 1180px) { .nav { display: flex; } }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; font: 600 0.92rem/1 var(--font-body); padding: 0.7rem 1.05rem; border-radius: var(--radius); text-decoration: none; border: 1px solid transparent; cursor: pointer; white-space: nowrap; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+    .btn-primary { background: var(--amber); color: var(--chassis); }
+    .btn-primary:hover { background: var(--amber-hover); color: var(--chassis); }
+    .btn-line { background: transparent; color: var(--ink); border-color: var(--rule-strong); }
+    .btn-line:hover { border-color: var(--amber); color: var(--ink); background: var(--panel); }
+    .btn-small { padding: 0.48rem 0.75rem; font-size: 0.85rem; }
+    .btn-kofi { background: transparent; color: var(--amber); border-color: var(--amber); }
+    .btn-kofi:hover { background: var(--amber-wash); color: var(--amber-hover); }
+    .icon-btn { padding: 0.48rem; }
+    .hide-sm { display: none; }
+    @media (min-width: 640px) { .hide-sm { display: inline-flex; } }
+
+    /* Hero */
+    .hero { padding: clamp(2rem, 5vw, 3.5rem) 0 clamp(2.5rem, 6vw, 4rem); border-bottom: 1px solid var(--rule); }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; align-items: center; }
+    @media (min-width: 960px) { .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; } }
+    h1, h2, h3 { font-family: var(--font-display); font-weight: 650; letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+    h1 { font-size: clamp(2.1rem, 4.6vw, 3.4rem); line-height: 1.06; margin: 0 0 1rem; max-width: 16ch; }
+    .lede { font-size: 1.12rem; color: var(--ink-soft); max-width: 32rem; margin: 0 0 1.6rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+    .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.4rem 1.5rem; margin: 1.8rem 0 0; padding: 1rem 0 0; border-top: 1px solid var(--rule); max-width: 34rem; font-size: 0.92rem; }
+    .facts div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px dotted var(--rule); padding: 0.25rem 0; }
+    .facts dt { color: var(--ink-faint); }
+.facts dd { margin: 0; font-family: var(--font-mono); font-size: 0.86rem; text-align: right; white-space: nowrap; color: var(--ink); }
+    .shot { margin: 0; justify-self: center; }
+    .shot img { width: auto; max-height: min(34rem, 72vh); border-radius: var(--radius); border: 1px solid var(--rule-strong); background: var(--panel); }
+    .shot figcaption { font-size: 0.85rem; color: var(--ink-faint); margin-top: 0.6rem; }
+
+    /* Sections */
+    section { scroll-margin-top: 4.5rem; }
+    .block { padding: clamp(2.75rem, 6vw, 4.5rem) 0; border-bottom: 1px solid var(--rule); }
+    .block-alt { background: var(--panel); color: var(--ink); }
+    .block h2 { font-size: clamp(1.55rem, 2.8vw, 2.1rem); line-height: 1.15; margin: 0 0 0.6rem; max-width: 30ch; }
+    .block .intro { color: var(--ink-soft); max-width: 40rem; margin: 0 0 2rem; }
+
+    /* Live demo */
+    .demo { display: grid; gap: 2rem; align-items: center; }
+    @media (min-width: 960px) { .demo { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 3rem; } }
+    .demo p { color: var(--ink-soft); margin: 0 0 1.4rem; }
+    .demo-shot { display: block; border: 1px solid var(--rule-strong); border-radius: var(--radius); overflow: hidden; }
+    .demo-shot:hover { border-color: var(--amber); }
+    .demo-shot img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+
+    /* Architecture: ledger rows */
+    .ledger { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+    .ledger li { display: grid; gap: 0.4rem 2rem; padding: 1.4rem 0; border-bottom: 1px solid var(--rule); }
+    @media (min-width: 800px) { .ledger li { grid-template-columns: 19rem minmax(0, 1fr); } }
+    .ledger h3 { font-size: 1.15rem; margin: 0; line-height: 1.3; }
+    .ledger p { margin: 0; color: var(--ink-soft); max-width: 44rem; }
+    .carries { list-style: none; margin: 2.5rem 0 0; padding: 0; display: grid; gap: 1.5rem 2rem; }
+    @media (min-width: 700px) { .carries { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1100px) { .carries { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .carries h3 { font-size: 1rem; margin: 0 0 0.3rem; }
+    .carries p { margin: 0; color: var(--ink-soft); font-size: 0.95rem; }
+
+    /* Terminal */
+    .term { background: var(--panel); border: 1px solid var(--rule); color: var(--term-ink); border-radius: var(--radius); font-family: var(--font-mono); font-size: 0.86rem; line-height: 1.7; overflow-x: auto; }
+    .term-bar { display: flex; justify-content: space-between; padding: 0.55rem 1rem; border-bottom: 1px solid var(--rule); color: var(--term-dim); font-size: 0.8rem; }
+    .term pre { margin: 0; padding: 1rem 1.1rem 1.2rem; font-size: inherit; white-space: pre; }
+    .term .c { color: var(--term-dim); }
+    .term .p { color: var(--amber); user-select: none; }
+    .term .ok { color: var(--emerald); }
+    .two-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    @media (min-width: 960px) { .two-col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+    .two-col h3 { font-size: 1rem; margin: 0 0 0.6rem; }
+
+    /* Comparison table */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--chassis); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; min-width: 44rem; }
+    th, td { text-align: left; padding: 0.8rem 1rem; vertical-align: top; border-bottom: 1px solid var(--rule); }
+    thead th { font-weight: 600; color: var(--ink-soft); background: var(--panel-2); }
+    tbody th { font-weight: 600; color: var(--ink); }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+    .ours { background: var(--amber-wash); color: var(--ink); font-weight: 600; }
+    thead .ours { background: var(--amber); color: var(--chassis); }
+    td:not(.ours) { color: var(--ink-soft); }
+
+    /* Downloads */
+    .dl-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+    .dl-list li { display: grid; gap: 0.6rem 1.5rem; align-items: center; padding: 1.15rem 0; border-bottom: 1px solid var(--rule); }
+    @media (min-width: 800px) { .dl-list li { grid-template-columns: 15rem minmax(0, 1fr) 12rem; } }
+    .dl-list h3 { font-size: 1.1rem; margin: 0; line-height: 1.25; }
+    .dl-list .platform { display: block; font-size: 0.85rem; color: var(--ink-faint); font-weight: 500; margin-bottom: 0.15rem; }
+    .dl-list p { margin: 0; color: var(--ink-soft); font-size: 0.95rem; }
+    .dl-list .file { display: block; font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-faint); margin-top: 0.25rem; overflow-wrap: anywhere; }
+    .dl-list .btn { width: 100%; }
+    .after-dl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.75rem; padding: 1.1rem 1.25rem; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); }
+    .after-dl p { margin: 0; color: var(--ink-soft); font-size: 0.95rem; }
+
+    /* Footer */
+    .site-foot { padding: 2rem 0 2.5rem; font-size: 0.9rem; color: var(--ink-faint); }
+    .site-foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+    .site-foot nav { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+    .site-foot a { color: var(--ink-soft); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+      a:active, button:active { transform: none; }
     }
   </style>
 </head>
-<body class="bg-chassis-950 text-slate-200 font-sans antialiased selection:bg-signal-amber selection:text-chassis-950">
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 3v14"/><circle cx="12" cy="19.5" r="2"/><path d="M9 6l3-3 3 3"/><path d="M12 13l-5-3V7.5"/><rect x="5.5" y="5.5" width="3" height="2.4" rx=".4"/><path d="M12 11l5-2.5V6.5"/><circle cx="17" cy="5.6" r="1.1"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M13 7l5 5-5 5"/></symbol>
+      <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 10l3 2.5L7 15"/><path d="M12.5 15h4"/></symbol>
+      <symbol id="i-cup" viewBox="0 0 24 24"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 3.5c0 1.2 1 1.4 1 2.6M12.5 3.5c0 1.2 1 1.4 1 2.6"/></symbol>
+      <symbol id="i-git" viewBox="0 0 24 24"><path d="M9 19c-4 1.3-4-2-6-2.5"/><path d="M15 21v-3.4a3 3 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.5 2.6 5.5 2.9 5.5 2.9a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.3c0 4.6 2.8 5.7 5.5 6a3 3 0 0 0-.8 2.3V21"/></symbol>
+      <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/><path d="M10 10h4v4h-4z"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="2.2"/><circle cx="18.5" cy="6" r="2.2"/><circle cx="18.5" cy="18" r="2.2"/><path d="M7.5 11l9-4M7.5 13l9 4"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M10.5 8.5l4 2.5-4 2.5z"/><path d="M8 21h8"/></symbol>
+    </defs>
+  </svg>
 
-  <!-- TOP STATUS BAR / NAVBAR -->
-  <header class="fixed top-0 left-0 right-0 z-50 bg-chassis-950/95 backdrop-blur border-b border-chassis-700">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <a href="#" class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded bg-chassis-850 border border-signal-amber/60 flex items-center justify-center text-signal-amber">
-          <i data-lucide="usb" class="w-5 h-5"></i>
-        </div>
-        <div class="flex flex-col leading-tight">
-          <div class="flex items-center gap-2">
-            <span class="text-base font-bold tracking-tight text-white uppercase">USBAnywhere</span>
-            <span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-chassis-800 border border-chassis-700 text-signal-amber rounded">v3.6.7</span>
-          </div>
-          <span class="text-[10px] font-mono uppercase tracking-widest text-slate-400">WHQL • IOCTL VHCI • GPL-3.0</span>
-        </div>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-head">
+    <div class="wrap head-row">
+      <a href="#" class="brand" aria-label="USBAnywhere home">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-usb"/></svg></span>
+        <span>USBAnywhere <small>v3.6.7</small></span>
       </a>
 
-      <nav class="hidden md:flex items-center gap-7 text-xs font-mono uppercase tracking-wider text-slate-400">
-        <a href="#architecture" class="hover:text-signal-amber transition-colors" data-i18n="nav_arch">Architecture</a>
-        <a href="laser-3d-printing.html" class="text-signal-amber hover:text-amber-300 transition-colors" data-i18n="nav_laser">Laser &amp; 3D Print</a>
-        <a href="#deployment" class="hover:text-signal-amber transition-colors" data-i18n="nav_deploy">Deployment</a>
-        <a href="#matrix" class="hover:text-signal-amber transition-colors" data-i18n="nav_matrix">Comparison</a>
-        <a href="#downloads" class="hover:text-signal-amber transition-colors" data-i18n="nav_downloads">Binaries</a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#architecture" data-i18n="nav_arch">Architecture</a>
+        <a href="laser-3d-printing.html" data-i18n="nav_laser">Laser &amp; 3D print</a>
+        <a href="#deployment" data-i18n="nav_deploy">Deployment</a>
+        <a href="#matrix" data-i18n="nav_matrix">Comparison</a>
+        <a href="#downloads" data-i18n="nav_downloads">Binaries</a>
       </nav>
 
-      <div class="flex items-center gap-2.5">
-        <button id="lang-toggle" class="px-2.5 py-1.5 rounded bg-chassis-900 border border-chassis-700 text-xs font-mono text-slate-300 hover:border-signal-amber transition-colors">
-          EN / ES
-        </button>
-        <a href="https://ko-fi.com/oscarlosu" target="_blank" rel="noopener" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-chassis-900 border border-rose-500/40 text-xs font-mono text-rose-400 hover:bg-rose-950/30 transition-colors">
-          <i data-lucide="coffee" class="w-3.5 h-3.5"></i>
-          <span>Ko-fi</span>
+      <div class="head-tools">
+        <button id="lang-toggle" class="btn btn-line btn-small" type="button" aria-label="Switch language between English and Spanish">EN / ES</button>
+        <a href="https://ko-fi.com/oscarlosu" target="_blank" rel="noopener" class="btn btn-kofi btn-small hide-sm">
+          <svg class="icon" aria-hidden="true"><use href="#i-cup"/></svg><span>Ko-fi</span>
         </a>
-        <a href="https://github.com/oscarlosu-lab/USBAnywhere" target="_blank" rel="noopener" class="p-2 rounded bg-chassis-900 border border-chassis-700 text-slate-300 hover:border-slate-500 transition-colors" aria-label="GitHub Repository">
-          <i data-lucide="github" class="w-4 h-4"></i>
+        <a href="https://github.com/oscarlosu-lab/USBAnywhere" target="_blank" rel="noopener" class="btn btn-line btn-small icon-btn" aria-label="GitHub repository">
+          <svg class="icon" aria-hidden="true"><use href="#i-git"/></svg>
         </a>
-        <a href="#downloads" class="px-3.5 py-1.5 rounded bg-signal-amber hover:bg-amber-400 text-chassis-950 text-xs font-mono font-bold uppercase tracking-wider transition-colors" data-i18n="btn_download_nav">
-          Download v3.6.7
-        </a>
+        <a href="#downloads" class="btn btn-primary btn-small" data-i18n="btn_download_nav">Download v3.6.7</a>
       </div>
     </div>
   </header>
 
-  <!-- HERO: INDUSTRIAL CONSOLE -->
-  <main>
-  <section class="pt-28 pb-16 border-b border-chassis-700 tech-grid">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-
-        <div class="lg:col-span-7 space-y-6">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded bg-chassis-900 border border-chassis-700 text-[11px] font-mono text-signal-emerald">
-            <span class="w-2 h-2 rounded-full bg-signal-emerald"></span>
-            <span data-i18n="hero_status">PRODUCTION BUILD v3.6.7 • DIRECT KERNEL IOCTL TRANSPORT</span>
-          </div>
-
-          <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-tight" data-i18n="hero_title">
-            Share Joysticks, 3D Printers, Laser Engravers &amp; Any USB Device Over Your Network.
-          </h1>
-
-          <p class="text-base text-slate-400 leading-relaxed max-w-2xl" data-i18n="hero_desc">
-            USBAnywhere exposes remote USB hardware—gamepads, DualSense/Xbox controllers, 3D printers, laser cutters (LightBurn/GRBL), audio interfaces, and storage—over TCP/IP and VPN links as native local devices. Built on a direct C#/.NET 9 Windows VHCI IOCTL engine, WHQL-signed drivers, and an on-demand TCP/3241 control plane.
-          </p>
-
-          <div class="flex flex-wrap gap-3 pt-2">
-            <a href="#downloads" class="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-signal-amber hover:bg-amber-400 text-chassis-950 font-mono font-bold text-xs uppercase tracking-wider transition-colors">
-              <i data-lucide="download" class="w-4 h-4"></i>
-              <span data-i18n="hero_cta_primary">Get Windows, Linux &amp; Android Binaries</span>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div>
+          <h1 id="hero-title" data-i18n="hero_title">Share any USB device over your network.</h1>
+          <p class="lede" data-i18n="hero_desc">Laser engravers, 3D printers and gamepads work as if plugged in locally.</p>
+          <div class="actions">
+            <a href="#downloads" class="btn btn-primary">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+              <span data-i18n="hero_cta_primary">Get Windows, Linux &amp; Android binaries</span>
             </a>
-            <a href="laser-3d-printing.html" class="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-chassis-900 hover:bg-chassis-800 border border-signal-amber/50 text-signal-amber font-mono font-semibold text-xs uppercase tracking-wider transition-colors">
-              <i data-lucide="flame" class="w-4 h-4"></i>
-              <span data-i18n="hero_cta_laser">Laser &amp; 3D Print Guide</span>
-            </a>
-            <a href="#deployment" class="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-chassis-900 hover:bg-chassis-800 border border-chassis-700 text-slate-200 font-mono font-semibold text-xs uppercase tracking-wider transition-colors">
-              <i data-lucide="terminal" class="w-4 h-4 text-signal-amber"></i>
-              <span data-i18n="hero_cta_secondary">Linux Server Bootstrap</span>
+            <a href="laser-3d-printing.html" class="btn btn-line" data-i18n="hero_cta_laser">Laser &amp; 3D print guide</a>
+            <a href="#deployment" class="btn btn-line">
+              <svg class="icon" aria-hidden="true"><use href="#i-term"/></svg>
+              <span data-i18n="hero_cta_secondary">Linux server bootstrap</span>
             </a>
           </div>
-
-          <!-- TELEMETRY STRIP -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
-            <div class="p-3 rounded panel-surface">
-              <div class="text-[10px] font-mono uppercase text-slate-500" data-i18n="stat_engine_lbl">Windows Engine</div>
-              <div class="text-sm font-mono font-bold text-white mt-0.5">Native IOCTL</div>
-            </div>
-            <div class="p-3 rounded panel-surface">
-              <div class="text-[10px] font-mono uppercase text-slate-500" data-i18n="stat_ports_lbl">Control / Data</div>
-              <div class="text-sm font-mono font-bold text-signal-amber mt-0.5">TCP 3240 / 3241</div>
-            </div>
-            <div class="p-3 rounded panel-surface">
-              <div class="text-[10px] font-mono uppercase text-slate-500" data-i18n="stat_devices_lbl">Device Cap</div>
-              <div class="text-sm font-mono font-bold text-signal-emerald mt-0.5" data-i18n="stat_devices_val">Unlimited</div>
-            </div>
-            <div class="p-3 rounded panel-surface">
-              <div class="text-[10px] font-mono uppercase text-slate-500" data-i18n="stat_license_lbl">Licensing</div>
-              <div class="text-sm font-mono font-bold text-white mt-0.5">100% GPL-3.0</div>
-            </div>
-          </div>
+          <dl class="facts">
+            <div><dt data-i18n="stat_engine_lbl">Windows engine</dt><dd>Native IOCTL</dd></div>
+            <div><dt data-i18n="stat_ports_lbl">Data and control</dt><dd>TCP 3240 / 3241</dd></div>
+            <div><dt data-i18n="stat_devices_lbl">Device cap</dt><dd data-i18n="stat_devices_val">Unlimited</dd></div>
+            <div><dt data-i18n="stat_license_lbl">Licensing</dt><dd>GPL-3.0</dd></div>
+          </dl>
         </div>
-
-        <!-- RIGHT: LIVE DIAGNOSTIC TERMINAL MOCK -->
-        <div class="lg:col-span-5">
-          <div class="rounded border border-chassis-700 bg-chassis-900 overflow-hidden shadow-2xl">
-            <div class="px-4 py-2.5 bg-chassis-850 border-b border-chassis-700 flex items-center justify-between">
-              <div class="flex items-center gap-2 text-xs font-mono text-slate-300">
-                <i data-lucide="activity" class="w-3.5 h-3.5 text-signal-amber"></i>
-                <span>usbanywhere-ctl — telemetry</span>
-              </div>
-              <span class="text-[10px] font-mono text-signal-emerald uppercase">ONLINE</span>
-            </div>
-            <div class="p-4 font-mono text-xs space-y-2 text-slate-300 leading-relaxed">
-              <div class="text-slate-500"># 1. Probe LAN/VPN hosts on UDP/TCP 3241</div>
-              <div><span class="text-signal-amber">$</span> usbanywhere-ctl status --host 198.51.100.50</div>
-              <div class="text-slate-400">{"status":"OK","platform":"linux","port":3240,"exported":2}</div>
-              <div class="text-slate-500 pt-1"># 2. On-demand bind + native VHCI IOCTL attach</div>
-              <div><span class="text-signal-amber">$</span> USBAnywhere.exe --attach usbip-host.local 045e:02fe</div>
-              <div class="text-slate-400">[RSLV] usbip-host.local -&gt; 198.51.100.50 · 045e:02fe -&gt; BusID 2-1</div>
-              <div class="text-signal-emerald">[VHCI] Opened \\.\usbip2_ude (push events active)</div>
-              <div class="text-signal-emerald">[TCP ] Connected 198.51.100.50:3240 (WSK low-latency)</div>
-              <div class="text-white">[OK  ] BusID 2-1 mounted on Port 1 (0 subprocesses)</div>
-              <div class="text-slate-500 pt-1"># 3. Clean release on detach / shutdown</div>
-              <div><span class="text-signal-amber">$</span> USBAnywhere.exe --disconnect-all</div>
-              <div class="text-slate-400">[CTRL] TCP 3241 UNBIND 2-1 -&gt; released to host</div>
-            </div>
-          </div>
-        </div>
-
+        <figure class="shot">
+          <img src="assets/captures/capture_01_mainwindow_dark.png" width="780" height="820" alt="USBAnywhere Windows client in dark mode: server field, scan, list, pair, SSH and VPN buttons, device tree and activity log" loading="eager" decoding="async">
+          <figcaption data-i18n="shot_caption">The Windows client in dark mode, with the interface in Spanish.</figcaption>
+        </figure>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- LIVE HARDWARE DEMO -->
-  <section id="live-demo" class="py-12 border-b border-chassis-700 bg-chassis-900/60">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div class="lg:col-span-5 space-y-4">
-          <span class="text-xs font-mono uppercase tracking-widest text-signal-emerald" data-i18n="sec_demo_tag">00 // LIVE REAL-HARDWARE CAPTURE</span>
-          <h2 class="text-2xl sm:text-3xl font-bold text-white" data-i18n="sec_demo_title">See USBAnywhere Running Live (60s)</h2>
-          <p class="text-sm text-slate-400 leading-relaxed" data-i18n="sec_demo_desc">
-            Real unedited capture of USBAnywhere v3.6.6 attaching both a CH340 GRBL diode laser (COM6) and a 5MP USB alignment camera (2592x1944 @ 15 fps) from a Raspberry Pi over LAN into LightBurn Pro 2.1.04 simultaneously.
-          </p>
-          <a href="https://youtu.be/byy_o7lmflQ" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-signal-amber hover:bg-amber-400 text-chassis-950 font-mono font-bold text-xs uppercase tracking-wider transition-colors">
-            <i data-lucide="play" class="w-4 h-4"></i>
-            <span data-i18n="sec_demo_cta">Watch 60s Live Demo on YouTube</span>
+    <section id="live-demo" class="block block-alt" aria-labelledby="demo-title">
+      <div class="wrap demo">
+        <div>
+          <h2 id="demo-title" data-i18n="sec_demo_title">See USBAnywhere running live (60s)</h2>
+          <p data-i18n="sec_demo_desc">A GRBL laser and a 5MP camera, shared from a Raspberry Pi into LightBurn Pro.</p>
+          <a href="https://youtu.be/byy_o7lmflQ" target="_blank" rel="noopener" class="btn btn-primary">
+            <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="sec_demo_cta">Watch the 60s demo on YouTube</span>
           </a>
         </div>
-        <div class="lg:col-span-7">
-          <a href="https://youtu.be/byy_o7lmflQ" target="_blank" rel="noopener" class="group block relative rounded-lg overflow-hidden border border-chassis-700 hover:border-signal-amber transition-colors shadow-2xl">
-            <img src="https://img.youtube.com/vi/byy_o7lmflQ/maxresdefault.jpg" alt="USBAnywhere v3.6.6 + LightBurn Pro Live Hardware Demo" class="w-full aspect-video object-cover">
-            <div class="absolute inset-0 bg-black/25 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-              <div class="w-16 h-16 rounded-full bg-signal-amber/95 text-chassis-950 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
-                <i data-lucide="play" class="w-7 h-7 fill-current"></i>
-              </div>
-            </div>
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ARCHITECTURE & CAPABILITIES -->
-  <section id="architecture" class="py-16 border-b border-chassis-700 bg-chassis-950">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="mb-10">
-        <span class="text-xs font-mono uppercase tracking-widest text-signal-amber" data-i18n="sec_arch_tag">01 // SYSTEM ARCHITECTURE</span>
-        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1" data-i18n="sec_arch_title">Engineered for Reliability Under Load</h2>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div class="p-6 rounded panel-surface hover:border-chassis-600 transition-colors">
-          <div class="flex items-center justify-between mb-4">
-            <span class="text-xs font-mono text-signal-amber">01 / IOCTL_ENGINE</span>
-            <i data-lucide="zap" class="w-4 h-4 text-signal-amber"></i>
-          </div>
-          <h3 class="text-base font-bold text-white" data-i18n="card1_title">Direct Windows VHCI IOCTL</h3>
-          <p class="text-sm text-slate-400 mt-2 leading-relaxed" data-i18n="card1_desc">
-            Communicates directly with the WHQL-signed <code class="font-mono text-slate-200">usbip2_ude</code> kernel device handle via Win32 <code class="font-mono text-slate-200">DeviceIoControl</code>, eliminating process-spawn overhead and stdout regex parsing.
-          </p>
-        </div>
-
-        <div class="p-6 rounded panel-surface hover:border-chassis-600 transition-colors">
-          <div class="flex items-center justify-between mb-4">
-            <span class="text-xs font-mono text-signal-emerald">02 / CONTROL_PLANE</span>
-            <i data-lucide="radio" class="w-4 h-4 text-signal-emerald"></i>
-          </div>
-          <h3 class="text-base font-bold text-white" data-i18n="card2_title">On-Demand TCP/UDP 3241 &amp; Pinned TLS 1.3</h3>
-          <p class="text-sm text-slate-400 mt-2 leading-relaxed" data-i18n="card2_desc">
-            LAN/VPN discovery on UDP 3241, serialized <code class="font-mono text-slate-200">LIST / BIND / UNBIND / PAIR</code> over TCP 3241, 6-digit / <code class="font-mono text-slate-200">UA2:</code> pairing, and certificate-pinned TLS 1.3 tunneling (<code class="font-mono text-slate-200">TCP 3243</code>).
-          </p>
-        </div>
-
-        <div class="p-6 rounded panel-surface hover:border-chassis-600 transition-colors">
-          <div class="flex items-center justify-between mb-4">
-            <span class="text-xs font-mono text-slate-400">03 / AUTOMATION_&_STREAMING</span>
-            <i data-lucide="shield-check" class="w-4 h-4 text-slate-300"></i>
-          </div>
-          <h3 class="text-base font-bold text-white" data-i18n="card3_title">Streaming Handoff, REST API &amp; MCP</h3>
-          <p class="text-sm text-slate-400 mt-2 leading-relaxed" data-i18n="card3_desc">
-            Auto-attach during Sunshine, Apollo, Vibeshine, Vibepollo, Parsec &amp; Steam Remote Play, WTS session isolation, loopback REST API (<code class="font-mono text-slate-200">:13241</code>), 6-tool MCP server, <code class="font-mono text-slate-200">[Rev:XXXX]</code> Smart Favorites, and boot persistence.
-          </p>
-        </div>
-      </div>
-
-      <!-- TARGET WORKLOADS / USB HARDWARE -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-        <div class="p-4 rounded panel-elevated">
-          <div class="flex items-center gap-2 text-xs font-mono text-signal-amber uppercase">
-            <i data-lucide="gamepad-2" class="w-4 h-4"></i>
-            <span data-i18n="hw1_title">Joysticks &amp; Gamepads</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-2 leading-relaxed" data-i18n="hw1_desc">
-            Low-latency HID passthrough for DualSense, Xbox, flight sticks, racing wheels, and VR trackers.
-          </p>
-        </div>
-
-        <div class="p-4 rounded panel-elevated">
-          <div class="flex items-center gap-2 text-xs font-mono text-signal-emerald uppercase">
-            <i data-lucide="box" class="w-4 h-4"></i>
-            <span data-i18n="hw2_title">3D Printers</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-2 leading-relaxed" data-i18n="hw2_desc">
-            Direct USB/Serial access for Prusa, Creality, Marlin/Klipper boards, and slicer/firmware flashing.
-          </p>
-        </div>
-
-        <div class="p-4 rounded panel-elevated">
-          <div class="flex items-center gap-2 text-xs font-mono text-signal-amber uppercase">
-            <i data-lucide="flame" class="w-4 h-4"></i>
-            <span data-i18n="hw3_title">Laser Cutters &amp; Engravers</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-2 leading-relaxed" data-i18n="hw3_desc">
-            Stable streaming for LightBurn, GRBL, Ruida/CH340 controllers, and CNC workshops from another room.
-          </p>
-        </div>
-
-        <div class="p-4 rounded panel-elevated">
-          <div class="flex items-center gap-2 text-xs font-mono text-slate-300 uppercase">
-            <i data-lucide="usb" class="w-4 h-4"></i>
-            <span data-i18n="hw4_title">Any USB Peripheral</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-2 leading-relaxed" data-i18n="hw4_desc">
-            Webcams, DACs/audio interfaces, scanners, license dongles, smartcards, and USB storage drives.
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TECHNICAL SPECIFICATIONS -->
-  <section id="specifications" class="py-16 border-b border-chassis-700 bg-chassis-900/40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="mb-10">
-        <span class="text-xs font-mono uppercase tracking-widest text-signal-amber" data-i18n="sec_spec_tag">02 // TECHNICAL SPECIFICATIONS</span>
-        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1" data-i18n="sec_spec_title">Runtime &amp; Protocol Matrix</h2>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 font-mono text-xs">
-        <div class="p-4 rounded panel-surface">
-          <div class="text-slate-500 uppercase">Windows Client</div>
-          <div class="text-white font-bold mt-1">.NET 9 WPF (x64 / ARM64)</div>
-          <div class="text-slate-400 mt-1">IOCTL + TLS 1.3 + REST :13241 + WTS</div>
-        </div>
-        <div class="p-4 rounded panel-surface">
-          <div class="text-slate-500 uppercase">Windows &amp; macOS Server</div>
-          <div class="text-white font-bold mt-1">.NET 9 + Swift IOUSBHost</div>
-          <div class="text-slate-400 mt-1">6-Digit Pair + TLS 3243 + Virtual Mic</div>
-        </div>
-        <div class="p-4 rounded panel-surface">
-          <div class="text-slate-500 uppercase">Linux Server / Client</div>
-          <div class="text-white font-bold mt-1">systemd + usbip-host / vhci_hcd</div>
-          <div class="text-slate-400 mt-1">usbanywhere-ctl + 6-Tool MCP Server</div>
-        </div>
-        <div class="p-4 rounded panel-surface">
-          <div class="text-slate-500 uppercase">Android / TV / Quest</div>
-          <div class="text-white font-bold mt-1">Rootless Kotlin + UsbManager</div>
-          <div class="text-slate-400 mt-1">Horizon OS UVC + Multi-Stream Handoff</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- DEPLOYMENT COMMANDS -->
-  <section id="deployment" class="py-16 border-b border-chassis-700 bg-chassis-950">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="mb-8">
-        <span class="text-xs font-mono uppercase tracking-widest text-signal-amber" data-i18n="sec_dep_tag">03 // LINUX &amp; SBC DEPLOYMENT</span>
-        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1" data-i18n="sec_dep_title">Headless Server Installation (Raspberry Pi / Orange Pi / Ubuntu)</h2>
-      </div>
-
-      <div class="rounded border border-chassis-700 bg-chassis-900 p-5 font-mono text-xs text-slate-300 overflow-x-auto space-y-2">
-        <div class="text-slate-500"># One-line bootstrap: installs usbip, vhci-hcd, udev hotplug &amp; systemd Control API (TCP 3240/3241)</div>
-        <div><span class="text-signal-amber">curl -fsSL</span> https://raw.githubusercontent.com/oscarlosu-lab/USBAnywhere/main/scripts/install-server.sh | <span class="text-signal-amber">sudo bash</span></div>
-        <div class="text-slate-500 pt-2"># Update an existing Linux server anytime (preserves /etc/usbanywhere):</div>
-        <div><span class="text-signal-emerald">sudo usbanywhere-ctl</span> update</div>
-        <div class="text-slate-500 pt-2"># Generate 6-digit / UA2: pairing code, or connect from Linux CLI:</div>
-        <div><span class="text-signal-amber">sudo usbanywhere-ctl</span> pair --json &amp;&amp; <span class="text-signal-amber">sudo usbanywhere-ctl</span> connect &lt;ip&gt; &lt;busid&gt;</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- COMPARISON MATRIX -->
-  <section id="matrix" class="py-16 border-b border-chassis-700 bg-chassis-900/40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="mb-8">
-        <span class="text-xs font-mono uppercase tracking-widest text-signal-amber" data-i18n="sec_cmp_tag">04 // BENCHMARK COMPARISON</span>
-        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1" data-i18n="sec_cmp_title">USBAnywhere vs Commercial Alternatives</h2>
-      </div>
-
-      <div class="overflow-x-auto rounded border border-chassis-700 bg-chassis-900">
-        <table class="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr class="border-b border-chassis-700 bg-chassis-850 font-mono uppercase text-slate-400">
-              <th class="py-3.5 px-4" data-i18n="tbl_feature">Capability</th>
-              <th class="py-3.5 px-4 text-signal-amber bg-chassis-800">USBAnywhere v3.6.7</th>
-              <th class="py-3.5 px-4">VirtualHere</th>
-              <th class="py-3.5 px-4">FlexiHub</th>
-              <th class="py-3.5 px-4">USB Network Gate</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-chassis-700/70">
-            <tr>
-              <td class="py-3 px-4 font-medium text-white" data-i18n="row_price">License &amp; Device Limit</td>
-              <td class="py-3 px-4 font-mono text-signal-emerald bg-chassis-800/40">100% Free (GPL-3.0) • Unlimited</td>
-              <td class="py-3 px-4 text-slate-400" data-i18n="vh_price">Free: 1 device · Paid: $49+/server</td>
-              <td class="py-3 px-4 text-slate-400">$168+/yr subscription</td>
-              <td class="py-3 px-4 text-slate-400">$159+ / license</td>
-            </tr>
-            <tr>
-              <td class="py-3 px-4 font-medium text-white" data-i18n="row_vhci">Windows Driver Transport</td>
-              <td class="py-3 px-4 font-mono text-white bg-chassis-800/40">Direct IOCTL + WSK (WHQL)</td>
-              <td class="py-3 px-4 text-slate-400">Proprietary kernel driver</td>
-              <td class="py-3 px-4 text-slate-400">Proprietary + Cloud relay</td>
-              <td class="py-3 px-4 text-slate-400">Proprietary kernel driver</td>
-            </tr>
-            <tr>
-              <td class="py-3 px-4 font-medium text-white" data-i18n="row_ctrl">On-Demand Bind / Unbind API</td>
-              <td class="py-3 px-4 font-mono text-signal-emerald bg-chassis-800/40">UDP/TCP 3241 Included</td>
-              <td class="py-3 px-4 text-slate-400">Built-in</td>
-              <td class="py-3 px-4 text-slate-400">Account-gated</td>
-              <td class="py-3 px-4 text-slate-400">Built-in</td>
-            </tr>
-            <tr>
-              <td class="py-3 px-4 font-medium text-white" data-i18n="row_platforms">Platforms</td>
-              <td class="py-3 px-4 font-mono text-white bg-chassis-800/40">Win (x64/ARM64), Linux, macOS, Android</td>
-              <td class="py-3 px-4 text-slate-400">Win, Linux, macOS, Android</td>
-              <td class="py-3 px-4 text-slate-400">Win, Linux, macOS, Android</td>
-              <td class="py-3 px-4 text-slate-400">Win, Linux, macOS, Android</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- DOWNLOADS -->
-  <section id="downloads" class="py-16 border-b border-chassis-700 bg-chassis-950">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="mb-10">
-        <span class="text-xs font-mono uppercase tracking-widest text-signal-amber" data-i18n="sec_dl_tag">05 // OFFICIAL RELEASE BINARIES</span>
-        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1" data-i18n="sec_dl_title">USBAnywhere v3.6.7 Artifacts</h2>
-      </div>
-
-      <div class="mb-6 p-4 rounded panel-surface border border-signal-amber/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono">
-        <div class="text-slate-300">
-          <span class="px-1.5 py-0.5 rounded bg-signal-amber/20 text-signal-amber font-bold uppercase mr-2">STABLE</span>
-          <span data-i18n="rc_banner_text">Latest stable ecosystem releases: Client v3.6.7, Server v3.5.7, Android v3.5.4</span>
-        </div>
-        <div class="flex flex-wrap items-center gap-3 shrink-0">
-          <a href="https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v3.6.7" target="_blank" rel="noopener" class="text-signal-amber hover:underline">Client v3.6.7</a>
-          <a href="https://github.com/oscarlosu-lab/USBAnywhere-Server/releases/tag/v3.5.7" target="_blank" rel="noopener" class="text-signal-emerald hover:underline">Server v3.5.7</a>
-          <a href="https://github.com/oscarlosu-lab/USBAnywhere-Android/releases/tag/v3.5.4" target="_blank" rel="noopener" class="text-slate-200 hover:underline">Android v3.5.4</a>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5">
-        <div class="p-5 rounded panel-surface flex flex-col justify-between">
-          <div>
-            <div class="text-xs font-mono text-signal-amber uppercase">Windows Client</div>
-            <h3 class="text-base font-bold text-white mt-1">Setup Installer (x64)</h3>
-            <p class="text-xs text-slate-400 mt-1">Includes WHQL usbip2_ude / usbip2_filter drivers and native IOCTL client.</p>
-            <div class="mt-3 text-[11px] font-mono text-slate-500 truncate">USBAnywhere_Setup_v3.6.7.exe</div>
-          </div>
-          <a href="https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.6.7/USBAnywhere_Setup_v3.6.7.exe" class="mt-5 py-2 px-3 rounded bg-signal-amber hover:bg-amber-400 text-chassis-950 font-mono font-bold text-xs uppercase text-center transition-colors">
-            Download .exe
-          </a>
-        </div>
-
-        <div class="p-5 rounded panel-surface flex flex-col justify-between">
-          <div>
-            <div class="text-xs font-mono text-slate-400 uppercase">Windows Client</div>
-            <h3 class="text-base font-bold text-white mt-1">Portable Package (x64)</h3>
-            <p class="text-xs text-slate-400 mt-1">Zero-install portable archive for field technicians and USB maintenance drives.</p>
-            <div class="mt-3 text-[11px] font-mono text-slate-500 truncate">USBAnywhere-v3.6.7-x64.zip</div>
-          </div>
-          <a href="https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.6.7/USBAnywhere-v3.6.7-x64.zip" class="mt-5 py-2 px-3 rounded bg-chassis-850 hover:bg-chassis-800 border border-chassis-600 text-white font-mono font-bold text-xs uppercase text-center transition-colors">
-            Download .zip
-          </a>
-        </div>
-
-        <div class="p-5 rounded panel-surface flex flex-col justify-between">
-          <div>
-            <div class="text-xs font-mono text-signal-emerald uppercase">Windows Server</div>
-            <h3 class="text-base font-bold text-white mt-1">Server Setup v3.5.7</h3>
-            <p class="text-xs text-slate-400 mt-1">Single-file WPF host GUI, bundled usbipd-win, 6-digit pairing &amp; TLS 1.3.</p>
-            <div class="mt-3 text-[11px] font-mono text-slate-500 truncate">USBAnywhere-Server_Setup_v3.5.7.exe</div>
-          </div>
-          <a href="https://github.com/oscarlosu-lab/USBAnywhere-Server/releases/download/v3.5.7/USBAnywhere-Server_Setup_v3.5.7.exe" target="_blank" rel="noopener" class="mt-5 py-2 px-3 rounded bg-chassis-850 hover:bg-chassis-800 border border-signal-emerald/50 text-signal-emerald font-mono font-bold text-xs uppercase text-center transition-colors">
-            Download Server
-          </a>
-        </div>
-
-        <div class="p-5 rounded panel-surface flex flex-col justify-between">
-          <div>
-            <div class="text-xs font-mono text-slate-400 uppercase">Linux Client</div>
-            <h3 class="text-base font-bold text-white mt-1">Linux Bundle v3.6.7</h3>
-            <p class="text-xs text-slate-400 mt-1">Linux Client &amp; CLI bundle (<code class="font-mono text-slate-300">vhci_hcd</code> + <code class="font-mono text-slate-300">usbanywhere-ctl</code> + MCP).</p>
-            <div class="mt-3 text-[11px] font-mono text-slate-500 truncate">USBAnywhere-Linux-v3.6.7.tar.gz</div>
-          </div>
-          <a href="https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.6.7/USBAnywhere-Linux-v3.6.7.tar.gz" class="mt-5 py-2 px-3 rounded bg-chassis-850 hover:bg-chassis-800 border border-chassis-600 text-white font-mono font-bold text-xs uppercase text-center transition-colors">
-            Download .tar.gz
-          </a>
-        </div>
-
-        <div class="p-5 rounded panel-surface flex flex-col justify-between">
-          <div>
-            <div class="text-xs font-mono text-slate-400 uppercase">Android / TV / Quest</div>
-            <h3 class="text-base font-bold text-white mt-1">Android APK v3.5.4</h3>
-            <p class="text-xs text-slate-400 mt-1">Rootless USB host/server with Quest Horizon OS UVC &amp; Multi-Stream Handoff.</p>
-            <div class="mt-3 text-[11px] font-mono text-slate-500 truncate">USBAnywhere-Server-v3.5.4.apk</div>
-          </div>
-          <a href="https://github.com/oscarlosu-lab/USBAnywhere-Android/releases/download/v3.5.4/USBAnywhere-Server-v3.5.4.apk" target="_blank" rel="noopener" class="mt-5 py-2 px-3 rounded bg-chassis-850 hover:bg-chassis-800 border border-chassis-600 text-white font-mono font-bold text-xs uppercase text-center transition-colors">
-            Download .apk
-          </a>
-        </div>
-      </div>
-
-      <div class="mt-8 p-4 rounded panel-surface flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono">
-        <div class="flex flex-wrap items-center gap-4 text-slate-400">
-          <span>SHA-256: <a href="https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.6.7/SHA256SUMS.txt" target="_blank" rel="noopener" class="text-signal-amber hover:underline">SHA256SUMS.txt</a></span>
-          <a href="https://github.com/oscarlosu-lab/USBAnywhere-Server/releases/download/v3.5.7/USBAnywhere-Server-macOS-v3.5.7.tar.gz" target="_blank" rel="noopener" class="text-slate-300 hover:underline">macOS Server (.tar.gz)</a>
-          <a href="https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v3.6.7" target="_blank" rel="noopener" class="text-slate-300 hover:underline">All v3.6.7 Assets</a>
-          <a href="https://github.com/skyu0221/ha-neat-scanner" target="_blank" rel="noopener" class="text-slate-300 hover:underline">Home Assistant (ha-neat-scanner)</a>
-        </div>
-        <a href="https://ko-fi.com/oscarlosu" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-rose-600 hover:bg-rose-500 text-white font-bold uppercase tracking-wider transition-colors">
-          <i data-lucide="coffee" class="w-4 h-4"></i>
-          <span>Support Project on Ko-fi</span>
+        <a href="https://youtu.be/byy_o7lmflQ" target="_blank" rel="noopener" class="demo-shot" aria-label="Play the USBAnywhere and LightBurn Pro demo on YouTube">
+          <img src="https://img.youtube.com/vi/byy_o7lmflQ/maxresdefault.jpg" width="1280" height="720" alt="USBAnywhere v3.6.6 and LightBurn Pro live hardware demo" loading="lazy" decoding="async">
         </a>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <section id="architecture" class="block" aria-labelledby="arch-title">
+      <div class="wrap">
+        <h2 id="arch-title" data-i18n="sec_arch_title">Engineered for reliability under load</h2>
+        <ol class="ledger">
+          <li>
+            <h3 data-i18n="card1_title">Direct Windows VHCI IOCTL</h3>
+            <p data-i18n="card1_desc">Talks to the WHQL-signed usbip2_ude driver directly, with no helper processes.</p>
+          </li>
+          <li>
+            <h3 data-i18n="card2_title">On-demand TCP/UDP 3241 and pinned TLS 1.3</h3>
+            <p data-i18n="card2_desc">Discovery and bind on port 3241, 6-digit pairing, pinned TLS on 3243.</p>
+          </li>
+          <li>
+            <h3 data-i18n="card3_title">Streaming handoff, REST API and MCP</h3>
+            <p data-i18n="card3_desc">Auto-attach for Sunshine, Apollo, Parsec and Steam Remote Play, REST on :13241, an MCP server.</p>
+          </li>
+        </ol>
+        <ul class="carries">
+          <li><h3 data-i18n="hw1_title">Joysticks and gamepads</h3><p data-i18n="hw1_desc">DualSense, Xbox, flight sticks, wheels and VR trackers.</p></li>
+          <li><h3 data-i18n="hw2_title">3D printers</h3><p data-i18n="hw2_desc">Prusa, Creality, Marlin and Klipper boards.</p></li>
+          <li><h3 data-i18n="hw3_title">Laser cutters and engravers</h3><p data-i18n="hw3_desc">LightBurn, GRBL and Ruida/CH340 from another room.</p></li>
+          <li><h3 data-i18n="hw4_title">Any USB peripheral</h3><p data-i18n="hw4_desc">Webcams, audio, scanners, dongles and drives.</p></li>
+        </ul>
+      </div>
+    </section>
+
+
+    <section id="deployment" class="block block-alt" aria-labelledby="dep-title">
+      <div class="wrap">
+        <h2 id="dep-title" data-i18n="sec_dep_title">Headless server on Raspberry Pi, Orange Pi or Ubuntu</h2>
+        <div class="two-col">
+          <div>
+            <h3 data-i18n="dep_install">Install</h3>
+            <div class="term">
+              <div class="term-bar"><span>bash</span><span>server</span></div>
+<pre><span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/oscarlosu-lab/USBAnywhere/main/scripts/install-server.sh | sudo bash
+<span class="p">$ </span>sudo usbanywhere-ctl update
+<span class="p">$ </span>sudo usbanywhere-ctl pair --json
+<span class="p">$ </span>sudo usbanywhere-ctl connect &lt;ip&gt; &lt;busid&gt;</pre>
+            </div>
+          </div>
+          <div>
+            <h3 data-i18n="dep_attach">Attach from Windows</h3>
+            <div class="term">
+              <div class="term-bar"><span>usbanywhere-ctl</span><span>client</span></div>
+<pre><span class="p">$ </span>USBAnywhere.exe --attach usbip-host.local 045e:02fe
+<span class="ok">[TCP ] Connected 198.51.100.50:3240</span>
+<span class="ok">[OK  ] BusID 2-1 mounted on Port 1</span>
+<span class="p">$ </span>USBAnywhere.exe --disconnect-all</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="matrix" class="block" aria-labelledby="cmp-title">
+      <div class="wrap">
+        <h2 id="cmp-title" data-i18n="sec_cmp_title">USBAnywhere vs commercial alternatives</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="tbl_feature">Capability</th>
+                <th scope="col" class="ours">USBAnywhere v3.6.7</th>
+                <th scope="col">VirtualHere</th>
+                <th scope="col">FlexiHub</th>
+                <th scope="col">USB Network Gate</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" data-i18n="row_price">License and device limit</th>
+                <td class="ours" data-i18n="cell_price">Free (GPL-3.0), unlimited</td>
+                <td data-i18n="vh_price">1 device free, $49+/server paid</td>
+                <td>$168+/yr subscription</td>
+                <td>$159+ / license</td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="row_vhci">Windows driver transport</th>
+                <td class="ours">Direct IOCTL + WSK (WHQL)</td>
+                <td>Proprietary kernel driver</td>
+                <td>Proprietary + Cloud relay</td>
+                <td>Proprietary kernel driver</td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="row_ctrl">On-demand bind / unbind API</th>
+                <td class="ours" data-i18n="cell_ctrl">UDP/TCP 3241, included</td>
+                <td>Built-in</td>
+                <td>Account-gated</td>
+                <td>Built-in</td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="row_platforms">Platforms</th>
+                <td class="ours">Win (x64/ARM64), Linux, macOS, Android</td>
+                <td>Win, Linux, macOS, Android</td>
+                <td>Win, Linux, macOS, Android</td>
+                <td>Win, Linux, macOS, Android</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="downloads" class="block block-alt" aria-labelledby="dl-title">
+      <div class="wrap">
+        <h2 id="dl-title" data-i18n="sec_dl_title">USBAnywhere v3.6.7 artifacts</h2>
+        <p class="intro"><span data-i18n="rc_banner_text">Latest stable releases:</span>
+          <a href="https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v3.6.7" target="_blank" rel="noopener">Client v3.6.7</a>,
+          <a href="https://github.com/oscarlosu-lab/USBAnywhere-Server/releases/tag/v3.5.7" target="_blank" rel="noopener">Server v3.5.7</a>,
+          <a href="https://github.com/oscarlosu-lab/USBAnywhere-Android/releases/tag/v3.5.4" target="_blank" rel="noopener">Android v3.5.4</a></p>
+        <ul class="dl-list">
+          <li>
+            <h3><span class="platform">Windows client</span>Setup installer (x64)</h3>
+            <p>.NET 9 WPF, WHQL drivers.<span class="file">USBAnywhere_Setup_v3.6.7.exe</span></p>
+            <a href="https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.6.7/USBAnywhere_Setup_v3.6.7.exe" class="btn btn-primary">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Download .exe</span>
+            </a>
+          </li>
+          <li>
+            <h3><span class="platform">Windows client</span>Portable package (x64)</h3>
+            <p>No install.<span class="file">USBAnywhere-v3.6.7-x64.zip</span></p>
+            <a href="https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.6.7/USBAnywhere-v3.6.7-x64.zip" class="btn btn-line">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Download .zip</span>
+            </a>
+          </li>
+          <li>
+            <h3><span class="platform">Windows server</span>Server setup v3.5.7</h3>
+            <p>Host GUI with pairing.<span class="file">USBAnywhere-Server_Setup_v3.5.7.exe</span></p>
+            <a href="https://github.com/oscarlosu-lab/USBAnywhere-Server/releases/download/v3.5.7/USBAnywhere-Server_Setup_v3.5.7.exe" target="_blank" rel="noopener" class="btn btn-line">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Download server</span>
+            </a>
+          </li>
+          <li>
+            <h3><span class="platform">Linux client</span>Linux bundle v3.6.7</h3>
+            <p>usbanywhere-ctl and MCP.<span class="file">USBAnywhere-Linux-v3.6.7.tar.gz</span></p>
+            <a href="https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.6.7/USBAnywhere-Linux-v3.6.7.tar.gz" class="btn btn-line">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Download .tar.gz</span>
+            </a>
+          </li>
+          <li>
+            <h3><span class="platform">Android, TV and Quest</span>Android APK v3.5.4</h3>
+            <p>Rootless, Kotlin.<span class="file">USBAnywhere-Server-v3.5.4.apk</span></p>
+            <a href="https://github.com/oscarlosu-lab/USBAnywhere-Android/releases/download/v3.5.4/USBAnywhere-Server-v3.5.4.apk" target="_blank" rel="noopener" class="btn btn-line">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Download .apk</span>
+            </a>
+          </li>
+        </ul>
+
+        <div class="after-dl">
+          <p><a href="https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.6.7/SHA256SUMS.txt" target="_blank" rel="noopener">SHA256SUMS.txt</a>, <a href="https://github.com/oscarlosu-lab/USBAnywhere-Server/releases/download/v3.5.7/USBAnywhere-Server-macOS-v3.5.7.tar.gz" target="_blank" rel="noopener">macOS server (.tar.gz)</a>, <a href="https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v3.6.7" target="_blank" rel="noopener">all v3.6.7 assets</a>, <a href="https://github.com/skyu0221/ha-neat-scanner" target="_blank" rel="noopener">Home Assistant (ha-neat-scanner)</a></p>
+          <a href="https://ko-fi.com/oscarlosu" target="_blank" rel="noopener" class="btn btn-kofi">
+            <svg class="icon" aria-hidden="true"><use href="#i-cup"/></svg><span data-i18n="kofi_cta">Support the project on Ko-fi</span>
+          </a>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- FOOTER -->
-  <footer class="py-8 bg-chassis-950 text-xs font-mono text-slate-500">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div>USBAnywhere v3.6.7 — GPL-3.0 Open Source Hardware Transport</div>
-      <div class="flex items-center gap-5">
-        <a href="https://github.com/oscarlosu-lab/USBAnywhere" target="_blank" rel="noopener" class="hover:text-white">GitHub</a>
-        <a href="https://github.com/oscarlosu-lab/USBAnywhere/releases" target="_blank" rel="noopener" class="hover:text-white">Releases</a>
-        <a href="https://t.me/oscarlosu_lab" target="_blank" rel="noopener" class="hover:text-white">Telegram</a>
-        <a href="https://ko-fi.com/oscarlosu" target="_blank" rel="noopener" class="text-rose-400 hover:text-rose-300">Ko-fi</a>
-      </div>
+  <footer class="site-foot">
+    <div class="wrap">
+      <div>USBAnywhere v3.6.7, open source under GPL-3.0</div>
+      <nav aria-label="Project links">
+        <a href="https://github.com/oscarlosu-lab/USBAnywhere" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/oscarlosu-lab/USBAnywhere/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://t.me/oscarlosu_lab" target="_blank" rel="noopener">Telegram</a>
+        <a href="https://ko-fi.com/oscarlosu" target="_blank" rel="noopener">Ko-fi</a>
+      </nav>
     </div>
   </footer>
 
   <script>
-    lucide.createIcons();
-
     const i18n = {
       en: {
         nav_arch: "Architecture",
-        nav_laser: "Laser & 3D Print",
-        nav_specs: "Specifications",
+        nav_laser: "Laser & 3D print",
         nav_deploy: "Deployment",
         nav_matrix: "Comparison",
         nav_downloads: "Binaries",
         btn_download_nav: "Download v3.6.7",
-        hero_status: "PRODUCTION BUILD v3.6.7 • DIRECT KERNEL IOCTL TRANSPORT",
-        hero_title: "Share Laser Engravers (LightBurn), 3D Printers, Gamepads & Any USB Over Your Network.",
-        hero_desc: "USBAnywhere exposes remote USB hardware—diode/CO2 laser engravers (LightBurn/GRBL/Ruida), overhead cameras, 3D printers (Klipper/Marlin), DualSense/Xbox controllers, and audio—over TCP/IP and VPN as native local devices. Direct C#/.NET 9 Windows VHCI IOCTL engine, WHQL drivers, and TCP/3241 control.",
-        hero_cta_primary: "Get Windows, Linux & Android Binaries",
-        hero_cta_laser: "Laser & 3D Print Guide",
-        hero_cta_secondary: "Linux Server Bootstrap",
-        stat_engine_lbl: "Windows Engine",
-        stat_ports_lbl: "Control / Data",
-        stat_devices_lbl: "Device Cap",
+        hero_title: "Share any USB device over your network.",
+        hero_desc: "Laser engravers, 3D printers and gamepads work as if plugged in locally.",
+        hero_cta_primary: "Get Windows, Linux & Android binaries",
+        hero_cta_laser: "Laser & 3D print guide",
+        hero_cta_secondary: "Linux server bootstrap",
+        stat_engine_lbl: "Windows engine",
+        stat_ports_lbl: "Data and control",
+        stat_devices_lbl: "Device cap",
         stat_devices_val: "Unlimited",
         stat_license_lbl: "Licensing",
-        sec_demo_tag: "00 // LIVE REAL-HARDWARE CAPTURE",
-        sec_demo_title: "See USBAnywhere Running Live (60s)",
-        sec_demo_desc: "Real unedited capture of USBAnywhere v3.6.6 attaching both a CH340 GRBL diode laser (COM6) and a 5MP USB alignment camera (2592x1944 @ 15 fps) from a Raspberry Pi over LAN into LightBurn Pro 2.1.04 simultaneously.",
-        sec_demo_cta: "Watch 60s Live Demo on YouTube",
-        sec_arch_tag: "01 // SYSTEM ARCHITECTURE",
-        sec_arch_title: "Engineered for Reliability Under Load",
+        shot_caption: "The Windows client in dark mode, with the interface in Spanish.",
+        sec_demo_title: "See USBAnywhere running live (60s)",
+        sec_demo_desc: "A GRBL laser and a 5MP camera, shared from a Raspberry Pi into LightBurn Pro.",
+        sec_demo_cta: "Watch the 60s demo on YouTube",
+        sec_arch_title: "Engineered for reliability under load",
         card1_title: "Direct Windows VHCI IOCTL",
-        card1_desc: "Communicates directly with the WHQL-signed usbip2_ude kernel device handle via Win32 DeviceIoControl, eliminating process-spawn overhead and stdout regex parsing.",
-        card2_title: "On-Demand TCP/UDP 3241 & Pinned TLS 1.3",
-        card2_desc: "LAN/VPN discovery on UDP 3241, serialized LIST / BIND / UNBIND / PAIR over TCP 3241, 6-digit / UA2: pairing, and certificate-pinned TLS 1.3 tunneling (TCP 3243).",
-        card3_title: "Streaming Handoff, REST API & MCP",
-        card3_desc: "Auto-attach during Sunshine, Apollo, Vibeshine, Vibepollo, Parsec & Steam Remote Play, WTS session isolation, loopback REST API (:13241), 6-tool MCP server, [Rev:XXXX] Smart Favorites, and boot persistence.",
-        hw1_title: "Joysticks & Gamepads",
-        hw1_desc: "Low-latency HID passthrough for DualSense, Xbox, flight sticks, racing wheels, and VR trackers.",
-        hw2_title: "3D Printers",
-        hw2_desc: "Direct USB/Serial access for Prusa, Creality, Marlin/Klipper boards, and slicer/firmware flashing.",
-        hw3_title: "Laser Cutters & Engravers",
-        hw3_desc: "Stable streaming for LightBurn, GRBL, Ruida/CH340 controllers, and CNC workshops from another room.",
-        hw4_title: "Any USB Peripheral",
-        hw4_desc: "Webcams, DACs/audio interfaces, scanners, license dongles, smartcards, and USB storage drives.",
-        sec_spec_tag: "02 // TECHNICAL SPECIFICATIONS",
-        sec_spec_title: "Runtime & Protocol Matrix",
-        sec_dep_tag: "03 // LINUX & SBC DEPLOYMENT",
-        sec_dep_title: "Headless Server Installation (Raspberry Pi / Orange Pi / Ubuntu)",
-        sec_cmp_tag: "04 // BENCHMARK COMPARISON",
-        sec_cmp_title: "USBAnywhere vs Commercial Alternatives",
+        card1_desc: "Talks to the WHQL-signed usbip2_ude driver directly, with no helper processes.",
+        card2_title: "On-demand TCP/UDP 3241 and pinned TLS 1.3",
+        card2_desc: "Discovery and bind on port 3241, 6-digit pairing, pinned TLS on 3243.",
+        card3_title: "Streaming handoff, REST API and MCP",
+        card3_desc: "Auto-attach for Sunshine, Apollo, Parsec and Steam Remote Play, REST on :13241, an MCP server.",
+        hw1_title: "Joysticks and gamepads",
+        hw1_desc: "DualSense, Xbox, flight sticks, wheels and VR trackers.",
+        hw2_title: "3D printers",
+        hw2_desc: "Prusa, Creality, Marlin and Klipper boards.",
+        hw3_title: "Laser cutters and engravers",
+        hw3_desc: "LightBurn, GRBL and Ruida/CH340 from another room.",
+        hw4_title: "Any USB peripheral",
+        hw4_desc: "Webcams, audio, scanners, dongles and drives.",
+        sec_dep_title: "Headless server on Raspberry Pi, Orange Pi or Ubuntu",
+        dep_install: "Install",
+        dep_attach: "Attach from Windows",
+        sec_cmp_title: "USBAnywhere vs commercial alternatives",
         tbl_feature: "Capability",
-        row_price: "License & Device Limit",
-        vh_price: "Free: 1 device · Paid: $49+/server",
-        row_vhci: "Windows Driver Transport",
-        row_ctrl: "On-Demand Bind / Unbind API",
+        row_price: "License and device limit",
+        cell_price: "Free (GPL-3.0), unlimited",
+        vh_price: "1 device free, $49+/server paid",
+        row_vhci: "Windows driver transport",
+        row_ctrl: "On-demand bind / unbind API",
+        cell_ctrl: "UDP/TCP 3241, included",
         row_platforms: "Platforms",
-        sec_dl_tag: "05 // OFFICIAL RELEASE BINARIES",
-        sec_dl_title: "USBAnywhere v3.6.7 Artifacts",
-        rc_banner_text: "Latest stable ecosystem releases: Client v3.6.7, Server v3.5.7, Android v3.5.4"
+        sec_dl_title: "USBAnywhere v3.6.7 artifacts",
+        rc_banner_text: "Latest stable releases:",
+        kofi_cta: "Support the project on Ko-fi"
       },
       es: {
         nav_arch: "Arquitectura",
-        nav_laser: "Láser e Imp. 3D",
-        nav_specs: "Especificaciones",
+        nav_laser: "Láser e impresión 3D",
         nav_deploy: "Despliegue",
         nav_matrix: "Comparativa",
         nav_downloads: "Binarios",
         btn_download_nav: "Descargar v3.6.7",
-        hero_status: "BUILD PRODUCCIÓN v3.6.7 • TRANSPORTE NATIVO IOCTL KERNEL",
-        hero_title: "Comparte Grabadores Láser (LightBurn), Impresoras 3D, Mandos y Cualquier USB.",
-        hero_desc: "USBAnywhere expone hardware USB remoto —cortadores y grabadores láser (LightBurn/GRBL/Ruida), cámaras cenitales, impresoras 3D (Klipper/Marlin), mandos DualSense/Xbox y audio— sobre TCP/IP y VPN como dispositivos locales nativos. Motor IOCTL VHCI directo en C#/.NET 9, drivers WHQL y control bajo demanda TCP/3241.",
-        hero_cta_primary: "Descargar Binarios Windows, Linux y Android",
-        hero_cta_laser: "Guía Láser e Impresión 3D",
-        hero_cta_secondary: "Despliegue Servidor Linux",
-        stat_engine_lbl: "Motor Windows",
-        stat_ports_lbl: "Control / Datos",
-        stat_devices_lbl: "Límite USB",
+        hero_title: "Comparte cualquier USB por tu red.",
+        hero_desc: "Láseres, impresoras 3D y mandos funcionan como si estuvieran enchufados aquí.",
+        hero_cta_primary: "Binarios para Windows, Linux y Android",
+        hero_cta_laser: "Guía de láser e impresión 3D",
+        hero_cta_secondary: "Servidor Linux en un comando",
+        stat_engine_lbl: "Motor en Windows",
+        stat_ports_lbl: "Datos y control",
+        stat_devices_lbl: "Límite de USB",
         stat_devices_val: "Ilimitado",
         stat_license_lbl: "Licencia",
-        sec_demo_tag: "00 // CAPTURA REAL EN DIRECTO",
-        sec_demo_title: "Mira USBAnywhere en Acción (60s)",
-        sec_demo_desc: "Captura real sin mockups de USBAnywhere v3.6.6 conectando simultáneamente un láser diodo GRBL CH340 (COM6) y una cámara USB 5MP (2592x1944 @ 15 fps) desde una Raspberry Pi por LAN en LightBurn Pro 2.1.04.",
-        sec_demo_cta: "Ver Demo Real de 60s en YouTube",
-        sec_arch_tag: "01 // ARQUITECTURA DEL SISTEMA",
-        sec_arch_title: "Diseñado para Fiabilidad bajo Carga",
-        card1_title: "IOCTL Directo VHCI en Windows",
-        card1_desc: "Comunica directamente con el handle del driver WHQL usbip2_ude vía Win32 DeviceIoControl, eliminando subprocesos y parsing regex.",
-        card2_title: "Control TCP/UDP 3241 y TLS 1.3 Pinning",
-        card2_desc: "Descubrimiento LAN/VPN en UDP 3241, control serializado LIST / BIND / UNBIND / PAIR en TCP 3241, emparejamiento 6 dígitos / UA2: y túnel TLS 1.3 con pinning SHA-256 (TCP 3243).",
-        card3_title: "Handoff Streaming, API REST y MCP",
-        card3_desc: "Auto-conexión con Sunshine, Apollo, Vibeshine, Vibepollo, Parsec y Steam Remote Play, aislamiento de sesión WTS, API REST local (:13241), servidor MCP de 6 herramientas, Favoritos [Rev:XXXX] y persistencia en boot.",
-        hw1_title: "Joysticks y Mandos USB",
-        hw1_desc: "Passthrough HID de baja latencia para DualSense, Xbox, hotas, volantes y trackers VR.",
+        shot_caption: "El cliente de Windows en modo oscuro, con la interfaz en español.",
+        sec_demo_title: "Mira USBAnywhere en directo (60 s)",
+        sec_demo_desc: "Un láser GRBL y una cámara de 5 MP, compartidos desde una Raspberry Pi a LightBurn Pro.",
+        sec_demo_cta: "Ver la demo de 60 s en YouTube",
+        sec_arch_title: "Diseñado para ser fiable bajo carga",
+        card1_title: "IOCTL directo al VHCI de Windows",
+        card1_desc: "Habla directamente con el driver WHQL usbip2_ude, sin procesos auxiliares.",
+        card2_title: "Control TCP/UDP 3241 y TLS 1.3 con pinning",
+        card2_desc: "Descubrimiento y bind en el puerto 3241, emparejamiento de 6 dígitos, TLS con pinning en 3243.",
+        card3_title: "Handoff de streaming, API REST y MCP",
+        card3_desc: "Conexión automática con Sunshine, Apollo, Parsec y Steam Remote Play, REST en :13241 y servidor MCP.",
+        hw1_title: "Joysticks y mandos",
+        hw1_desc: "DualSense, Xbox, HOTAS, volantes y trackers de VR.",
         hw2_title: "Impresoras 3D",
-        hw2_desc: "Acceso USB/Serie directo para Prusa, Creality, placas Marlin/Klipper y flasheo de firmware.",
-        hw3_title: "Cortadores y Grabadores Láser",
-        hw3_desc: "Flujo estable para LightBurn, GRBL, controladoras Ruida/CH340 y CNC desde otra habitación.",
-        hw4_title: "Cualquier Periférico USB",
-        hw4_desc: "Webcams, DACs/interfaces de audio, escáneres, dongles de licencia, tarjetas y discos USB.",
-        sec_spec_tag: "02 // ESPECIFICACIONES TÉCNICAS",
-        sec_spec_title: "Matriz de Runtimes y Protocolo",
-        sec_dep_tag: "03 // DESPLIEGUE LINUX Y SBC",
-        sec_dep_title: "Instalación Headless (Raspberry Pi / Orange Pi / Ubuntu)",
-        sec_cmp_tag: "04 // COMPARATIVA TÉCNICA",
-        sec_cmp_title: "USBAnywhere frente a Alternativas Comerciales",
+        hw2_desc: "Placas Prusa, Creality, Marlin y Klipper.",
+        hw3_title: "Cortadoras y grabadoras láser",
+        hw3_desc: "LightBurn, GRBL y Ruida/CH340 desde otra habitación.",
+        hw4_title: "Cualquier periférico USB",
+        hw4_desc: "Webcams, audio, escáneres, dongles y discos.",
+        sec_dep_title: "Servidor headless en Raspberry Pi, Orange Pi o Ubuntu",
+        dep_install: "Instalar",
+        dep_attach: "Conectar desde Windows",
+        sec_cmp_title: "USBAnywhere frente a las alternativas comerciales",
         tbl_feature: "Capacidad",
-        row_price: "Licencia y Límite de Dispositivos",
-        vh_price: "Gratis: 1 disp. · Pago: $49+/serv.",
-        row_vhci: "Transporte Driver Windows",
-        row_ctrl: "API Bind / Unbind Bajo Demanda",
+        row_price: "Licencia y límite de dispositivos",
+        cell_price: "Gratis (GPL-3.0), ilimitado",
+        vh_price: "1 disp. gratis, $49+/serv. de pago",
+        row_vhci: "Transporte del driver en Windows",
+        row_ctrl: "API de bind / unbind bajo demanda",
+        cell_ctrl: "UDP/TCP 3241, incluida",
         row_platforms: "Plataformas",
-        sec_dl_tag: "05 // BINARIOS OFICIALES",
-        sec_dl_title: "Artefactos USBAnywhere v3.6.7",
-        rc_banner_text: "Últimas versiones estables del ecosistema: Cliente v3.6.7, Servidor v3.5.7, Android v3.5.4"
+        sec_dl_title: "Artefactos de USBAnywhere v3.6.7",
+        rc_banner_text: "Últimas versiones estables:",
+        kofi_cta: "Apoya el proyecto en Ko-fi"
       }
     };
 
