@@ -25,7 +25,7 @@ public partial class LocalizationService : ILocalizationService
                 // Window & Title Bar
                 ["title_main"] = "USBAnywhere",
                 ["subtitle_main"] = "USB Virtual sobre IP",
-                ["tooltip_lang"] = "Cambiar idioma (ES/EN)",
+                ["tooltip_lang"] = "Cambiar idioma: inglés ↔ idioma del sistema",
                 ["tooltip_theme"] = "Cambiar tema (Oscuro/Claro)",
                 ["tooltip_update"] = "Buscar actualizaciones",
                 ["tooltip_minimize"] = "Minimizar a la bandeja",
@@ -266,7 +266,7 @@ public partial class LocalizationService : ILocalizationService
                 // Window & Title Bar
                 ["title_main"] = "USBAnywhere",
                 ["subtitle_main"] = "Virtual USB over IP",
-                ["tooltip_lang"] = "Switch language (ES/EN)",
+                ["tooltip_lang"] = "Switch language: English ↔ system language",
                 ["tooltip_theme"] = "Switch theme (Dark/Light)",
                 ["tooltip_update"] = "Check for updates",
                 ["tooltip_minimize"] = "Minimize to system tray",

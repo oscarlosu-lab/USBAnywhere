@@ -12,7 +12,7 @@ public partial class LocalizationService
         {
             ["title_main"] = "USBAnywhere",
             ["subtitle_main"] = "基于 IP 的虚拟 USB",
-            ["tooltip_lang"] = "切换语言 (ES/EN)",
+            ["tooltip_lang"] = "切换语言：英语 ↔ 系统语言",
             ["tooltip_theme"] = "切换主题（深色/浅色）",
             ["tooltip_update"] = "检查更新",
             ["tooltip_minimize"] = "最小化到系统托盘",
@@ -223,7 +223,7 @@ public partial class LocalizationService
         {
             ["title_main"] = "USBAnywhere",
             ["subtitle_main"] = "仮想 USB over IP",
-            ["tooltip_lang"] = "言語を切り替え (ES/EN)",
+            ["tooltip_lang"] = "言語を切り替え：英語 ↔ システム言語",
             ["tooltip_theme"] = "テーマを切り替え (ダーク/ライト)",
             ["tooltip_update"] = "更新を確認",
             ["tooltip_minimize"] = "システムトレイに最小化",
@@ -434,7 +434,7 @@ public partial class LocalizationService
         {
             ["title_main"] = "USBAnywhere",
             ["subtitle_main"] = "IP 기반 가상 USB",
-            ["tooltip_lang"] = "언어 전환 (ES/EN)",
+            ["tooltip_lang"] = "언어 전환: 영어 ↔ 시스템 언어",
             ["tooltip_theme"] = "테마 전환 (다크/라이트)",
             ["tooltip_update"] = "업데이트 확인",
             ["tooltip_minimize"] = "시스템 트레이로 최소화",
@@ -645,7 +645,7 @@ public partial class LocalizationService
         {
             ["title_main"] = "USBAnywhere",
             ["subtitle_main"] = "Virtuelles USB über IP",
-            ["tooltip_lang"] = "Sprache wechseln (ES/EN)",
+            ["tooltip_lang"] = "Sprache wechseln: Englisch ↔ Systemsprache",
             ["tooltip_theme"] = "Design wechseln (Dunkel/Hell)",
             ["tooltip_update"] = "Nach Updates suchen",
             ["tooltip_minimize"] = "In den Infobereich minimieren",
@@ -856,7 +856,7 @@ public partial class LocalizationService
         {
             ["title_main"] = "USBAnywhere",
             ["subtitle_main"] = "USB virtuel sur IP",
-            ["tooltip_lang"] = "Changer de langue (ES/EN)",
+            ["tooltip_lang"] = "Changer de langue : anglais ↔ langue du système",
             ["tooltip_theme"] = "Changer de thème (sombre/clair)",
             ["tooltip_update"] = "Rechercher des mises à jour",
             ["tooltip_minimize"] = "Réduire dans la zone de notification",
@@ -1067,7 +1067,7 @@ public partial class LocalizationService
         {
             ["title_main"] = "USBAnywhere",
             ["subtitle_main"] = "USB virtual sobre IP",
-            ["tooltip_lang"] = "Alterar idioma (PT/EN)",
+            ["tooltip_lang"] = "Alternar idioma: inglês ↔ idioma do sistema",
             ["tooltip_theme"] = "Alterar tema (Escuro/Claro)",
             ["tooltip_update"] = "Verificar atualizações",
             ["tooltip_minimize"] = "Minimizar para a bandeja do sistema",
@@ -1278,7 +1278,7 @@ public partial class LocalizationService
         {
             ["title_main"] = "USBAnywhere",
             ["subtitle_main"] = "IP पर वर्चुअल USB",
-            ["tooltip_lang"] = "भाषा बदलें (ES/EN)",
+            ["tooltip_lang"] = "भाषा बदलें: अंग्रेज़ी ↔ सिस्टम भाषा",
             ["tooltip_theme"] = "थीम बदलें (डार्क/लाइट)",
             ["tooltip_update"] = "अपडेट जांचें",
             ["tooltip_minimize"] = "सिस्टम ट्रे में छोटा करें",
@@ -1489,7 +1489,7 @@ public partial class LocalizationService
         {
             ["title_main"] = "USBAnywhere",
             ["subtitle_main"] = "USB افتراضي عبر IP",
-            ["tooltip_lang"] = "تبديل اللغة (ES/EN)",
+            ["tooltip_lang"] = "تبديل اللغة: الإنجليزية ↔ لغة النظام",
             ["tooltip_theme"] = "تبديل السمة (داكن/فاتح)",
             ["tooltip_update"] = "التحقق من التحديثات",
             ["tooltip_minimize"] = "تصغير إلى علبة النظام",
@@ -1700,7 +1700,7 @@ public partial class LocalizationService
         {
             ["title_main"] = "USBAnywhere",
             ["subtitle_main"] = "Виртуальный USB по IP",
-            ["tooltip_lang"] = "Сменить язык (ES/EN)",
+            ["tooltip_lang"] = "Сменить язык: английский ↔ язык системы",
             ["tooltip_theme"] = "Сменить тему (тёмная/светлая)",
             ["tooltip_update"] = "Проверить обновления",
             ["tooltip_minimize"] = "Свернуть в системный трей",
@@ -1911,7 +1911,7 @@ public partial class LocalizationService
         {
             ["title_main"] = "USBAnywhere",
             ["subtitle_main"] = "USB virtuale su IP",
-            ["tooltip_lang"] = "Cambia lingua (ES/EN)",
+            ["tooltip_lang"] = "Cambia lingua: inglese ↔ lingua di sistema",
             ["tooltip_theme"] = "Cambia tema (scuro/chiaro)",
             ["tooltip_update"] = "Controlla aggiornamenti",
             ["tooltip_minimize"] = "Riduci nell'area di notifica",
@@ -2122,7 +2122,7 @@ public partial class LocalizationService
         {
             ["title_main"] = "USBAnywhere",
             ["subtitle_main"] = "USB virtual melalui IP",
-            ["tooltip_lang"] = "Ganti bahasa (ID/EN)",
+            ["tooltip_lang"] = "Ganti bahasa: Inggris ↔ bahasa sistem",
             ["tooltip_theme"] = "Ganti tema (Gelap/Terang)",
             ["tooltip_update"] = "Periksa pembaruan",
             ["tooltip_minimize"] = "Minimalkan ke baki sistem",
@@ -2333,7 +2333,7 @@ public partial class LocalizationService
         {
             ["title_main"] = "USBAnywhere",
             ["subtitle_main"] = "IP üzerinden sanal USB",
-            ["tooltip_lang"] = "Dili değiştir (ES/EN)",
+            ["tooltip_lang"] = "Dili değiştir: İngilizce ↔ sistem dili",
             ["tooltip_theme"] = "Temayı değiştir (Koyu/Açık)",
             ["tooltip_update"] = "Güncellemeleri denetle",
             ["tooltip_minimize"] = "Sistem tepsisine küçült",
@@ -2544,7 +2544,7 @@ public partial class LocalizationService
         {
             ["title_main"] = "USBAnywhere",
             ["subtitle_main"] = "Wirtualne USB przez IP",
-            ["tooltip_lang"] = "Zmień język (ES/EN)",
+            ["tooltip_lang"] = "Zmień język: angielski ↔ język systemu",
             ["tooltip_theme"] = "Zmień motyw (ciemny/jasny)",
             ["tooltip_update"] = "Sprawdź aktualizacje",
             ["tooltip_minimize"] = "Minimalizuj do zasobnika systemowego",
