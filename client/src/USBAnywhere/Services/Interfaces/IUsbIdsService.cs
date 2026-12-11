@@ -15,4 +15,11 @@ public interface IUsbIdsService
     string? GetCustomName(string vendorId, string productId);
     void SetCustomName(string vendorId, string productId, string name);
     void LoadCustomNames(Dictionary<string, string>? names);
+
+    /// <summary>
+    /// Resolve a display name: custom name, usb.ids, usb.ids.extra, then the device's own
+    /// iManufacturer/iProduct string descriptors (as reported by the server), then Unknown.
+    /// </summary>
+    string ResolveDeviceName(string vendorId, string productId, string? descriptorManufacturer, string? descriptorProduct)
+        => GetDeviceDescription(vendorId, productId);
 }

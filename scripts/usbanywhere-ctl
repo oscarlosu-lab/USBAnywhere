@@ -709,6 +709,44 @@ def list_devices():
                         devices.append(line.strip())
     return devices
 
+_DESCRIPTOR_MAX_LEN = 126
+_DESCRIPTOR_BUSID_RE = re.compile(r"^\d+-[\d.]+$")
+
+
+def _read_descriptor_string(path):
+    """Read a sysfs USB string descriptor file; return printable text or ''."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            raw = f.read(1024)
+    except OSError:
+        return ""
+    text = "".join(" " if ch.isspace() else ch for ch in raw if ch.isprintable() or ch.isspace())
+    text = " ".join(text.replace("\ufffd", "").split())
+    return text[:_DESCRIPTOR_MAX_LEN].rstrip()
+
+
+def collect_descriptor_names(sysfs_root="/sys/bus/usb/devices"):
+    """Map busid -> {"manufacturer", "product"} from the devices' own iManufacturer /
+    iProduct string descriptors (Linux sysfs). Clients use them only as a naming
+    fallback when the VID:PID is missing from usb.ids and usb.ids.extra."""
+    names = {}
+    try:
+        entries = sorted(os.listdir(sysfs_root))
+    except OSError:
+        return names
+    for entry in entries:
+        if not _DESCRIPTOR_BUSID_RE.match(entry):
+            continue
+        info = {}
+        for key in ("manufacturer", "product"):
+            value = _read_descriptor_string(os.path.join(sysfs_root, entry, key))
+            if value:
+                info[key] = value
+        if info:
+            names[entry] = info
+    return names
+
+
 _busid_locks = {}
 _busid_locks_guard = threading.Lock()
 _last_bind_error = {}
@@ -1246,7 +1284,15 @@ def handle_control_client(sock, addr):
         
         if cmd == "LIST":
             devs = list_devices()
-            resp = json.dumps({"status": "OK", "devices": devs}) + "\n"
+            payload = {"status": "OK", "devices": devs}
+            # Optional, additive field: older clients ignore unknown keys.
+            try:
+                names = collect_descriptor_names() if IS_LINUX else {}
+            except Exception:
+                names = {}
+            if names:
+                payload["descriptor_names"] = names
+            resp = json.dumps(payload) + "\n"
             sock.sendall(resp.encode("utf-8"))
         elif cmd == "BIND" and len(parts) > 1:
             target_bus = parts[1]

@@ -92,6 +92,16 @@ if (Test-Path $usbIdsPath) {
 
 }
 
+$usbIdsExtraPath = Join-Path $projectPath "usb.ids.extra"
+
+if (Test-Path $usbIdsExtraPath) {
+
+    Copy-Item $usbIdsExtraPath "$releasePath\temp_x64\Portable\usb.ids.extra" -Force
+
+    Copy-Item $usbIdsExtraPath "$releasePath\temp_arm64\Portable\usb.ids.extra" -Force
+
+}
+
 
 
 # Helper tools

@@ -50,6 +50,17 @@ public class UsbDevice
     
     public string ServerIP { get; set; } = string.Empty;
     public string Revision { get; set; } = string.Empty;
+
+    /// <summary>
+    /// iManufacturer string descriptor reported by the server's Control API (optional,
+    /// only sent by servers that support "descriptor_names"). Last-resort naming fallback.
+    /// </summary>
+    public string DescriptorManufacturer { get; set; } = string.Empty;
+
+    /// <summary>
+    /// iProduct string descriptor reported by the server's Control API (optional).
+    /// </summary>
+    public string DescriptorProduct { get; set; } = string.Empty;
 }
 
 /// <summary>

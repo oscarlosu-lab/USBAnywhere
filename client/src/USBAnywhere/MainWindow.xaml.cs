@@ -681,7 +681,9 @@ public partial class MainWindow : Window
                              displayName.Contains("unknown", StringComparison.OrdinalIgnoreCase) ||
                              displayName.StartsWith("USB Device", StringComparison.OrdinalIgnoreCase))
                     {
-                        var usbIdsName = _usbIds.GetDeviceDescription(device.VendorId, device.ProductId);
+                        // usb.ids -> usb.ids.extra -> iManufacturer/iProduct from the server -> Unknown
+                        var usbIdsName = _usbIds.ResolveDeviceName(device.VendorId, device.ProductId,
+                            device.DescriptorManufacturer, device.DescriptorProduct);
                         if (!usbIdsName.StartsWith("Unknown") && !usbIdsName.StartsWith("USB Device"))
                         {
                             displayName = usbIdsName;

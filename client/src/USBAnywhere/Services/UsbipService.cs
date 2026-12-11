@@ -1266,12 +1266,62 @@ namespace USBAnywhere.Services
                             }
                         }
                     }
+
+                    ApplyDescriptorNames(doc.RootElement, devices);
                 }
             }
             catch
             {
                 // Dynamic inventory not available
             }
+        }
+
+        /// <summary>
+        /// Attach the iManufacturer/iProduct string descriptors that newer servers publish in
+        /// the Control API LIST reply, either as a top-level map
+        /// <c>"descriptor_names": { "&lt;busid&gt;": { "manufacturer": "...", "product": "..." } }</c>
+        /// or as <c>manufacturer</c>/<c>product</c> fields of object entries. Older servers send
+        /// neither and are left untouched. Applies to every listed device, including the ones
+        /// that came from <c>usbip list</c>.
+        /// </summary>
+        internal static int ApplyDescriptorNames(JsonElement root, IList<UsbDevice> devices)
+        {
+            if (root.ValueKind != JsonValueKind.Object || devices.Count == 0) return 0;
+
+            var names = new Dictionary<string, (string? Manufacturer, string? Product)>(StringComparer.OrdinalIgnoreCase);
+            if (root.TryGetProperty("descriptor_names", out var map) && map.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var entry in map.EnumerateObject())
+                {
+                    if (entry.Value.ValueKind != JsonValueKind.Object) continue;
+                    names[entry.Name.Trim()] = (ReadJsonString(entry.Value, "manufacturer"), ReadJsonString(entry.Value, "product"));
+                }
+            }
+            if (root.TryGetProperty("devices", out var list) && list.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in list.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.Object) continue;
+                    var busId = ReadJsonString(item, "busid").Trim();
+                    var mfg = ReadJsonString(item, "manufacturer");
+                    var prod = ReadJsonString(item, "product");
+                    if (busId.Length == 0 || (mfg.Length == 0 && prod.Length == 0) || names.ContainsKey(busId)) continue;
+                    names[busId] = (mfg, prod);
+                }
+            }
+
+            int applied = 0;
+            foreach (var device in devices)
+            {
+                if (!names.TryGetValue(device.BusId, out var n)) continue;
+                var mfg = UsbIdsService.SanitizeDescriptor(n.Manufacturer);
+                var prod = UsbIdsService.SanitizeDescriptor(n.Product);
+                if (mfg == null && prod == null) continue;
+                device.DescriptorManufacturer = mfg ?? string.Empty;
+                device.DescriptorProduct = prod ?? string.Empty;
+                applied++;
+            }
+            return applied;
         }
 
         internal static bool TryParseDynamicInventoryItem(JsonElement item, string ip, out UsbDevice? device)

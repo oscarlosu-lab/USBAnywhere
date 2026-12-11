@@ -13,6 +13,12 @@ namespace USBAnywhere.Services;
 /// <summary>
 /// USB ID Database service - Maps VID:PID to vendor/product names
 /// Created by SnakeFoxu (OscarLosu)
+///
+/// Name resolution order (per field, vendor and product):
+///   1. usb.ids (bundled official database, plus the small built-in table)
+///   2. usb.ids.extra (generated supplement, only IDs missing from usb.ids)
+///   3. iManufacturer / iProduct string descriptors reported by the server
+///   4. "Unknown (...)"
 /// </summary>
 public class UsbIdsService : IUsbIdsService
 {
@@ -21,8 +27,16 @@ public class UsbIdsService : IUsbIdsService
 
     private readonly Dictionary<string, string> _vendors = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _products = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _extraVendors = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _extraProducts = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _customNames = new(StringComparer.OrdinalIgnoreCase);
     private bool _loaded = false;
+
+    /// <summary>File name of the generated supplement loaded after usb.ids.</summary>
+    public const string ExtraFileName = "usb.ids.extra";
+
+    /// <summary>Longest descriptor string accepted from a remote server.</summary>
+    internal const int MaxDescriptorLength = 126;
 
     /// <summary>
     /// Built-in common USB vendor/product IDs (embedded database)
@@ -79,13 +93,22 @@ public class UsbIdsService : IUsbIdsService
     };
 
     public UsbIdsService()
+        : this(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "usb.ids"),
+               Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ExtraFileName))
     {
-        LoadBuiltInDatabase();
-        var defaultPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "usb.ids");
-        if (File.Exists(defaultPath))
-        {
-            ParseLines(File.ReadLines(defaultPath));
-        }
+    }
+
+    /// <summary>
+    /// Build the service from explicit database paths (missing files are ignored).
+    /// </summary>
+    internal UsbIdsService(string? usbIdsPath, string? extraPath, bool loadBuiltIn = true)
+    {
+        if (loadBuiltIn)
+            LoadBuiltInDatabase();
+        if (!string.IsNullOrEmpty(usbIdsPath) && File.Exists(usbIdsPath))
+            ParseLines(File.ReadLines(usbIdsPath), _vendors, _products);
+        if (!string.IsNullOrEmpty(extraPath) && File.Exists(extraPath))
+            ParseLines(File.ReadLines(extraPath), _extraVendors, _extraProducts);
     }
 
     /// <summary>
@@ -115,7 +138,9 @@ public class UsbIdsService : IUsbIdsService
         _loaded = true;
     }
 
-    private void ParseLines(IEnumerable<string> lines)
+    private void ParseLines(IEnumerable<string> lines) => ParseLines(lines, _vendors, _products);
+
+    private void ParseLines(IEnumerable<string> lines, Dictionary<string, string> vendors, Dictionary<string, string> products)
     {
         try
         {
@@ -133,7 +158,11 @@ public class UsbIdsService : IUsbIdsService
                     if (match.Success)
                     {
                         currentVendor = match.Groups[1].Value.ToLowerInvariant();
-                        _vendors[currentVendor] = match.Groups[2].Value.Trim();
+                        var vendorName = match.Groups[2].Value.Trim();
+                        // The supplement lists placeholder vendor lines only to nest products.
+                        if (!ReferenceEquals(vendors, _extraVendors) ||
+                            !vendorName.StartsWith("Unknown", StringComparison.OrdinalIgnoreCase))
+                            vendors[currentVendor] = vendorName;
                     }
                 }
                 // Product line: starts with single tab, format: "\tXXXX  Name"
@@ -144,7 +173,7 @@ public class UsbIdsService : IUsbIdsService
                     {
                         var productId = match.Groups[1].Value.ToLowerInvariant();
                         var key = $"{currentVendor}:{productId}";
-                        _products[key] = match.Groups[2].Value.Trim();
+                        products[key] = match.Groups[2].Value.Trim();
                     }
                 }
             }
@@ -176,12 +205,53 @@ public class UsbIdsService : IUsbIdsService
     }
 
     /// <summary>
+    /// Load the usb.ids.extra supplement (entries already in usb.ids keep priority).
+    /// </summary>
+    public async Task LoadExtraFromFileAsync(string filePath)
+    {
+        if (!File.Exists(filePath)) return;
+
+        try
+        {
+            var lines = await File.ReadAllLinesAsync(filePath);
+            ParseLines(lines, _extraVendors, _extraProducts);
+        }
+        catch (Exception dbgEx)
+        {
+            System.Diagnostics.Debug.WriteLine($"[UsbIdsService] {dbgEx.Message}");
+        }
+    }
+
+    private string? LookupVendor(string vid) =>
+        _vendors.TryGetValue(vid, out var name) ? name :
+        _extraVendors.TryGetValue(vid, out var extra) ? extra : null;
+
+    private string? LookupProduct(string key) =>
+        _products.TryGetValue(key, out var name) ? name :
+        _extraProducts.TryGetValue(key, out var extra) ? extra : null;
+
+    /// <summary>
+    /// Sanitize a string descriptor received from a remote server: printable text only, bounded length.
+    /// </summary>
+    internal static string? SanitizeDescriptor(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var chars = value
+            .Select(c => char.IsWhiteSpace(c) ? ' ' : c)
+            .Where(c => !char.IsControl(c) && c != '\uFFFD')
+            .ToArray();
+        var clean = Regex.Replace(new string(chars), @"\s+", " ").Trim();
+        if (clean.Length > MaxDescriptorLength) clean = clean[..MaxDescriptorLength].TrimEnd();
+        return clean.Length == 0 ? null : clean;
+    }
+
+    /// <summary>
     /// Get vendor name from VID
     /// </summary>
     public string GetVendor(string vendorId)
     {
         var vid = NormalizeHexId(vendorId);
-        return _vendors.TryGetValue(vid, out var name) ? name : $"Unknown ({vid})";
+        return LookupVendor(vid) ?? $"Unknown ({vid})";
     }
 
     /// <summary>
@@ -193,27 +263,37 @@ public class UsbIdsService : IUsbIdsService
         var pid = NormalizeHexId(productId);
         var key = $"{vid}:{pid}";
 
-        return _products.TryGetValue(key, out var name) ? name : $"Unknown ({key})";
+        return LookupProduct(key) ?? $"Unknown ({key})";
     }
 
     /// <summary>
     /// Get full device description - prioritizes custom names
     /// </summary>
-    public string GetDeviceDescription(string vendorId, string productId)
+    public string GetDeviceDescription(string vendorId, string productId) =>
+        ResolveDeviceName(vendorId, productId, null, null);
+
+    /// <summary>
+    /// Get full device description with the device's own string descriptors as last-resort
+    /// fallback: custom name, then usb.ids, then usb.ids.extra, then iManufacturer/iProduct.
+    /// </summary>
+    public string ResolveDeviceName(string vendorId, string productId, string? descriptorManufacturer, string? descriptorProduct)
     {
         var customName = GetCustomName(vendorId, productId);
         if (customName != null) return customName;
 
         var vid = NormalizeHexId(vendorId);
         var pid = NormalizeHexId(productId);
-        var vendor = GetVendor(vid);
-        var product = GetProduct(vid, pid);
+        var vendor = LookupVendor(vid) ?? SanitizeDescriptor(descriptorManufacturer);
+        var product = LookupProduct($"{vid}:{pid}") ?? SanitizeDescriptor(descriptorProduct);
 
-        if (vendor.StartsWith("Unknown") && product.StartsWith("Unknown"))
+        if (vendor == null && product == null)
             return $"USB Device ({vid}:{pid})";
 
-        if (product.StartsWith("Unknown"))
+        if (product == null)
             return $"{vendor} ({vid}:{pid})";
+
+        if (vendor == null)
+            return $"{product} ({vid}:{pid})";
 
         return $"{vendor} : {product}";
     }
@@ -254,6 +334,8 @@ public class UsbIdsService : IUsbIdsService
     public bool IsLoaded    => _loaded;
     public int VendorCount  => _vendors.Count;
     public int ProductCount => _products.Count;
+    public int ExtraVendorCount  => _extraVendors.Count;
+    public int ExtraProductCount => _extraProducts.Count;
 
     // IUsbIdsService alias methods
     public string GetDeviceName(string vendorId, string productId)   => GetDeviceDescription(vendorId, productId);
