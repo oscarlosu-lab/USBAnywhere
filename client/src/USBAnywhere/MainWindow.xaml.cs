@@ -539,7 +539,7 @@ public partial class MainWindow : Window
 
                 txtServerIP.Text = servers[0];
 
-                AddLog("Success", $"{servers.Count} {_localization.GetText("log_scan_found", _currentLanguage)}");
+                AddLog("Success", _localization.GetText("log_scan_found", _currentLanguage, servers.Count));
                 lblStatus.Text = $"✓ {servers.Count} {_localization.GetText("status_servers_found", _currentLanguage)}";
                 lblStatus.Foreground = (SolidColorBrush)FindResource("StatusSuccess");
 
@@ -1473,7 +1473,7 @@ public partial class MainWindow : Window
             {
                 lblStatus.Text = $"✓ {servers.Count} {_localization.GetText("status_servers_found", _currentLanguage)}";
                 lblStatus.Foreground = (SolidColorBrush)FindResource("StatusSuccess");
-                AddLog("Success", $"{servers.Count} {_localization.GetText("log_scan_found", _currentLanguage)}");
+                AddLog("Success", _localization.GetText("log_scan_found", _currentLanguage, servers.Count));
 
                 txtServerIP.Text = servers[0];
 
