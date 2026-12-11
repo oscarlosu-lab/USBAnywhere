@@ -24,6 +24,7 @@ public partial class PairServerDialog : Window
         _language = string.IsNullOrWhiteSpace(language) ? "es" : language;
 
         InitializeComponent();
+        FlowDirection = LocalizationService.GetFlowDirection(_language);
         ApplyLocalization();
 
         if (!string.IsNullOrWhiteSpace(initialHost))

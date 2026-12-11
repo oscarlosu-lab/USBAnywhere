@@ -3,10 +3,17 @@ using USBAnywhere.Services.Interfaces;
 namespace USBAnywhere.Services;
 
 /// <summary>
-/// Localization service - Complete bilingual translation dictionaries (ES/EN)
+/// Localization service - translation dictionaries for the 15 supported UI languages.
+/// ES/EN live here; the remaining languages are in LocalizationService.Languages.cs.
 /// </summary>
-public class LocalizationService : ILocalizationService
+public partial class LocalizationService : ILocalizationService
 {
+    /// <summary>UI languages supported by the app (BCP-47 codes).</summary>
+    public static readonly string[] SupportedLanguages =
+    {
+        "es", "en", "zh-CN", "ja", "ko", "de", "fr", "pt", "hi", "ar", "ru", "it", "id", "tr", "pl"
+    };
+
     private readonly Dictionary<string, Dictionary<string, string>> _translations;
 
     public LocalizationService()
@@ -228,6 +235,30 @@ public class LocalizationService : ILocalizationService
                 ["log_uninstalling_drivers"] = "Desinstalando drivers...",
                 ["log_drivers_uninstalled"] = "Drivers desinstalados exitosamente",
                 ["log_uninstall_drivers_failed"] = "Fallo al desinstalar drivers",
+
+                // UI language rollout (15 languages)
+                ["ui_admin_elevate_failed"] = "No se pudo elevar a administrador:\n{0}",
+                ["ui_already_running"] = "USBAnywhere ya está en ejecución.\nRevisa la bandeja del sistema.",
+                ["ui_serial_prompt"] = "Serial USB ASCII (1-15 alfanumérico, vacío para quitar) para {0}:",
+                ["ui_serial_title"] = "Número de serie USB",
+                ["ui_serial_invalid"] = "Serial inválido (1-15 ASCII)",
+                ["ui_serial_cleared"] = "Número de serie personalizado eliminado para {0}",
+                ["ui_serial_set"] = "Número de serie personalizado '{0}' guardado para {1}",
+                ["ui_kernel_persist_removed"] = "Eliminado {0} de la persistencia de arranque del kernel",
+                ["ui_kernel_persist_pinned"] = "Fijado {0} ({1}) a la persistencia de arranque del kernel",
+                ["ui_kernel_unpinned_status"] = "Desfijado del arranque",
+                ["ui_kernel_pinned_status"] = "Fijado al arranque del kernel",
+                ["ui_kernel_persist_failed"] = "Fallo al actualizar la persistencia del kernel",
+                ["ui_attach_retries_stopped"] = "Detenido(s) {0} reintento(s) de conexión del kernel.",
+                ["ui_attach_retries_canceled"] = "Cancelados: {0}",
+                ["ui_hub_ports_prompt"] = "Puertos USB 2.0, USB 3.0 (total <= 255). Actual: {0},{1}",
+                ["ui_hub_ports_title"] = "Puertos Hub Virtual",
+                ["ui_hub_ports_updated"] = "Puertos del hub actualizados a {0}/{1} (reinicia para aplicar)",
+                ["ui_hub_ports_failed"] = "Error al actualizar puertos",
+                ["ui_hub_ports_invalid_format"] = "Formato inválido. Usa 'USB20,USB30' (ej. 30,30).",
+                ["ui_hub_ports_invalid_status"] = "Formato de puertos inválido",
+                ["ui_diag_exported"] = "Diagnóstico exportado: {0}",
+                ["ui_update_check_error"] = "Error al buscar actualizaciones",
             },
 
             ["en"] = new Dictionary<string, string>
@@ -445,9 +476,89 @@ public class LocalizationService : ILocalizationService
                 ["log_uninstalling_drivers"] = "Uninstalling drivers...",
                 ["log_drivers_uninstalled"] = "Drivers uninstalled successfully",
                 ["log_uninstall_drivers_failed"] = "Failed to uninstall drivers",
+
+                // UI language rollout (15 languages)
+                ["ui_admin_elevate_failed"] = "Could not elevate to administrator:\n{0}",
+                ["ui_already_running"] = "USBAnywhere is already running.\nCheck the system tray.",
+                ["ui_serial_prompt"] = "ASCII USB Serial (1-15 alphanumeric, blank to clear) for {0}:",
+                ["ui_serial_title"] = "Custom USB Serial",
+                ["ui_serial_invalid"] = "Invalid serial (1-15 ASCII)",
+                ["ui_serial_cleared"] = "Cleared custom serial for {0}",
+                ["ui_serial_set"] = "Set custom serial '{0}' for {1}",
+                ["ui_kernel_persist_removed"] = "Removed {0} from kernel boot persistence",
+                ["ui_kernel_persist_pinned"] = "Pinned {0} ({1}) to kernel boot persistence",
+                ["ui_kernel_unpinned_status"] = "Unpinned from boot",
+                ["ui_kernel_pinned_status"] = "Pinned to kernel boot",
+                ["ui_kernel_persist_failed"] = "Kernel persistence update failed",
+                ["ui_attach_retries_stopped"] = "Stopped {0} pending kernel attach attempt(s).",
+                ["ui_attach_retries_canceled"] = "Canceled: {0}",
+                ["ui_hub_ports_prompt"] = "USB 2.0, USB 3.0 port counts (total <= 255). Current: {0},{1}",
+                ["ui_hub_ports_title"] = "Virtual Hub Ports",
+                ["ui_hub_ports_updated"] = "Hub ports updated to {0}/{1} (reboot to apply)",
+                ["ui_hub_ports_failed"] = "Failed to update hub ports",
+                ["ui_hub_ports_invalid_format"] = "Invalid format. Use 'USB20,USB30' (e.g. 30,30).",
+                ["ui_hub_ports_invalid_status"] = "Invalid port format",
+                ["ui_diag_exported"] = "Diagnostics exported: {0}",
+                ["ui_update_check_error"] = "Error checking updates",
             }
         };
+
+        AddExtraLanguages(_translations);
     }
+
+    /// <summary>
+    /// Maps any culture name (e.g. "pt-BR", "zh_Hans", "AR") to a supported language code, or "" if unsupported.
+    /// </summary>
+    public static string NormalizeLanguage(string? language)
+    {
+        if (string.IsNullOrWhiteSpace(language)) return string.Empty;
+        string lang = language.Trim().Replace('_', '-');
+        foreach (var supported in SupportedLanguages)
+        {
+            if (string.Equals(supported, lang, StringComparison.OrdinalIgnoreCase)) return supported;
+        }
+        string primary = lang.Split('-')[0].ToLowerInvariant();
+        if (primary == "zh") return "zh-CN";
+        if (primary == "in") return "id"; // legacy ISO code for Indonesian
+        foreach (var supported in SupportedLanguages)
+        {
+            if (supported == primary) return supported;
+        }
+        return string.Empty;
+    }
+
+    /// <summary>Operating system UI language mapped to a supported language (English if unsupported).</summary>
+    public static string DetectSystemLanguage()
+    {
+        string lang = NormalizeLanguage(System.Globalization.CultureInfo.CurrentUICulture.Name);
+        return lang.Length > 0 ? lang : "en";
+    }
+
+    /// <summary>Saved language if supported, otherwise the system language.</summary>
+    public static string ResolveLanguage(string? saved)
+    {
+        string lang = NormalizeLanguage(saved);
+        return lang.Length > 0 ? lang : DetectSystemLanguage();
+    }
+
+    /// <summary>Language button: switches between English and the system language.</summary>
+    public static string ToggleLanguage(string current)
+    {
+        return current == "en" ? DetectSystemLanguage() : "en";
+    }
+
+    public static bool IsRightToLeft(string language) =>
+        string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
+
+    public static System.Windows.FlowDirection GetFlowDirection(string language) =>
+        IsRightToLeft(language) ? System.Windows.FlowDirection.RightToLeft : System.Windows.FlowDirection.LeftToRight;
+
+    public static string GetLanguageBadge(string language) =>
+        "🌐 " + (string.IsNullOrEmpty(language) ? "EN" : language.Split('-')[0].ToUpperInvariant());
+
+    /// <summary>Translation table of one language (null if unsupported). Used by coverage tests.</summary>
+    public IReadOnlyDictionary<string, string>? GetLanguageTable(string language) =>
+        _translations.TryGetValue(language, out var dict) ? dict : null;
 
     public string GetText(string key, string language = "es")
     {

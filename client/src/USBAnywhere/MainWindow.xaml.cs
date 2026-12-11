@@ -1270,7 +1270,7 @@ public partial class MainWindow : Window
 
     private void BtnLanguage_Click(object sender, RoutedEventArgs e)
     {
-        _currentLanguage = _currentLanguage == "es" ? "en" : "es";
+        _currentLanguage = LocalizationService.ToggleLanguage(_currentLanguage);
         _config.SetLanguage(_currentLanguage);
         UpdateUITexts();
         CheckDriverStatus();
@@ -1379,7 +1379,8 @@ public partial class MainWindow : Window
         Title = $"{appTitle} - {subtitle}";
         if (txtAppTitle != null) txtAppTitle.Text = $"🌐 {appTitle}";
         if (txtTitleSubtitle != null) txtTitleSubtitle.Text = _localization.GetText("subtitle_main", _currentLanguage);
-        btnLanguage.Content = _currentLanguage == "es" ? "🌐 ES" : "🌐 EN";
+        FlowDirection = LocalizationService.GetFlowDirection(_currentLanguage);
+        btnLanguage.Content = LocalizationService.GetLanguageBadge(_currentLanguage);
         btnLanguage.ToolTip = _localization.GetText("tooltip_lang", _currentLanguage);
         btnTheme.ToolTip = _localization.GetText("tooltip_theme", _currentLanguage);
         btnUpdate.ToolTip = _localization.GetText("tooltip_update", _currentLanguage);
@@ -1732,7 +1733,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AddLog("Error", ex.Message);
-            lblStatus.Text = "Error checking updates";
+            lblStatus.Text = _localization.GetText("ui_update_check_error", _currentLanguage);
             lblStatus.Foreground = (SolidColorBrush)FindResource("StatusError");
         }
     }
@@ -1884,7 +1885,7 @@ public partial class MainWindow : Window
     private void LoadConfiguration()
     {
         var config = _config.Load();
-        _currentLanguage = config.Language ?? "es";
+        _currentLanguage = LocalizationService.ResolveLanguage(config.Language);
         _currentTheme = config.Theme ?? "dark";
         _currentReceiveMode = string.IsNullOrWhiteSpace(config.DefaultReceiveMode) ? "low-latency" : config.DefaultReceiveMode;
         UpdateReceiveModeButton();
@@ -2365,15 +2366,13 @@ public partial class MainWindow : Window
         if (treeDevices.SelectedItem is not TreeViewItem node || node.Tag is not UsbDevice device) return;
         string key = !string.IsNullOrWhiteSpace(device.HardwareId) ? device.HardwareId : $"{device.ServerIP}|{device.BusId}";
         string current = GetCustomSerialForDevice(device.HardwareId, device.ServerIP, device.BusId) ?? VhciNativeClient.GenerateUsbSerial();
-        var prompt = _currentLanguage == "es"
-            ? $"Serial USB ASCII (1-15 alfanumérico, vacío para quitar) para {device.Description}:"
-            : $"ASCII USB Serial (1-15 alphanumeric, blank to clear) for {device.Description}:";
-        var input = Microsoft.VisualBasic.Interaction.InputBox(prompt, _currentLanguage == "es" ? "Número de serie USB" : "Custom USB Serial", current);
+        var prompt = _localization.GetText("ui_serial_prompt", _currentLanguage, device.Description);
+        var input = Microsoft.VisualBasic.Interaction.InputBox(prompt, _localization.GetText("ui_serial_title", _currentLanguage), current);
         if (input == null) return;
         string trimmed = input.Trim();
         if (!VhciNativeClient.IsValidUsbSerial(trimmed))
         {
-            lblStatus.Text = _currentLanguage == "es" ? "Serial inválido (1-15 ASCII)" : "Invalid serial (1-15 ASCII)";
+            lblStatus.Text = _localization.GetText("ui_serial_invalid", _currentLanguage);
             return;
         }
         var cfg = _config.Load();
@@ -2381,10 +2380,9 @@ public partial class MainWindow : Window
         if (string.IsNullOrEmpty(trimmed)) cfg.CustomDeviceSerials.Remove(key);
         else cfg.CustomDeviceSerials[key] = trimmed;
         _config.Save(cfg);
-        bool isEs = _currentLanguage == "es";
         AddLog("Success", string.IsNullOrEmpty(trimmed)
-            ? (isEs ? $"Número de serie personalizado eliminado para {device.BusId}" : $"Cleared custom serial for {device.BusId}")
-            : (isEs ? $"Número de serie personalizado '{trimmed}' guardado para {device.BusId}" : $"Set custom serial '{trimmed}' for {device.BusId}"));
+            ? _localization.GetText("ui_serial_cleared", _currentLanguage, device.BusId)
+            : _localization.GetText("ui_serial_set", _currentLanguage, trimmed, device.BusId));
     }
 
     private async void MenuToggleKernelPersist_Click(object sender, RoutedEventArgs e)
@@ -2399,19 +2397,18 @@ public partial class MainWindow : Window
             updated.Add(new VhciPersistentDevice(device.ServerIP, VhciNativeClient.DefaultServicePort, device.BusId, serial, _currentReceiveMode, AttachOnce: false));
         }
         var res = await _usbip.SetKernelPersistentDevicesAsync(updated);
-        bool isEs = _currentLanguage == "es";
         if (res.Success)
         {
             AddLog("Success", exists
-                ? (isEs ? $"Eliminado {device.BusId} de la persistencia de arranque del kernel" : $"Removed {device.BusId} from kernel boot persistence")
-                : (isEs ? $"Fijado {device.BusId} ({device.ServerIP}) a la persistencia de arranque del kernel" : $"Pinned {device.BusId} ({device.ServerIP}) to kernel boot persistence"));
+                ? _localization.GetText("ui_kernel_persist_removed", _currentLanguage, device.BusId)
+                : _localization.GetText("ui_kernel_persist_pinned", _currentLanguage, device.BusId, device.ServerIP));
             lblStatus.Text = exists
-                ? (isEs ? "Desfijado del arranque" : "Unpinned from boot")
-                : (isEs ? "Fijado al arranque del kernel" : "Pinned to kernel boot");
+                ? _localization.GetText("ui_kernel_unpinned_status", _currentLanguage)
+                : _localization.GetText("ui_kernel_pinned_status", _currentLanguage);
         }
         else
         {
-            AddLog("Warning", res.Error ?? (isEs ? "Fallo al actualizar la persistencia del kernel" : "Kernel persistence update failed"));
+            AddLog("Warning", res.Error ?? _localization.GetText("ui_kernel_persist_failed", _currentLanguage));
         }
     }
 
@@ -2425,35 +2422,29 @@ public partial class MainWindow : Window
             busId = device.BusId;
         }
         int canceled = await _usbip.StopKernelAttachAttemptsAsync(host, busId);
-        bool isEs = _currentLanguage == "es";
-        AddLog("Info", isEs
-            ? $"Detenido(s) {canceled} reintento(s) de conexión del kernel."
-            : $"Stopped {canceled} pending kernel attach attempt(s).");
-        lblStatus.Text = isEs ? $"Cancelados: {canceled}" : $"Canceled: {canceled}";
+        AddLog("Info", _localization.GetText("ui_attach_retries_stopped", _currentLanguage, canceled));
+        lblStatus.Text = _localization.GetText("ui_attach_retries_canceled", _currentLanguage, canceled);
     }
 
     private void MenuConfigureHubPorts_Click(object sender, RoutedEventArgs e)
     {
         var cur = KernelConfigService.GetVirtualHubPortSettings();
-        bool isEs = _currentLanguage == "es";
-        var prompt = isEs
-            ? $"Puertos USB 2.0, USB 3.0 (total <= 255). Actual: {cur.Usb20Ports},{cur.Usb30Ports}"
-            : $"USB 2.0, USB 3.0 port counts (total <= 255). Current: {cur.Usb20Ports},{cur.Usb30Ports}";
-        var input = Microsoft.VisualBasic.Interaction.InputBox(prompt, isEs ? "Puertos Hub Virtual" : "Virtual Hub Ports", $"{cur.Usb20Ports},{cur.Usb30Ports}");
+        var prompt = _localization.GetText("ui_hub_ports_prompt", _currentLanguage, cur.Usb20Ports, cur.Usb30Ports);
+        var input = Microsoft.VisualBasic.Interaction.InputBox(prompt, _localization.GetText("ui_hub_ports_title", _currentLanguage), $"{cur.Usb20Ports},{cur.Usb30Ports}");
         if (string.IsNullOrWhiteSpace(input)) return;
         var parts = input.Split(',');
         if (parts.Length == 2 && int.TryParse(parts[0].Trim(), out int u20) && int.TryParse(parts[1].Trim(), out int u30))
         {
             var res = KernelConfigService.SetVirtualHubPortSettings(u20, u30);
             AddLog(res.Success ? "Success" : "Warning", res.Success
-                ? (isEs ? $"Puertos del hub actualizados a {u20}/{u30} (reinicia para aplicar)" : $"Hub ports updated to {u20}/{u30} (reboot to apply)")
-                : (res.Error ?? (isEs ? "Error al actualizar puertos" : "Failed")));
+                ? _localization.GetText("ui_hub_ports_updated", _currentLanguage, u20, u30)
+                : (res.Error ?? _localization.GetText("ui_hub_ports_failed", _currentLanguage)));
         }
         else
         {
-            string msg = isEs ? "Formato inválido. Usa 'USB20,USB30' (ej. 30,30)." : "Invalid format. Use 'USB20,USB30' (e.g. 30,30).";
+            string msg = _localization.GetText("ui_hub_ports_invalid_format", _currentLanguage);
             AddLog("Warning", msg);
-            lblStatus.Text = isEs ? "Formato de puertos inválido" : "Invalid port format";
+            lblStatus.Text = _localization.GetText("ui_hub_ports_invalid_status", _currentLanguage);
         }
     }
 
@@ -2512,8 +2503,7 @@ public partial class MainWindow : Window
                 isPortableMode: _env?.IsPortableMode,
                 extraSummaryLines: extraLines));
 
-            bool isEs = _currentLanguage == "es";
-            AddLog("Success", isEs ? $"Diagnóstico exportado: {zipPath}" : $"Diagnostics exported: {zipPath}");
+            AddLog("Success", _localization.GetText("ui_diag_exported", _currentLanguage, zipPath));
             lblStatus.Text = System.IO.Path.GetFileName(zipPath);
 
             try

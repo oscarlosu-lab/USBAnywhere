@@ -87,10 +87,7 @@ public partial class App : System.Windows.Application
                 }
                 catch (Exception ex)
                 {
-                    bool isEs = System.Globalization.CultureInfo.CurrentCulture.TwoLetterISOLanguageName.Equals("es", StringComparison.OrdinalIgnoreCase);
-                    string adminMsg = isEs
-                        ? $"No se pudo elevar a administrador:\n{ex.Message}"
-                        : $"Could not elevate to administrator:\n{ex.Message}";
+                    string adminMsg = new LocalizationService().GetText("ui_admin_elevate_failed", LocalizationService.DetectSystemLanguage(), ex.Message);
                     System.Windows.MessageBox.Show(adminMsg, "USBAnywhere", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
 
@@ -110,10 +107,7 @@ public partial class App : System.Windows.Application
                     return;
                 }
 
-                bool isEs = System.Globalization.CultureInfo.CurrentCulture.TwoLetterISOLanguageName.Equals("es", StringComparison.OrdinalIgnoreCase);
-                string runningMsg = isEs
-                    ? "USBAnywhere ya está en ejecución.\nRevisa la bandeja del sistema."
-                    : "USBAnywhere is already running.\nCheck the system tray.";
+                string runningMsg = new LocalizationService().GetText("ui_already_running", LocalizationService.DetectSystemLanguage());
                 System.Windows.MessageBox.Show(runningMsg, "USBAnywhere", MessageBoxButton.OK, MessageBoxImage.Information);
                 Shutdown();
                 return;

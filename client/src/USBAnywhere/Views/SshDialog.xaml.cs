@@ -16,6 +16,7 @@ public partial class SshDialog : Window
 
         _localization = localization;
         _language = language;
+        FlowDirection = USBAnywhere.Services.LocalizationService.GetFlowDirection(_language);
 
         txtIP.Text = serverIP;
 

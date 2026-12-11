@@ -52,10 +52,9 @@ public class ConfigService : IConfigService
             _logger.Info("Configuration file not found or corrupted. Loading defaults.");
             
             // Default config with system language detection
-            var systemLang = System.Globalization.CultureInfo.CurrentCulture.TwoLetterISOLanguageName;
             return new AppConfig
             {
-                Language = systemLang == "es" ? "es" : "en",
+                Language = LocalizationService.DetectSystemLanguage(),
                 Theme = "dark",
                 Favorites = new List<FavoriteDevice>(),
                 CustomDeviceNames = new Dictionary<string, string>()

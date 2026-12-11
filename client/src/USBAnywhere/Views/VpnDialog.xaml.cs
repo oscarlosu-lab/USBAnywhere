@@ -25,6 +25,7 @@ public partial class VpnDialog : Window
 
         _localization = localization;
         _language = language;
+        FlowDirection = LocalizationService.GetFlowDirection(_language);
         _vpn = vpnService ?? new VpnService();
 
         lstPeers.MouseDoubleClick += (s, e) => BtnConnect_Click(s, new RoutedEventArgs());
