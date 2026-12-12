@@ -1,0 +1,93 @@
+name: Hardware compatibility report
+description: Tell us whether a USB device works with USBAnywhere. Working devices count too.
+title: "[Hardware] <brand and model>"
+labels: ["hardware-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! The list of devices that still need a tester is in [issue #33](https://github.com/oscarlosu-lab/USBAnywhere/issues/33).
+  - type: input
+    id: device
+    attributes:
+      label: USB device
+      description: Brand, exact model and VID:PID if you know it
+      placeholder: "e.g. Logitech G29, 046d:c24f"
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works fully
+        - Works with problems
+        - Detected but not usable
+        - Not detected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: USBAnywhere version
+      placeholder: "e.g. v3.6.7"
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Machine the device is plugged into
+      placeholder: "e.g. Raspberry Pi 5, Raspberry Pi OS 64-bit"
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Machine that uses the device
+      placeholder: "e.g. Windows 11 24H2 x64"
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: Network between them
+      options:
+        - Ethernet
+        - Wi-Fi
+        - VPN or Internet
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Receive mode
+      options:
+        - Zero-Copy (default)
+        - Low-Latency
+        - Tried both
+        - Not sure
+  - type: textarea
+    id: details
+    attributes:
+      label: What did you test, and what happened?
+      description: Include anything that only partly works, such as force feedback or reconnecting after sleep.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Diagnostics (only if something failed)
+      description: Use Export Log, or `usbanywhere-ctl export-logs` on Linux.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed IP addresses, serial numbers, tokens and other private data.
+          required: true
+  - type: checkboxes
+    id: credit
+    attributes:
+      label: Credit
+      options:
+        - label: You may credit my GitHub username in the compatibility list.
