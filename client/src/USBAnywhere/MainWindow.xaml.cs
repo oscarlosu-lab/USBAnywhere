@@ -476,7 +476,7 @@ public partial class MainWindow : Window
         {
             var favNode = new TreeViewItem
             {
-                Header = $"⭐ {fav.Description} ({fav.ServerIP}/{fav.BusId})",
+                Header = $"⭐ {LtrIsolate($"{fav.Description} ({fav.ServerIP}/{fav.BusId})")}",
                 Tag = fav
             };
             nodeFavorites.Items.Add(favNode);
@@ -697,7 +697,7 @@ public partial class MainWindow : Window
 
                 var deviceNode = new TreeViewItem
                 {
-                    Header = $"{icon} {device.BusId}: {displayName}",
+                    Header = $"{icon} {LtrIsolate($"{device.BusId}: {displayName}")}",
                     Tag = device
                 };
                 serverNode.Items.Add(deviceNode);
@@ -737,6 +737,10 @@ public partial class MainWindow : Window
         return -1;
     }
 
+    // Wraps technical text (bus IDs, device names, IPs) in left-to-right marks so brackets
+    // and separators keep their order when the window flows right-to-left (Arabic).
+    internal static string LtrIsolate(string text) => "\u200E" + text + "\u200E";
+
     private static string ResolveNodeServerIp(TreeViewItem node, string? currentIp)
     {
         var parentHub = node.Parent as TreeViewItem;
@@ -768,7 +772,7 @@ public partial class MainWindow : Window
 
         var connNode = new TreeViewItem
         {
-            Header = $"☑️ {deviceName}",
+            Header = $"☑️ {LtrIsolate(deviceName)}",
             Tag = device
         };
         nodeConnected.Items.Add(connNode);
@@ -783,7 +787,7 @@ public partial class MainWindow : Window
                     string.Equals(dev.ServerIP, device.ServerIP, StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(dev.BusId, device.BusId, StringComparison.OrdinalIgnoreCase))
                 {
-                    deviceNode.Header = $"☑️ {dev.BusId}: {dev.Description}";
+                    deviceNode.Header = $"☑️ {LtrIsolate($"{dev.BusId}: {dev.Description}")}";
                     break;
                 }
             }
@@ -1008,7 +1012,7 @@ public partial class MainWindow : Window
                             if (string.Equals(resolvedIp, connectedDevice.ServerIP, StringComparison.OrdinalIgnoreCase) ||
                                 string.Equals(resolvedIp, portDevice.ServerIP, StringComparison.OrdinalIgnoreCase))
                             {
-                                deviceNode.Header = $"🔌 {dev.BusId}: {dev.Description}";
+                                deviceNode.Header = $"🔌 {LtrIsolate($"{dev.BusId}: {dev.Description}")}";
                                 break;
                             }
                         }
@@ -2569,8 +2573,8 @@ public partial class MainWindow : Window
 
                 var isConnected = node.Header?.ToString()?.StartsWith("☑️") == true;
                 node.Header = isConnected
-                    ? $"☑️ {device.BusId}: {newName}"
-                    : $"🔌 {device.BusId}: {newName}";
+                    ? $"☑️ {LtrIsolate($"{device.BusId}: {newName}")}"
+                    : $"🔌 {LtrIsolate($"{device.BusId}: {newName}")}";
 
                 var config = _config.Load();
                 config.CustomDeviceNames ??= new Dictionary<string, string>();
@@ -2838,7 +2842,7 @@ public partial class MainWindow : Window
                     {
                         var ip = string.IsNullOrEmpty(dev.ServerIP) ? serverIp : dev.ServerIP;
                         var icon = IsDeviceInConnectedNode(ip, dev.BusId) ? "☑️" : "🔌";
-                        deviceNode.Header = $"{icon} {dev.BusId}: {dev.Description}";
+                        deviceNode.Header = $"{icon} {LtrIsolate($"{dev.BusId}: {dev.Description}")}";
                     }
                 }
             }
