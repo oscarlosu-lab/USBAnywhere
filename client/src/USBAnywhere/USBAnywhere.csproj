@@ -12,10 +12,10 @@
     <!-- App Info -->
     <AssemblyName>USBAnywhere</AssemblyName>
     <RootNamespace>USBAnywhere</RootNamespace>
-    <Version>3.6.7</Version>
-    <AssemblyVersion>3.6.7.0</AssemblyVersion>
-    <FileVersion>3.6.7.0</FileVersion>
-    <InformationalVersion>3.6.7</InformationalVersion>
+    <Version>3.6.8</Version>
+    <AssemblyVersion>3.6.8.0</AssemblyVersion>
+    <FileVersion>3.6.8.0</FileVersion>
+    <InformationalVersion>3.6.8</InformationalVersion>
     <Description>The Free, Open-Source VirtualHere Alternative for Windows - Connect unlimited remote USB devices over network</Description>
     
     <!-- Build Options -->
