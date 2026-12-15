@@ -257,6 +257,24 @@ public partial class MainWindow : Window
         menuAttachAlways.IsChecked = string.Equals(vis.CheckedAttachMode, "always", StringComparison.OrdinalIgnoreCase);
         menuAttachStream.IsChecked = string.Equals(vis.CheckedAttachMode, "only-during-stream", StringComparison.OrdinalIgnoreCase);
         menuAttachManual.IsChecked = string.Equals(vis.CheckedAttachMode, "manual", StringComparison.OrdinalIgnoreCase);
+
+        FavoriteDevice? selectedFav = (treeDevices.SelectedItem as TreeViewItem)?.Tag as FavoriteDevice;
+        if (selectedFav == null && (treeDevices.SelectedItem as TreeViewItem)?.Tag is UsbDevice selDev)
+        {
+            selectedFav = _favorites.GetFavorites().FirstOrDefault(f =>
+                string.Equals(f.ServerIP, selDev.ServerIP, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(f.BusId, selDev.BusId, StringComparison.OrdinalIgnoreCase));
+        }
+        else if (selectedFav == null && (treeDevices.SelectedItem as TreeViewItem)?.Tag is ConnectedDevice selCd)
+        {
+            selectedFav = _favorites.GetFavorites().FirstOrDefault(f =>
+                string.Equals(f.ServerIP, selCd.ServerIP, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(f.BusId, selCd.BusId, StringComparison.OrdinalIgnoreCase));
+        }
+        menuMatchVidPid.Visibility = (vis.ShowAttachMode && selectedFav != null && !string.IsNullOrWhiteSpace(selectedFav.HardwareId))
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        menuMatchVidPid.IsChecked = selectedFav?.MatchByHardwareId == true;
     }
 
     /// <summary>
@@ -474,9 +492,12 @@ public partial class MainWindow : Window
         nodeFavorites.Items.Clear();
         foreach (var fav in favorites)
         {
+            var label = (fav.MatchByHardwareId && !string.IsNullOrWhiteSpace(fav.HardwareId))
+                ? $"{fav.Description} ({fav.ServerIP}/{fav.BusId} • {fav.HardwareId})"
+                : $"{fav.Description} ({fav.ServerIP}/{fav.BusId})";
             var favNode = new TreeViewItem
             {
-                Header = $"⭐ {LtrIsolate($"{fav.Description} ({fav.ServerIP}/{fav.BusId})")}",
+                Header = $"⭐ {LtrIsolate(label)}",
                 Tag = fav
             };
             nodeFavorites.Items.Add(favNode);
@@ -807,7 +828,10 @@ public partial class MainWindow : Window
                 foreach (var device in connectedDevices)
                 {
                     AddDeviceToConnectedTree(device);
-                    _connectionMonitor.AddDevice(device.ServerIP, device.BusId, autoReconnect: true);
+                    var devHwId = (!string.IsNullOrWhiteSpace(device.VendorId) && !string.IsNullOrWhiteSpace(device.ProductId))
+                        ? $"{device.VendorId}:{device.ProductId}"
+                        : null;
+                    _connectionMonitor.AddDevice(device.ServerIP, device.BusId, autoReconnect: true, hardwareId: devHwId);
                 }
 
                 _connectionMonitor.Start();
@@ -849,7 +873,7 @@ public partial class MainWindow : Window
 
             if (IsDeviceInConnectedNode(fav.ServerIP, fav.BusId))
             {
-                _connectionMonitor.AddDevice(fav.ServerIP, fav.BusId, autoReconnect: true, receiveMode: effectiveMode, initiallyConnected: true);
+                _connectionMonitor.AddDevice(fav.ServerIP, fav.BusId, autoReconnect: true, receiveMode: effectiveMode, initiallyConnected: true, hardwareId: fav.HardwareId, matchByHardwareId: fav.MatchByHardwareId);
                 _connectionMonitor.Start();
                 continue;
             }
@@ -868,6 +892,7 @@ public partial class MainWindow : Window
                     {
                         activeIp = resolvedIp;
                         activeBusId = resolvedBusId;
+                        LoadFavorites();
                         favSerial = !string.IsNullOrWhiteSpace(fav.CustomSerial) ? fav.CustomSerial : GetCustomSerialForDevice(null, activeIp, activeBusId);
                         result = await _usbip.ConnectAsync(activeIp, activeBusId, effectiveMode, serial: favSerial);
                     }
@@ -890,26 +915,47 @@ public partial class MainWindow : Window
                         await ListDevicesOnServer(activeIp);
                     }
 
-                    _connectionMonitor.AddDevice(activeIp, activeBusId, autoReconnect: true, receiveMode: effectiveMode, initiallyConnected: true);
+                    _connectionMonitor.AddDevice(activeIp, activeBusId, autoReconnect: true, receiveMode: effectiveMode, initiallyConnected: true, hardwareId: fav.HardwareId, matchByHardwareId: fav.MatchByHardwareId);
                     _connectionMonitor.Start();
                 }
                 else
                 {
                     AddLocalizedLog("Warning", "log_connection_failed", activeBusId, result.Error ?? "");
-                    _connectionMonitor.AddDevice(activeIp, activeBusId, autoReconnect: true, receiveMode: effectiveMode, initiallyConnected: false);
+                    _connectionMonitor.AddDevice(activeIp, activeBusId, autoReconnect: true, receiveMode: effectiveMode, initiallyConnected: false, hardwareId: fav.HardwareId, matchByHardwareId: fav.MatchByHardwareId);
                     _connectionMonitor.Start();
                 }
             }
             catch (Exception ex)
             {
                 AddLocalizedLog("Error", "log_connection_error", fav.BusId, ex.Message);
-                _connectionMonitor.AddDevice(fav.ServerIP, fav.BusId, autoReconnect: true, receiveMode: effectiveMode, initiallyConnected: false);
+                _connectionMonitor.AddDevice(fav.ServerIP, fav.BusId, autoReconnect: true, receiveMode: effectiveMode, initiallyConnected: false, hardwareId: fav.HardwareId, matchByHardwareId: fav.MatchByHardwareId);
                 _connectionMonitor.Start();
             }
         }
     }
 
-    private async Task ConnectDeviceCoreAsync(string serverIP, string busId, string description, string vendorId = "", string productId = "", string? receiveMode = null)
+    private async Task ConnectFavoriteAsync(FavoriteDevice fav)
+    {
+        var (resolvedIp, resolvedBusId, resolvedChanged) = await _favorites.ResolveFavoriteTargetAsync(fav);
+        if (resolvedChanged)
+            LoadFavorites();
+
+        string vendorId = string.Empty;
+        string productId = string.Empty;
+        if (!string.IsNullOrWhiteSpace(fav.HardwareId))
+        {
+            var parts = fav.HardwareId.Split(':', 2);
+            if (parts.Length == 2)
+            {
+                vendorId = parts[0];
+                productId = parts[1];
+            }
+        }
+
+        await ConnectDeviceCoreAsync(resolvedIp, resolvedBusId, fav.Description, vendorId, productId, receiveMode: fav.ReceiveMode, matchByHardwareId: fav.MatchByHardwareId);
+    }
+
+    private async Task ConnectDeviceCoreAsync(string serverIP, string busId, string description, string vendorId = "", string productId = "", string? receiveMode = null, bool matchByHardwareId = true)
     {
         var requested = !string.IsNullOrWhiteSpace(receiveMode) ? receiveMode : _currentReceiveMode;
         var hwId = (!string.IsNullOrWhiteSpace(vendorId) && !string.IsNullOrWhiteSpace(productId))
@@ -938,7 +984,7 @@ public partial class MainWindow : Window
                 ProductId = productId
             });
 
-            _connectionMonitor.AddDevice(serverIP, busId, autoReconnect: true, receiveMode: mode);
+            _connectionMonitor.AddDevice(serverIP, busId, autoReconnect: true, receiveMode: mode, hardwareId: hwId, matchByHardwareId: matchByHardwareId);
             _connectionMonitor.Start();
 
             ShowNotification(
@@ -1052,7 +1098,7 @@ public partial class MainWindow : Window
         }
         else if (selectedNode.Tag is FavoriteDevice fav)
         {
-            await ConnectDeviceCoreAsync(fav.ServerIP, fav.BusId, fav.Description, receiveMode: fav.ReceiveMode);
+            await ConnectFavoriteAsync(fav);
         }
         else if (selectedNode.Tag is ConnectedDevice connectedDevice)
         {
@@ -1233,6 +1279,45 @@ public partial class MainWindow : Window
                 {
                     OnStreamStartedAsync(_streamMonitor, _streamMonitor.ActiveProvider);
                 }
+            }
+        }
+    }
+
+    private void MenuToggleMatchVidPid_Click(object sender, RoutedEventArgs e)
+    {
+        if (treeDevices.SelectedItem is TreeViewItem node)
+        {
+            FavoriteDevice? fav = node.Tag as FavoriteDevice;
+            if (fav == null && node.Tag is UsbDevice dev)
+            {
+                fav = _favorites.GetFavorites().FirstOrDefault(f =>
+                    string.Equals(f.ServerIP, dev.ServerIP, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(f.BusId, dev.BusId, StringComparison.OrdinalIgnoreCase));
+            }
+            else if (fav == null && node.Tag is ConnectedDevice cd)
+            {
+                fav = _favorites.GetFavorites().FirstOrDefault(f =>
+                    string.Equals(f.ServerIP, cd.ServerIP, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(f.BusId, cd.BusId, StringComparison.OrdinalIgnoreCase));
+            }
+            if (fav != null)
+            {
+                fav.MatchByHardwareId = !fav.MatchByHardwareId;
+                var cfg = _config.Load();
+                var target = cfg.Favorites.FirstOrDefault(f =>
+                    string.Equals(f.ServerIP, fav.ServerIP, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(f.BusId, fav.BusId, StringComparison.OrdinalIgnoreCase));
+                if (target != null)
+                {
+                    target.MatchByHardwareId = fav.MatchByHardwareId;
+                    _config.Save(cfg);
+                }
+                LoadFavorites();
+                if (IsDeviceInConnectedNode(fav.ServerIP, fav.BusId))
+                {
+                    _connectionMonitor.AddDevice(fav.ServerIP, fav.BusId, autoReconnect: true, receiveMode: fav.ReceiveMode, initiallyConnected: true, hardwareId: fav.HardwareId, matchByHardwareId: fav.MatchByHardwareId);
+                }
+                AddLocalizedLog("Info", "log_match_vid_pid_updated", fav.Description, fav.MatchByHardwareId ? "ON" : "OFF");
             }
         }
     }
@@ -1427,6 +1512,7 @@ public partial class MainWindow : Window
         menuAttachAlways.Header = _localization.GetText("menu_attach_always", _currentLanguage);
         menuAttachStream.Header = _localization.GetText("menu_attach_stream", _currentLanguage);
         menuAttachManual.Header = _localization.GetText("menu_attach_manual", _currentLanguage);
+        menuMatchVidPid.Header = _localization.GetText("menu_match_vid_pid", _currentLanguage);
 
         chkStartMinimized.Content = _localization.GetText("chk_start_minimized", _currentLanguage);
         chkAutoDetachOnSleep.Content = _localization.GetText("chk_auto_detach_sleep", _currentLanguage);
@@ -2052,7 +2138,9 @@ public partial class MainWindow : Window
 
             foreach (var fav in targets)
             {
-                var (resolvedIp, resolvedBusId, _) = await _favorites.ResolveFavoriteTargetAsync(fav);
+                var (resolvedIp, resolvedBusId, resolvedChanged) = await _favorites.ResolveFavoriteTargetAsync(fav);
+                if (resolvedChanged)
+                    await Dispatcher.InvokeAsync(LoadFavorites);
                 if (IsDeviceInConnectedNode(resolvedIp, resolvedBusId))
                 {
                     var existing = (await _usbip.GetConnectedDevicesAsync()).FirstOrDefault(d =>
@@ -2201,7 +2289,7 @@ public partial class MainWindow : Window
             }
             else if (node.Tag is FavoriteDevice fav)
             {
-                await ConnectDeviceCoreAsync(fav.ServerIP, fav.BusId, fav.Description, receiveMode: fav.ReceiveMode);
+                await ConnectFavoriteAsync(fav);
             }
         }
     }
@@ -2608,6 +2696,8 @@ public partial class MainWindow : Window
     {
         _ = Dispatcher.InvokeAsync(async () =>
         {
+            if (!string.IsNullOrEmpty(e.PreviousBusId))
+                LoadFavorites();
             await RefreshConnectedDevicesAsync();
             await RefreshServerDevicesAsync();
             AddLocalizedLog("Success", "log_connection_restored_detail", e.ServerIP, e.BusId);

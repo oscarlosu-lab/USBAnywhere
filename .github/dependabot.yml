@@ -16,3 +16,6 @@ updates:
       nuget-dependencies:
         patterns:
           - "*"
+    ignore:
+      - dependency-name: "Microsoft.Extensions.*"
+        versions: [">= 11.0.0"]

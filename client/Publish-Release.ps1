@@ -374,13 +374,11 @@ Write-Host "Generating SHA256SUMS.txt..." -ForegroundColor Cyan
 
 $sumsFile = "$releasePath\SHA256SUMS.txt"
 
-Get-ChildItem $releasePath -File | Where-Object { $_.Extension -in '.zip', '.exe' } | ForEach-Object {
-
+$sumLines = @(Get-ChildItem $releasePath -File | Where-Object { $_.Extension -in '.zip', '.exe', '.gz' } | ForEach-Object {
     $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-
     "$h  $($_.Name)"
-
-} | Set-Content -Path $sumsFile -Encoding ASCII
+})
+[System.IO.File]::WriteAllText($sumsFile, (($sumLines -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
 
 Get-Content $sumsFile | ForEach-Object { Write-Host "   $_" }
 

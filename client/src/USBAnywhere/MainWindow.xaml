@@ -151,6 +151,7 @@
                             <MenuItem x:Name="menuAttachStream" Header="Solo durante stream (only-during-stream)" Tag="only-during-stream" IsCheckable="True" Click="MenuSetAttachMode_Click"/>
                             <MenuItem x:Name="menuAttachManual" Header="Manual (manual)" Tag="manual" IsCheckable="True" Click="MenuSetAttachMode_Click"/>
                         </MenuItem>
+                        <MenuItem x:Name="menuMatchVidPid" Header="🏷️ Vincular por VID:PID" IsCheckable="True" Click="MenuToggleMatchVidPid_Click"/>
                         <Separator x:Name="sepFavorite"/>
                         <MenuItem x:Name="menuRemoveServer" Header="🗑️ Quitar servidor" Click="MenuRemoveServer_Click"/>
                         <MenuItem x:Name="menuProperties" Header="📋 Propiedades" Click="MenuProperties_Click"/>

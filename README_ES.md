@@ -191,16 +191,16 @@ Conecta tu grabadora láser diodo (GRBL/Ruida) y tu cámara cenital simultáneam
 ## 📦 Instalación
 
 ### Opción 1: Portable (Sin instalación)
-1. Descarga desde [USBAnywhere Releases (v3.6.4)](https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v3.6.4):
-   - **Windows x64**: `USBAnywhere-v3.6.4-x64.zip`
-   - **Windows ARM64**: `USBAnywhere-v3.6.4-arm64.zip` (Surface Pro X, Snapdragon X Elite, etc.)
+1. Descarga desde [USBAnywhere Última Release](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest):
+   - **Windows x64**: `USBAnywhere-vX.Y.Z-x64.zip`
+   - **Windows ARM64**: `USBAnywhere-vX.Y.Z-arm64.zip` (Surface Pro X, Snapdragon X Elite, etc.)
    - **Cliente y Servidor Linux**: Ejecuta [`scripts/install-server.sh`](scripts/install-server.sh) (ver instalador de 1 línea abajo)
 2. Extrae el ZIP en cualquier carpeta
 3. Ejecuta `USBAnywhere.exe` como Administrador
 4. ¡Listo!
 
 ### Opción 2: Instalador (x64 Recomendado)
-1. Descarga `USBAnywhere_Setup_v3.6.4.exe` desde [USBAnywhere Releases (v3.6.4)](https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v3.6.4)
+1. Descarga `USBAnywhere_Setup_vX.Y.Z.exe` desde [USBAnywhere Última Release](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest)
 2. Ejecuta el instalador como Administrador
 3. Sigue el asistente de instalación
 

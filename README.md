@@ -199,16 +199,16 @@ Connect your diode laser (GRBL/Ruida) and overhead alignment camera simultaneous
 ## 📦 Installation
 
 ### Option 1: Portable (No installation required)
-1. Download from [USBAnywhere Releases (v3.6.4)](https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v3.6.4):
-   - **Windows x64**: `USBAnywhere-v3.6.4-x64.zip`
-   - **Windows ARM64**: `USBAnywhere-v3.6.4-arm64.zip` (Surface Pro X, Snapdragon X Elite, etc.)
+1. Download from [USBAnywhere Latest Release](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest):
+   - **Windows x64**: `USBAnywhere-vX.Y.Z-x64.zip`
+   - **Windows ARM64**: `USBAnywhere-vX.Y.Z-arm64.zip` (Surface Pro X, Snapdragon X Elite, etc.)
    - **Linux Client & Server Suite**: Run [`scripts/install-server.sh`](scripts/install-server.sh) (see 1-line installer below)
 2. Extract the ZIP to any folder
 3. Run `USBAnywhere.exe` as Administrator
 4. Done!
 
 ### Option 2: Installer (x64 Recommended)
-1. Download `USBAnywhere_Setup_v3.6.4.exe` from [USBAnywhere Releases (v3.6.4)](https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v3.6.4)
+1. Download `USBAnywhere_Setup_vX.Y.Z.exe` from [USBAnywhere Latest Release](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest)
 2. Run the installer as Administrator
 3. Follow the installation wizard
 

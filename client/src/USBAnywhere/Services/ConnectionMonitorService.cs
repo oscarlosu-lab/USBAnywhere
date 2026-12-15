@@ -61,13 +61,26 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
     /// <summary>
     /// Add device to monitor
     /// </summary>
-    public void AddDevice(string serverIP, string busId, bool autoReconnect = true, string? receiveMode = null, bool initiallyConnected = true)
+    public void AddDevice(string serverIP, string busId, bool autoReconnect = true, string? receiveMode = null, bool initiallyConnected = true, string? hardwareId = null, bool matchByHardwareId = true)
     {
+        var normalizedHwId = string.IsNullOrWhiteSpace(hardwareId) ? null : hardwareId.Trim().ToLowerInvariant();
         lock (_lock)
         {
-            var existing = _monitoredDevices.FirstOrDefault(d => d.ServerIP == serverIP && d.BusId == busId);
+            var existing = _monitoredDevices.FirstOrDefault(d =>
+                string.Equals(d.ServerIP, serverIP, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(d.BusId, busId, StringComparison.OrdinalIgnoreCase));
+            if (existing == null && matchByHardwareId && !string.IsNullOrWhiteSpace(normalizedHwId))
+            {
+                existing = _monitoredDevices.FirstOrDefault(d =>
+                    string.Equals(d.ServerIP, serverIP, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(d.HardwareId, normalizedHwId, StringComparison.OrdinalIgnoreCase));
+            }
             if (existing != null)
             {
+                existing.BusId = busId;
+                if (normalizedHwId != null)
+                    existing.HardwareId = normalizedHwId;
+                existing.MatchByHardwareId = matchByHardwareId;
                 if (receiveMode != null)
                     existing.ReceiveMode = receiveMode;
                 existing.AutoReconnect = autoReconnect;
@@ -80,6 +93,8 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
             {
                 ServerIP = serverIP,
                 BusId = busId,
+                HardwareId = normalizedHwId,
+                MatchByHardwareId = matchByHardwareId,
                 AutoReconnect = autoReconnect,
                 ReceiveMode = receiveMode,
                 IsConnected = initiallyConnected,
@@ -236,7 +251,7 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
         return (nowUtc - device.LastReconnectAttemptUtc).TotalSeconds >= requiredSeconds;
     }
 
-    private async Task TryReconnect(MonitoredDevice device)
+    internal async Task TryReconnect(MonitoredDevice device)
     {
         int attemptNumber;
         lock (_lock)
@@ -251,20 +266,100 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
 
         try
         {
+            var favs = _favorites.GetFavorites();
+            var fav = favs.FirstOrDefault(f =>
+                string.Equals(f.ServerIP, device.ServerIP, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(f.BusId, device.BusId, StringComparison.OrdinalIgnoreCase));
+            if (fav == null && !string.IsNullOrWhiteSpace(device.HardwareId))
+            {
+                fav = favs.FirstOrDefault(f =>
+                    string.Equals(f.ServerIP, device.ServerIP, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(f.HardwareId, device.HardwareId, StringComparison.OrdinalIgnoreCase));
+            }
+
+            var effectiveHwId = !string.IsNullOrWhiteSpace(device.HardwareId) ? device.HardwareId : fav?.HardwareId;
+            bool allowVidPid = fav != null ? fav.MatchByHardwareId : device.MatchByHardwareId;
+
+            string targetIp = device.ServerIP;
+            string targetBusId = device.BusId;
+            string? previousBusId = null;
+
+            async Task<bool> TryRemapTargetAsync(List<Models.UsbDevice> remoteDevices)
+            {
+                if (!allowVidPid || string.IsNullOrWhiteSpace(effectiveHwId))
+                    return false;
+
+                var exact = remoteDevices.FirstOrDefault(d =>
+                    string.Equals(d.BusId, targetBusId, StringComparison.OrdinalIgnoreCase));
+                bool stillSameDevice = exact != null &&
+                    string.Equals(exact.HardwareId, effectiveHwId, StringComparison.OrdinalIgnoreCase);
+                if (stillSameDevice)
+                    return !exact!.IsConnected;
+
+                if (fav != null)
+                {
+                    var (resolvedIp, resolvedBusId, resolvedChanged) = await _favorites.ResolveFavoriteTargetAsync(fav);
+                    if (resolvedChanged)
+                    {
+                        previousBusId = targetBusId;
+                        targetIp = resolvedIp;
+                        targetBusId = resolvedBusId;
+                        lock (_lock)
+                        {
+                            device.ServerIP = resolvedIp;
+                            device.BusId = resolvedBusId;
+                        }
+                        return true;
+                    }
+                    return false;
+                }
+
+                var candidates = remoteDevices
+                    .Where(d => string.Equals(d.HardwareId, effectiveHwId, StringComparison.OrdinalIgnoreCase) && !d.IsConnected)
+                    .ToList();
+                if (candidates.Count == 1)
+                {
+                    previousBusId = targetBusId;
+                    targetBusId = candidates[0].BusId;
+                    lock (_lock)
+                    {
+                        device.BusId = targetBusId;
+                    }
+                    return true;
+                }
+                return false;
+            }
+
             // After initial attempt fails (e.g. physical unplug or cleanup wait),
-            // verify the device actually exists on the server before issuing BIND + attach.
+            // verify the device actually exists on the server (or moved BusId with same VID:PID) before issuing BIND + attach.
             if (attemptNumber > 1)
             {
-                var remoteDevices = await _usbip.ListDevicesAsync(device.ServerIP);
+                var remoteDevices = await _usbip.ListDevicesAsync(targetIp);
                 var target = remoteDevices.FirstOrDefault(d =>
-                    string.Equals(d.BusId, device.BusId, StringComparison.OrdinalIgnoreCase));
-                if (target == null || target.IsConnected)
+                    string.Equals(d.BusId, targetBusId, StringComparison.OrdinalIgnoreCase));
+                bool hwMismatch = target != null && allowVidPid && !string.IsNullOrWhiteSpace(effectiveHwId) &&
+                    !string.Equals(target.HardwareId, effectiveHwId, StringComparison.OrdinalIgnoreCase);
+                if (target == null || hwMismatch)
+                {
+                    if (!await TryRemapTargetAsync(remoteDevices))
+                        return;
+                }
+                else if (target.IsConnected)
                 {
                     return;
                 }
             }
 
-            var result = await _usbip.ConnectAsync(device.ServerIP, device.BusId, device.ReceiveMode);
+            var result = await _usbip.ConnectAsync(targetIp, targetBusId, device.ReceiveMode);
+            if (!result.Success && attemptNumber == 1 && allowVidPid && !string.IsNullOrWhiteSpace(effectiveHwId))
+            {
+                var remoteDevices = await _usbip.ListDevicesAsync(targetIp);
+                if (await TryRemapTargetAsync(remoteDevices))
+                {
+                    result = await _usbip.ConnectAsync(targetIp, targetBusId, device.ReceiveMode);
+                }
+            }
+
             if (result.Success)
             {
                 bool fireRestored = false;
@@ -283,8 +378,9 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
                 {
                     ConnectionRestored?.Invoke(this, new ConnectionRestoredEventArgs
                     {
-                        ServerIP = device.ServerIP,
-                        BusId = device.BusId
+                        ServerIP = targetIp,
+                        BusId = targetBusId,
+                        PreviousBusId = previousBusId
                     });
                 }
             }
@@ -318,6 +414,8 @@ internal class MonitoredDevice
 {
     public string ServerIP { get; set; } = "";
     public string BusId { get; set; } = "";
+    public string? HardwareId { get; set; }
+    public bool MatchByHardwareId { get; set; } = true;
     public string? ReceiveMode { get; set; }
     public bool IsConnected { get; set; }
     public bool AutoReconnect { get; set; }

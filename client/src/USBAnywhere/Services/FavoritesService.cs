@@ -48,14 +48,31 @@ public class FavoritesService : IFavoritesService
         var config = _config.Load();
         config.Favorites ??= new List<FavoriteDevice>();
 
-        // Check if already exists
+        // Check if already exists by BusId
         if (config.Favorites.Any(f => f.ServerIP == serverIP && f.BusId == busId))
             return new OperationResult { Success = false, Error = "Already in favorites" };
+
+        // Update existing entry in-place if same device (VID:PID + serial) moved to a new BusId
+        if (!string.IsNullOrWhiteSpace(hardwareId) && !string.IsNullOrWhiteSpace(deviceSerial))
+        {
+            var sameSerialFav = config.Favorites.FirstOrDefault(f =>
+                string.Equals(f.ServerIP, serverIP, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(f.HardwareId, hardwareId.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(f.DeviceSerial, deviceSerial.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (sameSerialFav != null)
+            {
+                sameSerialFav.BusId = busId;
+                sameSerialFav.Description = description;
+                sameSerialFav.MatchByHardwareId = true;
+                _config.Save(config);
+                return new OperationResult { Success = true };
+            }
+        }
 
         var effectiveMode = UsbipService.ResolveEffectiveReceiveMode(
             string.IsNullOrWhiteSpace(receiveMode) ? "zero-copy" : receiveMode,
             description,
-            null);
+            hardwareId);
 
         // Add favorite
         config.Favorites.Add(new FavoriteDevice
@@ -69,7 +86,8 @@ public class FavoritesService : IFavoritesService
             HardwareId = string.IsNullOrWhiteSpace(hardwareId) ? null : hardwareId.Trim().ToLowerInvariant(),
             ServerHostname = string.IsNullOrWhiteSpace(serverHostname) ? null : serverHostname.Trim(),
             DeviceSerial = string.IsNullOrWhiteSpace(deviceSerial) ? null : deviceSerial.Trim(),
-            Revision = string.IsNullOrWhiteSpace(revision) ? null : revision.Trim()
+            Revision = string.IsNullOrWhiteSpace(revision) ? null : revision.Trim(),
+            MatchByHardwareId = true
         });
 
         _config.Save(config);
@@ -130,23 +148,30 @@ public class FavoritesService : IFavoritesService
                 string.Equals(d.BusId, targetBusId, StringComparison.OrdinalIgnoreCase));
 
             bool busStillMatchesHardware = exactBus != null &&
-                (string.IsNullOrWhiteSpace(favorite.HardwareId) ||
+                (!favorite.MatchByHardwareId ||
+                 string.IsNullOrWhiteSpace(favorite.HardwareId) ||
                  string.Equals(exactBus.HardwareId, favorite.HardwareId, StringComparison.OrdinalIgnoreCase));
 
-            if (!busStillMatchesHardware && !string.IsNullOrWhiteSpace(favorite.HardwareId))
+            if (favorite.MatchByHardwareId && !busStillMatchesHardware && !string.IsNullOrWhiteSpace(favorite.HardwareId))
             {
                 var matches = remoteDevices
                     .Where(d => string.Equals(d.HardwareId, favorite.HardwareId, StringComparison.OrdinalIgnoreCase))
                     .ToList();
 
+                var pool = matches.Count > 1
+                    ? matches.Where(d => !d.IsConnected).ToList()
+                    : matches;
+                if (pool.Count == 0)
+                    pool = matches;
+
                 UsbDevice? remapped = null;
-                if (matches.Count == 1)
+                if (pool.Count == 1)
                 {
-                    remapped = matches[0];
+                    remapped = pool[0];
                 }
-                else if (matches.Count > 1 && !string.IsNullOrWhiteSpace(favorite.Revision))
+                else if (pool.Count > 1 && !string.IsNullOrWhiteSpace(favorite.Revision))
                 {
-                    var revMatches = matches
+                    var revMatches = pool
                         .Where(d => string.Equals(d.Revision, favorite.Revision, StringComparison.OrdinalIgnoreCase))
                         .ToList();
                     if (revMatches.Count == 1)
@@ -154,9 +179,9 @@ public class FavoritesService : IFavoritesService
                         remapped = revMatches[0];
                     }
                 }
-                if (remapped == null && matches.Count > 1 && !string.IsNullOrWhiteSpace(favorite.Description))
+                if (remapped == null && pool.Count > 1 && !string.IsNullOrWhiteSpace(favorite.Description))
                 {
-                    var descMatches = matches
+                    var descMatches = pool
                         .Where(d => string.Equals(d.Description, favorite.Description, StringComparison.OrdinalIgnoreCase))
                         .ToList();
                     if (descMatches.Count == 1)

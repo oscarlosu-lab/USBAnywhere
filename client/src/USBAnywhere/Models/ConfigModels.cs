@@ -62,4 +62,5 @@ public class FavoriteDevice
     public string? Revision { get; set; }
     public string? DeviceSerial { get; set; }
     public string AttachMode { get; set; } = "always";
+    public bool MatchByHardwareId { get; set; } = true;
 }
