@@ -1,6 +1,6 @@
 # Maintainer: OscarLosu <https://github.com/oscarlosu-lab>
 pkgname=usbanywhere-bin
-pkgver=3.6.7
+pkgver=3.6.8
 pkgrel=1
 pkgdesc="Free, open-source USB-over-IP client & server bootstrapper (VirtualHere alternative)"
 arch=('x86_64')
@@ -10,7 +10,7 @@ depends=('glibc' 'usbip')
 provides=('usbanywhere')
 conflicts=('usbanywhere')
 source=("USBAnywhere-Linux-v${pkgver}.tar.gz::https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v${pkgver}/USBAnywhere-Linux-v${pkgver}.tar.gz")
-sha256sums=('ef2d4b03b4646b2cb55a22f5754d790befd65d748f96dfca13af453949ee9b9a')
+sha256sums=('868e92e9767c68da7c67b18c6988ef2ffd6982cda796a649fe507592e4b17e56')
 
 package() {
     install -d "${pkgdir}/opt/usbanywhere" "${pkgdir}/usr/bin"

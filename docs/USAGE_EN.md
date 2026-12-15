@@ -1,4 +1,4 @@
-# 📖 USBAnywhere v3.6.7 User Manual
+# 📖 USBAnywhere v3.6.8 User Manual
 
 🌐 **Language / Idioma:** **English** | [Español](USAGE_ES.md)
 
@@ -149,6 +149,7 @@ USBAnywhere client connects transparently to any USB/IP host server:
 | ❌ Disconnect | Releases the connected USB device |
 | ⭐ Add to Favorites | Saves the device for quick reconnection (with `[Rev:XXXX]` hardware revision disambiguation) |
 | ❌ Remove from Favorites | Removes the device from the favorites list |
+| 🔍 Match by VID:PID | Enables automatic BusID remapping by hardware `VID:PID` when Android/hub ports change (`v3.6.8`, enabled by default) |
 | 🎬 Attach Mode | Choose `always`, `only-during-stream` (auto-attach during active streaming), or `manual` (`v3.6.0`) |
 | 🗑️ Remove server | Removes the server from the tree |
 | 📋 Properties | Displays detailed info (`VID:PID`, manufacturer, product, local port) |
@@ -168,7 +169,7 @@ USBAnywhere client connects transparently to any USB/IP host server:
 
 ## Favorites & Performance Modes
 
-Favorites are saved atomically in `config.json` and automatically reconnect (up to 3 attempts) if the network link drops briefly.
+Favorites are saved atomically in `config.json` and automatically reconnect (up to 3 attempts) if the network link drops briefly. With **Match by VID:PID** enabled (default), both auto-reconnect and manual favorite connections automatically remap to the device's new active BusID if a server (such as Android `usbfs` or a USB hub) re-enumerates it on a different port.
 
 ### ⚡ USB/IP Performance Modes (Status Bar Toggle)
 
@@ -232,7 +233,7 @@ When closing the application, shutting down Windows (`AutoDetachOnExit: true`), 
 - **[VPN_INTERNET_EN.md](VPN_INTERNET_EN.md)** - Remote connection over Internet (Tailscale / ZeroTier / WireGuard)
 - **[CHANGELOG.md](../CHANGELOG.md)** - Complete version history
 
-## Linux Server Maintenance (`v3.6.7`)
+## Linux Server Maintenance (`v3.6.8`)
 
 - **One-command update**: `sudo usbanywhere-ctl update` checks GitHub for a newer server release, verifies the installer script and applies it after a `[y/N]` confirmation (`--check` only reports; `--force` reinstalls services and rules).
 - **Arch / Manjaro**: The installer no longer performs partial upgrades (`pacman -Sy`); it uses a full upgrade (`pacman -Syu`) so system libraries are never left half-updated.

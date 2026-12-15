@@ -2,7 +2,7 @@
 
 🌐 **Idioma / Language:** [English](README.md) | **Español**
 
-**v3.6.7** | [🌍 Web Oficial](https://oscarlosu-lab.github.io/USBAnywhere/) | [📦 Releases y Descargas](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest) | [🌐 USBAnywhere Server (Windows & macOS)](https://github.com/oscarlosu-lab/USBAnywhere-Server) | [📱 USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android) | [💬 Comunidad Reddit](https://www.reddit.com/r/UsbAnywhere/) | [📖 Manual de Usuario](docs/USAGE_ES.md) | [🌐 Conexión VPN](docs/VPN_INTERNET_ES.md)
+**v3.6.8** | [🌍 Web Oficial](https://oscarlosu-lab.github.io/USBAnywhere/) | [📦 Releases y Descargas](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest) | [🌐 USBAnywhere Server (Windows y macOS)](https://github.com/oscarlosu-lab/USBAnywhere-Server) | [📱 USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android) | [💬 Comunidad Reddit](https://www.reddit.com/r/UsbAnywhere/) | [📖 Manual de Usuario](docs/USAGE_ES.md) | [🌐 Conexión VPN](docs/VPN_INTERNET_ES.md)
 
 > **¿Por qué conformarte con 1 dispositivo en la edición gratuita o pagar 49,00 $ por servidor?**
 > **USBAnywhere** conecta **ilimitados** periféricos USB remotos por LAN, Wi-Fi e Internet con **cero licencias**, **drivers certificados WHQL por Microsoft** y **latencia ultrabaja ajustable**.
@@ -59,7 +59,7 @@ Transforma cualquier dispositivo Linux (o PC Windows) en un Hub USB Virtual de a
 
 ## ⚔️ ¿Por qué cambiar de VirtualHere a USBAnywhere?
 
-| Característica | **USBAnywhere v3.6.7** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
+| Característica | **USBAnywhere v3.6.8** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
 | :--- | :---: | :---: | :---: | :---: |
 | **Precio y Licencia** | **100% Gratis y Código Abierto (GPLv3)** | Gratis (1 disp.) · 49+ USD / Serv. | ~15–30+ USD / mes SaaS | +159,00 USD |
 | **Dispositivos Simultáneos (Free)** | **♾️ Ilimitados** | ⚠️ Solo 1 (Edición gratuita) | ❌ Trial 20 min / 1 Conex. | ❌ Trial limitado |
@@ -117,6 +117,14 @@ Conecta tu grabadora láser diodo (GRBL/Ruida) y tu cámara cenital simultáneam
 ▶️ **[Ver Tutorial de Láser y Cámara LightBurn en YouTube](https://www.youtube.com/watch?v=xz9jhgLx3pc)**
 
 ---
+
+## 🆕 Novedades en v3.6.8
+
+- 🌐 **Interfaz en 15 Idiomas y Soporte RTL**: Autodetección del idioma del sistema con botón rápido **Inglés ↔ Sistema** en español, inglés, chino simplificado, japonés, coreano, alemán, francés, portugués, hindi, árabe (RTL con orden correcto de corchetes), ruso, italiano, indonesio, turco y polaco.
+- 🔄 **Favoritos y Reconexión por `VID:PID` (`#41`)**: Los favoritos y la reconexión automática remapean el `BusID` remoto cuando cambia en Android o hubs USB (`Coincidir por VID:PID` en el menú contextual).
+- 🏷️ **Mejor Identificación USB (`usb.ids.extra` + Fallback por Descriptores)**: Base extendida de IDs USB y respaldo con las cadenas del propio descriptor si el `VID:PID` no figura en `usb.ids`.
+- 🎨 **Web Rediseñada y Reportes de Hardware**: Landing y guía de láser/impresión 3D renovadas, enlaces directos `/releases/latest` (`#34`) y plantilla de reporte de compatibilidad.
+- 🔄 **Paridad del Ecosistema**: Sincronizado con `USBAnywhere-Server v3.5.8` (Windows y macOS) y `USBAnywhere-Android v3.5.5`.
 
 ## 🆕 Novedades en v3.6.7
 
@@ -183,7 +191,7 @@ Conecta tu grabadora láser diodo (GRBL/Ruida) y tu cámara cenital simultáneam
 - ⭐ **Favoritos y Auto-Reconexión** - Guarda dispositivos con reconexión automática (3 intentos) y perfil de latencia individual
 - 📋 **Información de Hardware y Renombrado** - VID:PID, fabricante y producto de más de 25.000 dispositivos + nombres personalizados
 - 🎨 **GUI Nativa WPF Moderna** - Interfaz fluida en .NET 9 con temas oscuro y claro en caliente
-- 🌐 **Multi-idioma** - Español e Inglés conmutables en tiempo real
+- 🌐 **Multi-idioma (15 Idiomas)** - Autodetección de idioma con botón **Inglés ↔ Sistema** en tiempo real y soporte RTL en árabe
 - 🔄 **Auto-actualización Segura** - Descarga e instalación verificada mediante sumas criptográficas SHA-256 (`SHA256SUMS.txt`)
 
 ---

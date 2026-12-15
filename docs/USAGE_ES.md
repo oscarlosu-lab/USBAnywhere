@@ -1,4 +1,4 @@
-# 📖 Manual de Usuario de USBAnywhere v3.6.7
+# 📖 Manual de Usuario de USBAnywhere v3.6.8
 
 🌐 **Idioma / Language:** [English](USAGE_EN.md) | **Español**
 
@@ -143,6 +143,7 @@ El cliente USBAnywhere se conecta de forma transparente a cualquier servidor USB
 | ⏹️ Desconectar | Libera el dispositivo USB conectado |
 | ⭐ Añadir a Favoritos | Guarda el dispositivo para reconexión rápida (con desambiguación `[Rev:XXXX]`) |
 | ❌ Quitar de Favoritos | Elimina el dispositivo de la lista de favoritos |
+| 🔍 Coincidir por VID:PID | Activa el remapeo automático de BusID por `VID:PID` cuando cambia el puerto en Android o hubs USB (`v3.6.8`, activado por defecto) |
 | 🎬 Modo de conexión | Elige `always`, `only-during-stream` (auto-conexión durante stream) o `manual` (`v3.6.0`) |
 | 🗑️ Quitar servidor | Elimina el servidor del árbol |
 | 📋 Propiedades | Muestra información detallada (`VID:PID`, fabricante, producto, puerto local) |
@@ -157,7 +158,7 @@ El cliente USBAnywhere se conecta de forma transparente a cualquier servidor USB
 
 ## Favoritos y Modos de Rendimiento
 
-Los favoritos se guardan de forma atómica en `config.json` y se reconectan automáticamente (hasta 3 intentos) si la conexión de red sufre microcortes.
+Los favoritos se guardan de forma atómica en `config.json` y se reconectan automáticamente (hasta 3 intentos) si la conexión de red sufre microcortes. Con **Coincidir por VID:PID** activado (por defecto), tanto la reconexión automática como la conexión manual desde Favoritos remapean automáticamente al nuevo BusID activo si el servidor (por ejemplo Android `usbfs` o un hub USB) reenumera el dispositivo en otro puerto.
 
 ### ⚡ Modos de Rendimiento USB/IP (Conmutador en Barra de Estado)
 
@@ -220,7 +221,7 @@ Al cerrar la aplicación, apagar el PC (`AutoDetachOnExit: true`) o desinstalar 
 - **[VPN_INTERNET_ES.md](VPN_INTERNET_ES.md)** - Conexión remota por Internet (Tailscale / ZeroTier / WireGuard)
 - **[CHANGELOG.md](../CHANGELOG.md)** - Historial completo de versiones
 
-## Mantenimiento del Servidor Linux (`v3.6.7`)
+## Mantenimiento del Servidor Linux (`v3.6.8`)
 
 - **Actualizar en un comando**: `sudo usbanywhere-ctl update` busca en GitHub una versión más nueva del servidor, verifica el script de instalación y lo aplica tras confirmar `[y/N]` (`--check` solo informa; `--force` reinstala servicios y reglas).
 - **Arch / Manjaro**: El instalador ya no hace actualizaciones parciales (`pacman -Sy`); usa una actualización completa (`pacman -Syu`) para evitar romper librerías del sistema.

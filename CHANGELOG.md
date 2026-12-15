@@ -1,13 +1,14 @@
 # CHANGELOG - USBAnywhere
 
-## [3.6.8-rc.1] - 2026-12-13
+## [3.6.8] - 2026-12-15
 
 ### Added & Fixed
 - **Interface in 15 languages**: English, Spanish, Simplified Chinese, Japanese, Korean, German, French, Portuguese, Hindi, Arabic (right-to-left), Russian, Italian, Indonesian, Turkish and Polish, detected from the system language, with a one-click English ↔ System toggle.
-- **Better device names**: an extra USB ID database plus a fallback to the device's own descriptor strings when a VID:PID is unknown.
+- **VID:PID favorites & automatic reconnect (`#41`)**: `FavoriteDevice.MatchByHardwareId` (enabled by default) automatically remaps changing remote BusIDs (e.g., Android `usbfs` re-enumeration or USB hub port shifts) by `VID:PID` in `ConnectionMonitorService` and manual favorite connects (`ConnectFavoriteAsync`), with a per-favorite **Match by VID:PID** context-menu toggle localized in all 15 languages (`331/331` client unit tests).
+- **Better device names**: an extra USB ID database (`usb.ids.extra`) plus a fallback to the device's own descriptor strings when a `VID:PID` is unknown.
 - **Right-to-left fixes**: bus IDs, device names and IPs keep their bracket order in Arabic; the scan log shows the number of servers found.
-- **Hardening**: user-supplied hosts are sanitized before logging; test and tooling subprocess calls have timeouts.
-- **Docs**: redesigned landing and laser / 3D printer guide pages; hardware compatibility report form for issues.
+- **Hardening & packaging (`usbanywhere-ctl 3.6.8`)**: user-supplied hosts are sanitized before logging, test and tooling subprocess calls have timeouts, `SHA256SUMS.txt` uses normalized LF line endings, and README install links point to `/releases/latest` (`#34`).
+- **Docs & ecosystem parity**: redesigned Hallmark landing and laser / 3D printer guide pages, hardware compatibility report form for issues, and synced `USBAnywhere-Server v3.5.8` (15 languages, `usb.ids.extra`, descriptor fallback) + `USBAnywhere-Android v3.5.5` (15 languages, `usb.ids.extra`, Android lint hardening).
 
 ## [3.6.7] - 2026-12-10
 
