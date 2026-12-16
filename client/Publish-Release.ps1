@@ -4,11 +4,13 @@
 
 
 
-$version = "3.6.8"
+$version = "3.7.0"
 
 $repoRoot = $PSScriptRoot
 
 $projectPath = Join-Path $repoRoot "src\USBAnywhere"
+
+$linuxProjectPath = Join-Path $repoRoot "..\linux\src\USBAnywhere.Linux\USBAnywhere.Linux.csproj"
 
 $releasePath = Join-Path $repoRoot "release"
 
@@ -44,6 +46,8 @@ New-Item -ItemType Directory -Path "$releasePath\temp_x64\Portable" | Out-Null
 
 New-Item -ItemType Directory -Path "$releasePath\temp_arm64\Portable" | Out-Null
 
+New-Item -ItemType Directory -Path "$releasePath\temp_linux" | Out-Null
+
 
 
 # ---------------------------------------------------------
@@ -67,6 +71,14 @@ Write-Host "Building ARM64..." -ForegroundColor Yellow
 dotnet publish "$projectPath\USBAnywhere.csproj" -c Release -r win-arm64 --self-contained true -p:PublishSingleFile=true -o "$releasePath\temp_arm64\Portable" --nologo
 
 if ($LASTEXITCODE -ne 0) { Write-Error "Build ARM64 failed"; exit 1 }
+
+
+
+Write-Host "Building Linux x64..." -ForegroundColor Yellow
+
+dotnet publish "$linuxProjectPath" -c Release -r linux-x64 --self-contained true -p:Version="$version" -o "$releasePath\temp_linux" --nologo
+
+if ($LASTEXITCODE -ne 0) { Write-Error "Build Linux x64 failed"; exit 1 }
 
 
 
@@ -284,6 +296,49 @@ Compress-Archive -Path "$releasePath\temp_arm64\Portable\*" -DestinationPath $ar
 
 # ---------------------------------------------------------
 
+# 4b. Create Linux x64 Tarball
+
+# ---------------------------------------------------------
+
+
+
+Write-Host "Creating Linux x64 tarball..." -ForegroundColor Magenta
+
+$linuxStage = "$releasePath\temp_linux"
+
+Get-ChildItem $linuxStage -Filter "*.pdb" | Remove-Item -Force -ErrorAction SilentlyContinue
+
+Copy-Item "$repoRoot\..\scripts\usbanywhere-ctl" "$linuxStage\usbanywhere-ctl" -Force
+
+Copy-Item "$repoRoot\..\packaging\linux\usbanywhere.desktop" "$linuxStage\usbanywhere.desktop" -Force
+
+Copy-Item "$repoRoot\..\packaging\linux\com.oscarlosu.usbanywhere.policy" "$linuxStage\com.oscarlosu.usbanywhere.policy" -Force
+
+$installDesktop = @'
+#!/usr/bin/env bash
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+install -d /opt/usbanywhere /usr/local/bin /usr/share/applications /usr/share/polkit-1/actions
+cp -a "$HERE"/. /opt/usbanywhere/
+ln -sf /opt/usbanywhere/USBAnywhere.Linux /usr/bin/usbanywhere
+install -m 755 "$HERE/usbanywhere-ctl" /usr/local/bin/usbanywhere-ctl
+install -m 644 "$HERE/usbanywhere.desktop" /usr/share/applications/usbanywhere.desktop
+install -m 644 "$HERE/com.oscarlosu.usbanywhere.policy" /usr/share/polkit-1/actions/com.oscarlosu.usbanywhere.policy
+echo "USBAnywhere Linux desktop integration installed."
+'@ -replace "`r`n", "`n"
+
+[System.IO.File]::WriteAllText("$linuxStage\install-desktop.sh", ($installDesktop.TrimEnd("`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+
+$linuxTar = "$releasePath\USBAnywhere-Linux-v$version.tar.gz"
+
+tar -C "$linuxStage" -czf "$linuxTar" .
+
+if ($LASTEXITCODE -ne 0) { Write-Error "Linux tarball creation failed"; exit 1 }
+
+
+
+# ---------------------------------------------------------
+
 # 5. Create Setup Installer (x64 only)
 
 # ---------------------------------------------------------
@@ -358,7 +413,7 @@ else {
 
 Write-Host "Cleaning temporary folders..." -ForegroundColor Gray
 
-Remove-Item "$releasePath\temp_x64", "$releasePath\temp_arm64" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item "$releasePath\temp_x64", "$releasePath\temp_arm64", "$releasePath\temp_linux" -Recurse -Force -ErrorAction SilentlyContinue
 
 
 
@@ -401,4 +456,6 @@ Write-Host "   ZIP x64:    $x64Zip"
 Write-Host "   ZIP ARM64:  $arm64Zip"
 
 Write-Host "   Setup x64:  $releasePath\USBAnywhere_Setup_v$version.exe"
+
+Write-Host "   Linux x64:  $linuxTar"
 

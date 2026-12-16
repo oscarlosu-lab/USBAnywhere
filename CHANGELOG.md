@@ -1,5 +1,13 @@
 # CHANGELOG - USBAnywhere
 
+## [3.7.0] - 2026-12-16
+
+### Added & Fixed
+- **Unified Linux Desktop GUI (`USBAnywhere.Linux`)**: Added Avalonia desktop application with Polkit elevation, system tray integration, and 15-language localization.
+- **Linux `usbip-host` driver restore & stale session cleanup**: Automatically restores original USB drivers on unbind and cleans up stale USB/IP sessions.
+- **Control plane hardening & tooling parity**: Added control rate-limiting, idle release, dual-ABI preparation, and `usbanywhere-ctl` parity.
+- **Dependencies & unified release packaging**: Updated `Microsoft.Extensions.{DependencyInjection,Logging,Logging.Console}` to `10.0.16` (`#42`) and integrated `USBAnywhere-Linux-v3.7.0.tar.gz` into `Publish-Release.ps1`.
+
 ## [3.6.8] - 2026-12-15
 
 ### Added & Fixed
