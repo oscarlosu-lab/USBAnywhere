@@ -730,5 +730,29 @@ class TestClientSleepGuard(unittest.TestCase):
             self.assertTrue(fp["devices"][0]["no_prebind_reset"])
             self.assertTrue(fp["devices"][0]["has_serial"])
 
+    def test_restore_linux_usb_drivers_unbinds_and_reprobes_unbound_interfaces(self):
+        import tempfile
+        mod = _load_ctl_module()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            sysfs_root = os.path.join(tmpdir, "devices")
+            usbip_root = os.path.join(tmpdir, "usbip-host")
+            probe_file = os.path.join(tmpdir, "drivers_probe")
+            os.makedirs(os.path.join(sysfs_root, "1-1:1.0"))
+            os.makedirs(os.path.join(sysfs_root, "1-1:1.1", "driver"))
+            os.makedirs(os.path.join(usbip_root, "1-1"))
+            unbind_file = os.path.join(usbip_root, "unbind")
+
+            reprobed = mod._restore_linux_usb_drivers(
+                "1-1",
+                sysfs_root=sysfs_root,
+                usbip_driver_root=usbip_root,
+                drivers_probe_path=probe_file,
+            )
+            self.assertEqual(reprobed, ["1-1:1.0"])
+            with open(unbind_file, "r", encoding="utf-8") as f:
+                self.assertEqual(f.read(), "1-1")
+            with open(probe_file, "r", encoding="utf-8") as f:
+                self.assertEqual(f.read(), "1-1:1.0")
+
 if __name__ == "__main__":
     unittest.main()

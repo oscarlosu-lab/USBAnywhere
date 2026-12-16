@@ -834,6 +834,48 @@ def _wait_udev_settle(timeout=3):
     if udevadm:
         run_cmd([udevadm, "settle", f"--timeout={timeout}"], timeout=timeout + 2)
 
+def _restore_linux_usb_drivers(
+    busid,
+    sysfs_root="/sys/bus/usb/devices",
+    usbip_driver_root="/sys/bus/usb/drivers/usbip-host",
+    drivers_probe_path="/sys/bus/usb/drivers_probe",
+):
+    """Ensure a released device is unbound from usbip-host and its unbound interfaces re-probed."""
+    if not is_valid_busid(busid):
+        return []
+    clean_bus = busid.strip()
+    if os.path.exists(os.path.join(usbip_driver_root, clean_bus)):
+        unbind_path = os.path.join(usbip_driver_root, "unbind")
+        try:
+            with open(unbind_path, "w", encoding="utf-8") as f:
+                f.write(clean_bus)
+        except OSError:
+            pass
+
+    reprobed = []
+    try:
+        entries = sorted(os.listdir(sysfs_root))
+    except OSError:
+        entries = []
+
+    prefix = f"{clean_bus}:"
+    for entry in entries:
+        if not entry.startswith(prefix):
+            continue
+        iface_dir = os.path.join(sysfs_root, entry)
+        if not os.path.isdir(iface_dir):
+            continue
+        if os.path.exists(os.path.join(iface_dir, "driver")):
+            continue
+        try:
+            with open(drivers_probe_path, "w", encoding="utf-8") as f:
+                f.write(entry)
+            reprobed.append(entry)
+        except OSError:
+            pass
+    return reprobed
+
+
 def _get_usbip_host_status(busid):
     status_file = f"/sys/bus/usb/drivers/usbip-host/{busid}/usbip_status"
     if not os.path.isfile(status_file):
@@ -895,11 +937,12 @@ def _share_device_linux(busid, bin_path, reset_device=False):
                     print(f"{GREEN}✓ Device {busid} bound via usbip.{RESET}")
                     return True
 
-            if st == 3:
+            if st in (2, 3):
                 try:
                     subprocess.run([bin_path, "unbind", "-b", busid], capture_output=True, text=True, timeout=15)
                 except Exception:
                     pass
+                _restore_linux_usb_drivers(busid)
                 _wait_udev_settle(2)
                 st = _get_usbip_host_status(busid)
 
@@ -986,6 +1029,7 @@ def unshare_device(busid):
         if bin_path:
             with _get_busid_lock(busid):
                 if _get_usbip_host_status(busid) is None:
+                    _restore_linux_usb_drivers(busid)
                     print(f"{GREEN}✓ Device {busid} already unbound.{RESET}")
                     return True
                 try:
@@ -997,6 +1041,7 @@ def unshare_device(busid):
                 deadline = time.monotonic() + 3.0
                 while time.monotonic() < deadline and _get_usbip_host_status(busid) is not None:
                     time.sleep(0.15)
+                _restore_linux_usb_drivers(busid)
                 _wait_udev_settle(2)
 
                 if _get_usbip_host_status(busid) is None:
