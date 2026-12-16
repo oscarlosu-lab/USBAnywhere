@@ -1,37 +1,37 @@
 {
-    "version": "3.6.8",
-    "description": "Free, open-source USB-over-IP client for Windows with native WHQL VHCI drivers and unlimited devices.",
-    "homepage": "https://github.com/oscarlosu-lab/USBAnywhere",
-    "license": "GPL-3.0-only",
-    "architecture": {
-        "64bit": {
-            "url": "https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.6.8/USBAnywhere-v3.6.8-x64.zip",
-            "hash": "6d924a0e649fd64cb79854238b39036dfbcad3251e4d3808c2ae5c5e018fcc7a"
-        },
-        "arm64": {
-            "url": "https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.6.8/USBAnywhere-v3.6.8-arm64.zip",
-            "hash": "6aadab4267f9c19c9e2ed1528fd8f570eca65a7f76aa8300941baaa23e467aee"
-        }
+  "version": "3.7.0",
+  "description": "Free, open-source USB-over-IP client for Windows with native WHQL VHCI drivers and unlimited devices.",
+  "homepage": "https://github.com/oscarlosu-lab/USBAnywhere",
+  "license": "GPL-3.0-only",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.7.0/USBAnywhere-v3.7.0-x64.zip",
+      "hash": "9085d4cd9664bf3f5f27e17572c304fcc97c709734ea88f709ed51f0a1fd47a5"
     },
-    "bin": "USBAnywhere.exe",
-    "shortcuts": [
-        [
-            "USBAnywhere.exe",
-            "USBAnywhere"
-        ]
-    ],
-    "persist": "data",
-    "checkver": {
-        "github": "https://github.com/oscarlosu-lab/USBAnywhere"
-    },
-    "autoupdate": {
-        "architecture": {
-            "64bit": {
-                "url": "https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v$version/USBAnywhere-v$version-x64.zip"
-            },
-            "arm64": {
-                "url": "https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v$version/USBAnywhere-v$version-arm64.zip"
-            }
-        }
+    "arm64": {
+      "url": "https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.7.0/USBAnywhere-v3.7.0-arm64.zip",
+      "hash": "d24d0bc78e478f10c82552d968c40d8639b924d9c823851cc0e637dbaf92d7bc"
     }
+  },
+  "bin": "USBAnywhere.exe",
+  "shortcuts": [
+    [
+      "USBAnywhere.exe",
+      "USBAnywhere"
+    ]
+  ],
+  "persist": "data",
+  "checkver": {
+    "github": "https://github.com/oscarlosu-lab/USBAnywhere"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v$version/USBAnywhere-v$version-x64.zip"
+      },
+      "arm64": {
+        "url": "https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v$version/USBAnywhere-v$version-arm64.zip"
+      }
+    }
+  }
 }
