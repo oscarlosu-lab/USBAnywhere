@@ -496,6 +496,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--driverstore", type=Path,
                     default=Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "DriverStore" / "FileRepository")
     ap.add_argument("--gowdy-vendors-only", action="store_true", help="skip the per-vendor product crawl")
+    ap.add_argument("--include-driverstore", action="store_true", help="opt-in to scanning local Windows DriverStore (.inf) files")
     for src in SOURCE_ORDER:
         ap.add_argument(f"--no-{src}", action="store_true", help=f"skip the {src} source")
     args = ap.parse_args(argv)
@@ -527,7 +528,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.no_linuxhw:
             v, p, n = source_linuxhw(fetch)
             sources["linuxhw"] = (v, p); notes += n
-        if not args.no_driverstore:
+        if args.include_driverstore and not args.no_driverstore:
             v, p, n = source_driverstore(args.driverstore)
             sources["driverstore"] = (v, p); notes += n
     except KeyboardInterrupt:

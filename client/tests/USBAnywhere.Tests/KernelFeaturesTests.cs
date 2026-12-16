@@ -222,4 +222,14 @@ public class KernelFeaturesTests
         Assert.NotEqual(key, val);
         Assert.False(string.IsNullOrWhiteSpace(val));
     }
+
+    [Fact]
+    public void VhciNativeClient_DetectsUnsupportedDriverAbiErrorAndV0985Enum()
+    {
+        const int abiErr = unchecked((int)0xE1000005);
+        Assert.True(VhciNativeClient.IsUnsupportedDriverAbiError(abiErr));
+        Assert.False(VhciNativeClient.IsUnsupportedDriverAbiError(87));
+        Assert.Equal(3, (int)VhciAbiVersion.V0985);
+        Assert.Contains("0xE1000005", VhciNativeClient.MapAttachError(abiErr));
+    }
 }

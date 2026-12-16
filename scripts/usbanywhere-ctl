@@ -1057,6 +1057,36 @@ def unshare_device(busid):
 # DYNAMIC AUTO-UNBIND & CONTROL API (Zero-Host-Lockout)
 # ══════════════════════════════════════════════════════════════════════════════
 
+class IdleReleaseTracker:
+    """Releases bound Linux usbip-host devices if they sit idle (SDEV_ST_AVAILABLE) past idle_seconds."""
+
+    def __init__(self, idle_seconds: float = 60.0):
+        self._idle_seconds = float(idle_seconds)
+        self._idle_since: dict[str, float] = {}
+
+    def observe(self, busid: str, status_code: int, now: float | None = None) -> bool:
+        if self._idle_seconds <= 0:
+            self._idle_since.pop(busid, None)
+            return False
+        ts = time.monotonic() if now is None else float(now)
+        if status_code == 1:
+            first_seen = self._idle_since.get(busid)
+            if first_seen is None:
+                self._idle_since[busid] = ts
+                return False
+            if (ts - first_seen) >= self._idle_seconds:
+                self._idle_since.pop(busid, None)
+                return True
+            return False
+        self._idle_since.pop(busid, None)
+        return False
+
+    def prune(self, active_busids: set[str]) -> None:
+        for stale in list(self._idle_since.keys()):
+            if stale not in active_busids:
+                self._idle_since.pop(stale, None)
+
+
 def run_auto_unbind_daemon(interval=0.5, standalone=True):
     """
     Dynamic Auto-Unbind Watcher:
@@ -1070,6 +1100,7 @@ def run_auto_unbind_daemon(interval=0.5, standalone=True):
         print(f"Monitoring USB/IP client disconnects (Poll interval: {interval}s)...")
     
     prev_statuses = {}
+    idle_tracker = IdleReleaseTracker(idle_seconds=float(load_policy().get("idle_unbind_seconds", 60)))
     
     while True:
         try:
@@ -1081,6 +1112,7 @@ def run_auto_unbind_daemon(interval=0.5, standalone=True):
                     for stale in list(prev_statuses.keys()):
                         if stale not in current_set:
                             prev_statuses.pop(stale, None)
+                    idle_tracker.prune(current_set)
 
                     for entry in entries:
                         status_code = _get_usbip_host_status(entry)
@@ -1091,6 +1123,11 @@ def run_auto_unbind_daemon(interval=0.5, standalone=True):
                         # 2 = SDEV_ST_USED, 1 = SDEV_ST_AVAILABLE, 3 = SDEV_ST_ERROR
                         if (prev == 2 and status_code == 1) or status_code == 3:
                             print(f"{YELLOW}[Auto-Unbind] Releasing device {entry} (status {prev} -> {status_code}).{RESET}")
+                            unshare_device(entry)
+                            prev_statuses.pop(entry, None)
+                            continue
+                        if idle_tracker.observe(entry, status_code):
+                            print(f"{YELLOW}[Auto-Unbind] Idle timeout (>60s) for {entry}. Releasing...{RESET}")
                             unshare_device(entry)
                             prev_statuses.pop(entry, None)
                             continue
@@ -1336,6 +1373,84 @@ def run_tls_tunnel(listen_port: int = TLS_PORT, target_host: str = "127.0.0.1", 
         srv.close()
 
 
+class ControlRateLimiter:
+    """Sliding-window rate limiter & auth-failure lockout for TCP 3241 control clients."""
+
+    _LOOPBACK_IPS = frozenset({"127.0.0.1", "::1", "::ffff:127.0.0.1", ""})
+
+    def __init__(
+        self,
+        max_failures: int = 5,
+        failure_window: float = 60.0,
+        lockout_seconds: float = 300.0,
+        burst_limit: int = 30,
+        burst_window: float = 10.0,
+    ):
+        self._lock = threading.Lock()
+        self._max_failures = max_failures
+        self._failure_window = failure_window
+        self._lockout_seconds = lockout_seconds
+        self._burst_limit = burst_limit
+        self._burst_window = burst_window
+        self._failures: dict[str, list[float]] = {}
+        self._lockouts: dict[str, float] = {}
+        self._requests: dict[str, list[float]] = {}
+
+    @classmethod
+    def _is_loopback(cls, client_ip: str) -> bool:
+        return (client_ip or "").strip() in cls._LOOPBACK_IPS
+
+    def is_locked_out(self, client_ip: str, now: float | None = None) -> tuple[bool, int]:
+        if self._is_loopback(client_ip):
+            return False, 0
+        ts = time.monotonic() if now is None else float(now)
+        with self._lock:
+            until = self._lockouts.get(client_ip)
+            if until is None:
+                return False, 0
+            if ts >= until:
+                self._lockouts.pop(client_ip, None)
+                return False, 0
+            return True, max(1, int(until - ts))
+
+    def allow_request(self, client_ip: str, now: float | None = None) -> bool:
+        if self._is_loopback(client_ip):
+            return True
+        ts = time.monotonic() if now is None else float(now)
+        cutoff = ts - self._burst_window
+        with self._lock:
+            history = [t for t in self._requests.get(client_ip, []) if t > cutoff]
+            if len(history) >= self._burst_limit:
+                self._requests[client_ip] = history
+                return False
+            history.append(ts)
+            self._requests[client_ip] = history
+            return True
+
+    def record_auth_failure(self, client_ip: str, now: float | None = None) -> tuple[bool, int]:
+        if self._is_loopback(client_ip):
+            return False, 0
+        ts = time.monotonic() if now is None else float(now)
+        cutoff = ts - self._failure_window
+        with self._lock:
+            fails = [t for t in self._failures.get(client_ip, []) if t > cutoff]
+            fails.append(ts)
+            if len(fails) >= self._max_failures:
+                self._failures.pop(client_ip, None)
+                self._lockouts[client_ip] = ts + self._lockout_seconds
+                return True, int(self._lockout_seconds)
+            self._failures[client_ip] = fails
+            return False, 0
+
+    def record_auth_success(self, client_ip: str) -> None:
+        with self._lock:
+            self._failures.pop(client_ip, None)
+            self._lockouts.pop(client_ip, None)
+
+
+_CONTROL_RATE_LIMITER = ControlRateLimiter()
+
+
 def handle_control_client(sock, addr):
     """Handle incoming on-demand control command (TCP 3241)."""
     acquired = _CONTROL_SEMAPHORE.acquire(timeout=2.0)
@@ -1356,6 +1471,14 @@ def handle_control_client(sock, addr):
             return
 
         client_ip = addr[0] if addr else ""
+        locked, retry_after = _CONTROL_RATE_LIMITER.is_locked_out(client_ip)
+        if locked:
+            resp = json.dumps({"status": "RATE_LIMITED", "message": f"Too many failed attempts; retry in {retry_after}s", "retry_after": retry_after}) + "\n"
+            sock.sendall(resp.encode("utf-8"))
+            return
+        if not _CONTROL_RATE_LIMITER.allow_request(client_ip):
+            sock.sendall(b'{"status": "RATE_LIMITED", "message": "Rate limit exceeded"}\n')
+            return
         pol_auth = load_policy()
         if not is_client_ip_allowed(client_ip, pol_auth):
             resp = json.dumps({"status": "DENIED", "message": f"Client IP {client_ip} is not in host allowlist"}) + "\n"
@@ -1366,8 +1489,10 @@ def handle_control_client(sock, addr):
             code_arg = raw_parts[1] if len(raw_parts) > 1 else ""
             ok, tok, msg = _PAIRING_MGR.verify_pairing_code(code_arg)
             if not ok:
+                _CONTROL_RATE_LIMITER.record_auth_failure(client_ip)
                 sock.sendall((json.dumps({"status": "DENIED", "message": msg}) + "\n").encode("utf-8"))
                 return
+            _CONTROL_RATE_LIMITER.record_auth_success(client_ip)
             pol_save = dict(pol_auth)
             pol_save["control_token"] = tok
             save_policy(pol_save)
@@ -1387,9 +1512,12 @@ def handle_control_client(sock, addr):
             return
         auth_ok, parts = parse_authenticated_command(raw_parts, pol_auth)
         if not auth_ok or not parts:
+            _CONTROL_RATE_LIMITER.record_auth_failure(client_ip)
             resp = json.dumps({"status": "DENIED", "message": "Invalid or missing control token"}) + "\n"
             sock.sendall(resp.encode("utf-8"))
             return
+        if (pol_auth.get("control_token") or "").strip():
+            _CONTROL_RATE_LIMITER.record_auth_success(client_ip)
         cmd = parts[0].upper()
         if cmd == "PAIR_CREATE":
             is_loopback = client_ip in ("127.0.0.1", "::1", "::ffff:127.0.0.1")

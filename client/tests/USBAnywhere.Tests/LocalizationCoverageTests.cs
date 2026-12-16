@@ -124,4 +124,18 @@ public class LocalizationCoverageTests
         Assert.Equal("🌐 ZH", LocalizationService.GetLanguageBadge("zh-CN"));
         Assert.Equal("🌐 AR", LocalizationService.GetLanguageBadge("ar"));
     }
+
+    [Fact]
+    public void LanguageMenuItems_CoversAll15SupportedLanguages()
+    {
+        Assert.Equal(LocalizationService.SupportedLanguages.Length, LocalizationService.LanguageMenuItems.Length);
+        foreach (var lang in LocalizationService.SupportedLanguages)
+        {
+            Assert.Contains(LocalizationService.LanguageMenuItems,
+                item => item.Code == lang && !string.IsNullOrWhiteSpace(item.NativeName));
+        }
+        Assert.Equal(
+            string.Equals(LocalizationService.DetectSystemLanguage(), "en", StringComparison.OrdinalIgnoreCase),
+            LocalizationService.IsSystemEnglish());
+    }
 }

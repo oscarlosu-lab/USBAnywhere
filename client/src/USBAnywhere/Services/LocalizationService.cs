@@ -545,6 +545,28 @@ public partial class LocalizationService : ILocalizationService
         return lang.Length > 0 ? lang : DetectSystemLanguage();
     }
 
+    public static bool IsSystemEnglish() =>
+        string.Equals(DetectSystemLanguage(), "en", StringComparison.OrdinalIgnoreCase);
+
+    public static readonly (string Code, string NativeName)[] LanguageMenuItems =
+    [
+        ("en", "English"),
+        ("es", "Español"),
+        ("zh-CN", "简体中文"),
+        ("ja", "日本語"),
+        ("ko", "한국어"),
+        ("de", "Deutsch"),
+        ("fr", "Français"),
+        ("pt", "Português"),
+        ("hi", "हिन्दी"),
+        ("ar", "العربية"),
+        ("ru", "Русский"),
+        ("it", "Italiano"),
+        ("id", "Bahasa Indonesia"),
+        ("tr", "Türkçe"),
+        ("pl", "Polski")
+    ];
+
     /// <summary>Language button: switches between English and the system language.</summary>
     public static string ToggleLanguage(string current)
     {

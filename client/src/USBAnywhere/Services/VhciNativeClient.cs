@@ -18,7 +18,8 @@ namespace USBAnywhere.Services;
 public enum VhciAbiVersion
 {
     V0981 = 1,
-    V0982 = 2
+    V0982 = 2,
+    V0985 = 3
 }
 
 public enum VhciDeviceState
@@ -729,11 +730,14 @@ public static class VhciNativeClient
         unchecked((int)0xE1010002) or unchecked((int)0xE1020002) or
         unchecked((int)0xE1010004) or unchecked((int)0xE1020004);
 
+    public static bool IsUnsupportedDriverAbiError(int win32Error) => win32Error == UsbipErrorAbi;
+
     internal static string MapAttachError(int err) => err switch
     {
         ErrorSemTimeout or 10060 => $"VHCI attach timed out connecting to remote server (error {err}).",
         ErrorConnectionRefused or 10061 => $"VHCI attach failed: connection refused by remote USB/IP daemon (error {err}).",
         10051 => $"VHCI attach failed: remote network unreachable (error {err}).",
+        UsbipErrorAbi => "VHCI kernel driver ABI mismatch (0xE1000005); falling back to bundled usbip.exe CLI. Update USBAnywhere or the VHCI driver if this persists.",
         unchecked((int)0xE1010001) or unchecked((int)0xE1020001) => "VHCI attach failed: device not available on remote host (ST_NA).",
         unchecked((int)0xE1010002) or unchecked((int)0xE1020002) => "VHCI attach failed: device is already in use (ST_DEV_BUSY).",
         unchecked((int)0xE1010003) or unchecked((int)0xE1020003) => "VHCI attach failed: remote USB/IP device error (ST_DEV_ERR).",

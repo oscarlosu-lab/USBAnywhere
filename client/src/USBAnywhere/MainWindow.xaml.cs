@@ -1359,6 +1359,27 @@ public partial class MainWindow : Window
 
     private void BtnLanguage_Click(object sender, RoutedEventArgs e)
     {
+        if (LocalizationService.IsSystemEnglish() &&
+            string.Equals(_currentLanguage, "en", StringComparison.OrdinalIgnoreCase))
+        {
+            var menu = new System.Windows.Controls.ContextMenu();
+            foreach (var (code, nativeName) in LocalizationService.LanguageMenuItems)
+            {
+                var item = new System.Windows.Controls.MenuItem { Header = $"{nativeName} ({code})" };
+                item.Click += (_, _) =>
+                {
+                    _currentLanguage = code;
+                    _config.SetLanguage(_currentLanguage);
+                    UpdateUITexts();
+                    CheckDriverStatus();
+                };
+                menu.Items.Add(item);
+            }
+            menu.PlacementTarget = btnLanguage;
+            menu.IsOpen = true;
+            return;
+        }
+
         _currentLanguage = LocalizationService.ToggleLanguage(_currentLanguage);
         _config.SetLanguage(_currentLanguage);
         UpdateUITexts();

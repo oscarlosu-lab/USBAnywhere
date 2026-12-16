@@ -754,5 +754,33 @@ class TestClientSleepGuard(unittest.TestCase):
             with open(probe_file, "r", encoding="utf-8") as f:
                 self.assertEqual(f.read(), "1-1:1.0")
 
+    def test_control_rate_limiter_and_idle_release_tracker(self):
+        limiter = self.mod.ControlRateLimiter(max_failures=5, failure_window=60.0, lockout_seconds=300.0, burst_limit=30, burst_window=10.0)
+        remote_ip = "192.0.2.50"
+
+        for _ in range(30):
+            self.assertTrue(limiter.allow_request(remote_ip, now=100.0))
+        self.assertFalse(limiter.allow_request(remote_ip, now=100.0))
+
+        for i in range(4):
+            locked, _ = limiter.record_auth_failure(remote_ip, now=200.0 + i)
+            self.assertFalse(locked)
+        locked, retry = limiter.record_auth_failure(remote_ip, now=204.0)
+        self.assertTrue(locked)
+        self.assertEqual(retry, 300)
+        self.assertTrue(limiter.is_locked_out(remote_ip, now=250.0)[0])
+        self.assertFalse(limiter.is_locked_out("127.0.0.1", now=250.0)[0])
+
+        limiter.record_auth_success(remote_ip)
+        self.assertFalse(limiter.is_locked_out(remote_ip, now=250.0)[0])
+
+        tracker = self.mod.IdleReleaseTracker(idle_seconds=60.0)
+        self.assertFalse(tracker.observe("1-2", 1, now=10.0))
+        self.assertFalse(tracker.observe("1-2", 1, now=69.0))
+        self.assertFalse(tracker.observe("1-2", 2, now=70.0))
+        self.assertFalse(tracker.observe("1-2", 1, now=71.0))
+        self.assertTrue(tracker.observe("1-2", 1, now=131.0))
+
+
 if __name__ == "__main__":
     unittest.main()
