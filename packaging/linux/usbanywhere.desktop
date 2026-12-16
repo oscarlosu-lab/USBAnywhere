@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=USBAnywhere
+GenericName=USB-over-IP Client & Server
+Comment=Share and connect remote USB devices over LAN or VPN
+Exec=/usr/bin/usbanywhere
+Icon=usbanywhere
+Terminal=false
+Categories=Utility;Network;System;
+StartupNotify=true
+StartupWMClass=USBAnywhere.Linux
+Keywords=usb;usbip;virtualhere;network;laser;printer;

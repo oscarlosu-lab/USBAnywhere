@@ -1,0 +1,203 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="USBAnywhere.Linux.Views.MainWindow"
+        Title="USBAnywhere — Linux"
+        Width="1080"
+        Height="700"
+        MinWidth="920"
+        MinHeight="620"
+        Icon="avares://USBAnywhere.Linux/Assets/icon.ico"
+        FlowDirection="{Binding WindowFlowDirection}">
+
+  <Grid RowDefinitions="Auto,*,Auto" Margin="14">
+    <!-- Top Header -->
+    <Border Grid.Row="0" Padding="12" CornerRadius="8" Margin="0,0,0,10" BorderThickness="1" BorderBrush="#33888888">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Text="USBAnywhere" FontSize="20" FontWeight="Bold" />
+          <Border Background="#223B82F6" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+            <TextBlock Text="v3.7.0" FontSize="12" FontWeight="SemiBold" />
+          </Border>
+          <TextBlock Text="{Binding AppSubtitle}" Opacity="0.75" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Button Grid.Column="1" Content="{Binding ThemeButtonLabel}" Command="{Binding ToggleThemeCommand}" Margin="0,0,8,0" />
+        <Button Grid.Column="2" Content="{Binding LanguageBadge}" Command="{Binding ToggleLanguageCommand}" ToolTip.Tip="{Binding LanguageToggleLabel}" Margin="0,0,8,0" />
+        <Button Grid.Column="3" Content="{Binding DisconnectAllLabel}" Command="{Binding DetachAllCommand}" />
+      </Grid>
+    </Border>
+
+    <!-- Main Unified Tabs -->
+    <TabControl Grid.Row="1">
+      <!-- Tab 1: Client -->
+      <TabItem Header="{Binding TabClientLabel}">
+        <Grid RowDefinitions="Auto,*,Auto" Margin="6">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto,*,Auto" Margin="0,0,0,10">
+            <TextBox Grid.Column="0" Text="{Binding SubnetInput}" Watermark="{Binding SubnetPlaceholder}" Margin="0,0,8,0" />
+            <Button Grid.Column="1" Content="{Binding ScanLabel}" Command="{Binding ScanNetworkCommand}" Margin="0,0,12,0" />
+            <TextBox Grid.Column="2" Text="{Binding ManualHostInput}" Watermark="{Binding HostPlaceholder}" Margin="0,0,8,0" />
+            <Button Grid.Column="3" Content="{Binding RefreshLabel}" Command="{Binding QueryRemoteHostCommand}" />
+          </Grid>
+
+          <Grid Grid.Row="1" ColumnDefinitions="240,*">
+            <Border Grid.Column="0" BorderThickness="1" BorderBrush="#33888888" CornerRadius="6" Padding="8" Margin="0,0,10,0">
+              <Grid RowDefinitions="Auto,*">
+                <TextBlock Grid.Row="0" Text="Servers" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <ListBox Grid.Row="1" ItemsSource="{Binding DiscoveredServers}" SelectedItem="{Binding SelectedServer}" />
+              </Grid>
+            </Border>
+
+            <Border Grid.Column="1" BorderThickness="1" BorderBrush="#33888888" CornerRadius="6" Padding="8">
+              <Grid RowDefinitions="Auto,*,Auto">
+                <TextBlock Grid.Row="0" Text="{Binding RemoteDevicesLabel}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <ListBox Grid.Row="1" ItemsSource="{Binding RemoteDevices}" SelectedItem="{Binding SelectedRemoteDevice}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding DisplayLine}" FontFamily="Monospace" />
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                  <Button Content="{Binding ConnectLabel}" Command="{Binding AttachSelectedCommand}" />
+                  <Button Content="{Binding AddFavoriteLabel}" Command="{Binding AddFavoriteCommand}" />
+                  <TextBox Width="130" Text="{Binding PairingCodeInput}" Watermark="{Binding PairCodePlaceholder}" />
+                  <Button Content="{Binding PairConnectLabel}" Command="{Binding PairRemoteCommand}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+          </Grid>
+
+          <Border Grid.Row="2" BorderThickness="1" BorderBrush="#33888888" CornerRadius="6" Padding="8" Margin="0,10,0,0">
+            <Grid RowDefinitions="Auto,110,Auto">
+              <TextBlock Grid.Row="0" Text="{Binding AttachedPortsLabel}" FontWeight="SemiBold" Margin="0,0,0,4" />
+              <ListBox Grid.Row="1" ItemsSource="{Binding AttachedPorts}" SelectedItem="{Binding SelectedAttachedPort}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding Description}" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                <Button Content="{Binding DisconnectLabel}" Command="{Binding DetachSelectedCommand}" />
+                <Button Content="{Binding DisconnectAllLabel}" Command="{Binding DetachAllCommand}" />
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Grid>
+      </TabItem>
+
+      <!-- Tab 2: Server -->
+      <TabItem Header="{Binding TabServerLabel}">
+        <Grid RowDefinitions="Auto,*,Auto" Margin="6">
+          <Border Grid.Row="0" BorderThickness="1" BorderBrush="#33888888" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
+              <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <TextBlock Text="{Binding ServerStatusLabel}" FontWeight="Bold" />
+                <TextBlock Text="{Binding ServerLanIp}" Opacity="0.8" />
+              </StackPanel>
+              <Button Grid.Column="1" Content="{Binding ServerStartLabel}" Command="{Binding StartServerCommand}" Margin="0,0,6,0" />
+              <Button Grid.Column="2" Content="{Binding ServerStopLabel}" Command="{Binding StopServerCommand}" Margin="0,0,6,0" />
+              <Button Grid.Column="3" Content="{Binding ServerRestartLabel}" Command="{Binding RestartServerCommand}" Margin="0,0,6,0" />
+              <Button Grid.Column="4" Content="{Binding RefreshLabel}" Command="{Binding RefreshLocalCommand}" />
+            </Grid>
+          </Border>
+
+          <Border Grid.Row="1" BorderThickness="1" BorderBrush="#33888888" CornerRadius="6" Padding="8">
+            <Grid RowDefinitions="Auto,*">
+              <TextBlock Grid.Row="0" Text="{Binding LocalDevicesLabel}" FontWeight="SemiBold" Margin="0,0,0,6" />
+              <ListBox Grid.Row="1" ItemsSource="{Binding LocalDevices}" SelectedItem="{Binding SelectedLocalDevice}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <TextBlock Text="{Binding BusId}" FontWeight="Bold" FontFamily="Monospace" />
+                      <TextBlock Text="{Binding HardwareId}" FontFamily="Monospace" />
+                      <TextBlock Text="{Binding Description}" />
+                      <TextBlock Text="{Binding QuirkBadge}" Opacity="0.75" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+          </Border>
+
+          <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,10,0,0">
+            <Button Grid.Column="0" Content="{Binding ShareLabel}" Command="{Binding ShareSelectedCommand}" Margin="0,0,8,0" />
+            <Button Grid.Column="1" Content="{Binding UnshareLabel}" Command="{Binding UnshareSelectedCommand}" Margin="0,0,12,0" />
+            <TextBox Grid.Column="2" Text="{Binding GeneratedPairingSummary}" IsReadOnly="True" Margin="0,0,8,0" />
+            <Button Grid.Column="3" Content="{Binding PairGenerateLabel}" Command="{Binding GeneratePairingCommand}" />
+          </Grid>
+        </Grid>
+      </TabItem>
+
+      <!-- Tab 3: Favorites -->
+      <TabItem Header="{Binding TabFavoritesLabel}">
+        <Grid RowDefinitions="*,Auto" Margin="6">
+          <ListBox Grid.Row="0" ItemsSource="{Binding Favorites}" SelectedItem="{Binding SelectedFavorite}">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <TextBlock Text="{Binding ServerIP}" FontFamily="Monospace" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding BusId}" FontFamily="Monospace" />
+                  <TextBlock Text="{Binding HardwareId}" FontFamily="Monospace" />
+                  <TextBlock Text="{Binding Description}" />
+                  <CheckBox Content="VID:PID" IsChecked="{Binding MatchByHardwareId}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,10,0,0">
+            <Button Content="{Binding ConnectLabel}" Command="{Binding ConnectFavoriteCommand}" />
+            <Button Content="{Binding RemoveFavoriteLabel}" Command="{Binding RemoveFavoriteCommand}" />
+          </StackPanel>
+        </Grid>
+      </TabItem>
+
+      <!-- Tab 4: Settings & Logs -->
+      <TabItem Header="{Binding TabSettingsLabel}">
+        <Grid RowDefinitions="Auto,*" Margin="6">
+          <Border Grid.Row="0" BorderThickness="1" BorderBrush="#33888888" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <TextBlock Text="{Binding LanguageLabel}" VerticalAlignment="Center" Width="110" />
+                <ComboBox ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguageOption}" Width="220">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding DisplayName}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Content="{Binding LanguageToggleLabel}" Command="{Binding ToggleLanguageCommand}" />
+              </StackPanel>
+
+              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <TextBlock Text="{Binding ThemeLabel}" VerticalAlignment="Center" Width="110" />
+                <Button Content="{Binding ThemeButtonLabel}" Command="{Binding ToggleThemeCommand}" />
+                <CheckBox Content="{Binding MinimizeTrayLabel}" IsChecked="{Binding MinimizeToTray}" Margin="12,0,0,0" />
+              </StackPanel>
+
+              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Button Content="{Binding ExportDiagLabel}" Command="{Binding ExportDiagnosticsCommand}" />
+                <TextBlock Text="{Binding PolkitNoteLabel}" Opacity="0.75" VerticalAlignment="Center" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Row="1" BorderThickness="1" BorderBrush="#33888888" CornerRadius="6" Padding="8">
+            <Grid RowDefinitions="Auto,*">
+              <TextBlock Grid.Row="0" Text="{Binding ActivityLogLabel}" FontWeight="SemiBold" Margin="0,0,0,6" />
+              <ListBox Grid.Row="1" ItemsSource="{Binding ActivityLogs}" />
+            </Grid>
+          </Border>
+        </Grid>
+      </TabItem>
+    </TabControl>
+
+    <!-- Bottom Status Bar -->
+    <Border Grid.Row="2" Padding="8,6" Margin="0,8,0,0" CornerRadius="6" BorderThickness="1" BorderBrush="#33888888">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Text="USB/IP + Polkit" Opacity="0.7" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

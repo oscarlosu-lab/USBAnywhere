@@ -554,8 +554,10 @@ public partial class LocalizationService : ILocalizationService
     public static bool IsRightToLeft(string language) =>
         string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
 
+#if WINDOWS
     public static System.Windows.FlowDirection GetFlowDirection(string language) =>
         IsRightToLeft(language) ? System.Windows.FlowDirection.RightToLeft : System.Windows.FlowDirection.LeftToRight;
+#endif
 
     public static string GetLanguageBadge(string language) =>
         "🌐 " + (string.IsNullOrEmpty(language) ? "EN" : language.Split('-')[0].ToUpperInvariant());

@@ -16,12 +16,23 @@ package() {
     install -d "${pkgdir}/opt/usbanywhere" "${pkgdir}/usr/bin"
     cp -a "${srcdir}"/* "${pkgdir}/opt/usbanywhere/"
     rm -f "${pkgdir}/opt/usbanywhere/USBAnywhere-Linux-v${pkgver}.tar.gz"
-    if [[ -f "${pkgdir}/opt/usbanywhere/USBAnywhere" ]]; then
+    if [[ -f "${pkgdir}/opt/usbanywhere/USBAnywhere.Linux" ]]; then
+        chmod 755 "${pkgdir}/opt/usbanywhere/USBAnywhere.Linux"
+        ln -sf "/opt/usbanywhere/USBAnywhere.Linux" "${pkgdir}/usr/bin/usbanywhere"
+    elif [[ -f "${pkgdir}/opt/usbanywhere/USBAnywhere" ]]; then
         chmod 755 "${pkgdir}/opt/usbanywhere/USBAnywhere"
         ln -s "/opt/usbanywhere/USBAnywhere" "${pkgdir}/usr/bin/usbanywhere"
     fi
     if [[ -f "${pkgdir}/opt/usbanywhere/usbanywhere-ctl" ]]; then
         chmod 755 "${pkgdir}/opt/usbanywhere/usbanywhere-ctl"
         ln -s "/opt/usbanywhere/usbanywhere-ctl" "${pkgdir}/usr/bin/usbanywhere-ctl"
+        install -d "${pkgdir}/usr/local/bin"
+        ln -sf "/opt/usbanywhere/usbanywhere-ctl" "${pkgdir}/usr/local/bin/usbanywhere-ctl"
+    fi
+    if [[ -f "${pkgdir}/opt/usbanywhere/usbanywhere.desktop" ]]; then
+        install -Dm644 "${pkgdir}/opt/usbanywhere/usbanywhere.desktop" "${pkgdir}/usr/share/applications/usbanywhere.desktop"
+    fi
+    if [[ -f "${pkgdir}/opt/usbanywhere/com.oscarlosu.usbanywhere.policy" ]]; then
+        install -Dm644 "${pkgdir}/opt/usbanywhere/com.oscarlosu.usbanywhere.policy" "${pkgdir}/usr/share/polkit-1/actions/com.oscarlosu.usbanywhere.policy"
     fi
 }

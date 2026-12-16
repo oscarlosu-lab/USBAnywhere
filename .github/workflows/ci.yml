@@ -38,3 +38,28 @@ jobs:
 
       - name: Run Unit Tests (xUnit Suite)
         run: dotnet test USBAnywhere.sln -c Release --no-build --verbosity normal
+
+  build-linux-gui:
+    name: Build & Test Linux Desktop GUI (.NET 9 Avalonia)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET 9.0
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd5d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restore Linux GUI
+        run: dotnet restore linux/tests/USBAnywhere.Linux.Tests/USBAnywhere.Linux.Tests.csproj
+
+      - name: Build Linux GUI (Release)
+        run: dotnet build linux/src/USBAnywhere.Linux/USBAnywhere.Linux.csproj -c Release
+
+      - name: Run Linux GUI Tests
+        run: dotnet test linux/tests/USBAnywhere.Linux.Tests/USBAnywhere.Linux.Tests.csproj -c Release
+
+      - name: ShellCheck Linux Packaging Script
+        run: shellcheck --severity=error packaging/linux/build-linux-packages.sh

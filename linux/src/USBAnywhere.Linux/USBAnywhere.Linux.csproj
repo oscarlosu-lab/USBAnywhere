@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>USBAnywhere.Linux</AssemblyName>
+    <RootNamespace>USBAnywhere.Linux</RootNamespace>
+    <Version>3.7.0</Version>
+    <AssemblyVersion>3.7.0.0</AssemblyVersion>
+    <FileVersion>3.7.0.0</FileVersion>
+    <InformationalVersion>3.7.0</InformationalVersion>
+    <Description>Unified Linux Desktop Client and Server GUI for USBAnywhere</Description>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="USBAnywhere.Linux.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.23" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\..\client\src\USBAnywhere\Models\ConfigModels.cs" Link="Shared\Models\ConfigModels.cs" />
+    <Compile Include="..\..\..\client\src\USBAnywhere\Models\ServiceModels.cs" Link="Shared\Models\ServiceModels.cs" />
+    <Compile Include="..\..\..\client\src\USBAnywhere\Utils\InputValidator.cs" Link="Shared\Utils\InputValidator.cs" />
+    <Compile Include="..\..\..\client\src\USBAnywhere\Services\Interfaces\IConfigService.cs" Link="Shared\Services\Interfaces\IConfigService.cs" />
+    <Compile Include="..\..\..\client\src\USBAnywhere\Services\Interfaces\ILocalizationService.cs" Link="Shared\Services\Interfaces\ILocalizationService.cs" />
+    <Compile Include="..\..\..\client\src\USBAnywhere\Services\Interfaces\INetworkScanner.cs" Link="Shared\Services\Interfaces\INetworkScanner.cs" />
+    <Compile Include="..\..\..\client\src\USBAnywhere\Services\Interfaces\IUsbIdsService.cs" Link="Shared\Services\Interfaces\IUsbIdsService.cs" />
+    <Compile Include="..\..\..\client\src\USBAnywhere\Services\LocalizationService.cs" Link="Shared\Services\LocalizationService.cs" />
+    <Compile Include="..\..\..\client\src\USBAnywhere\Services\LocalizationService.Languages.cs" Link="Shared\Services\LocalizationService.Languages.cs" />
+    <Compile Include="..\..\..\client\src\USBAnywhere\Services\UsbQuirkDatabase.cs" Link="Shared\Services\UsbQuirkDatabase.cs" />
+    <Compile Include="..\..\..\client\src\USBAnywhere\Services\NetworkScanner.cs" Link="Shared\Services\NetworkScanner.cs" />
+    <Compile Include="..\..\..\client\src\USBAnywhere\Services\UsbIdsService.cs" Link="Shared\Services\UsbIdsService.cs" />
+    <Compile Include="..\..\..\client\src\USBAnywhere\Services\PairingClientService.cs" Link="Shared\Services\PairingClientService.cs" />
+    <Compile Include="..\..\..\client\src\USBAnywhere\Services\TlsTunnelBridge.cs" Link="Shared\Services\TlsTunnelBridge.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="..\..\..\client\src\USBAnywhere\Assets\icon.ico" Link="Assets\icon.ico" />
+    <Content Include="..\..\..\client\src\USBAnywhere\usb.ids" Link="usb.ids">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\..\client\src\USBAnywhere\usb.ids.extra" Link="usb.ids.extra">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>
