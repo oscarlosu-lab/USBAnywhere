@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
 
 using USBAnywhere.Models;
 
@@ -129,6 +130,10 @@ public static class KernelDiagnosticsService
             }
 
             File.WriteAllText(Path.Combine(staging, "summary.txt"), sb.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(
+                Path.Combine(staging, "hardware_fingerprint.json"),
+                BuildHardwareFingerprintJson(resolvedVersion, connectedDevices, persistentDevices),
+                new UTF8Encoding(false));
 
             if (File.Exists(targetZip))
                 File.Delete(targetZip);
@@ -139,6 +144,55 @@ public static class KernelDiagnosticsService
         {
             try { if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true); } catch { }
         }
+    }
+
+    public static string BuildHardwareFingerprintJson(
+        string appVersion,
+        IReadOnlyList<ConnectedDevice>? connectedDevices,
+        IReadOnlyList<VhciPersistentDevice>? persistentDevices,
+        DriverSafetyAdvisory? driverAdvisory = null)
+    {
+        var devices = new List<object>();
+        if (connectedDevices != null)
+        {
+            foreach (var d in connectedDevices)
+            {
+                string vidPid = (!string.IsNullOrWhiteSpace(d.VendorId) && !string.IsNullOrWhiteSpace(d.ProductId))
+                    ? $"{d.VendorId.Trim().ToLowerInvariant()}:{d.ProductId.Trim().ToLowerInvariant()}"
+                    : string.Empty;
+                var quirk = UsbQuirkDatabase.Resolve(vidPid, d.Description);
+                devices.Add(new
+                {
+                    vid_pid = vidPid,
+                    has_serial = !string.IsNullOrWhiteSpace(d.Serial),
+                    receive_mode = quirk.ForceLowLatency ? "low-latency" : "zero-copy",
+                    matched_quirk_id = quirk.MatchedQuirkId,
+                    force_low_latency = quirk.ForceLowLatency,
+                    no_prebind_reset = quirk.NoPrebindReset,
+                    post_attach_hook = quirk.PostAttachHook
+                });
+            }
+        }
+
+        var payload = new
+        {
+            schema_version = 1,
+            app_version = string.IsNullOrWhiteSpace(appVersion) ? "unknown" : appVersion,
+            os_platform = "windows",
+            os_build = Environment.OSVersion.Version.Build,
+            persistent_count = persistentDevices?.Count ?? 0,
+            driver_advisory = driverAdvisory == null
+                ? null
+                : new
+                {
+                    is_win11_25h2_or_newer = driverAdvisory.IsWin1125H2OrNewer,
+                    has_known_mdl_bug_risk = driverAdvisory.HasKnownMdlBugRisk,
+                    has_conflicting_filter_driver = driverAdvisory.HasConflictingFilterDriver
+                },
+            devices
+        };
+
+        return JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
     }
 
     private static void CopyFileShared(string sourcePath, string destinationPath)

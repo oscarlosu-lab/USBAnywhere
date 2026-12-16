@@ -686,10 +686,49 @@ class TestClientSleepGuard(unittest.TestCase):
             self.assertEqual(zip_path, os.path.abspath(out_zip))
             self.assertIn("summary.json", entries)
             self.assertIn("policy_redacted.json", entries)
+            self.assertIn("hardware_fingerprint.json", entries)
             with zipfile.ZipFile(zip_path, "r") as zf:
                 pol_raw = zf.read("policy_redacted.json").decode("utf-8")
                 self.assertNotIn("TOP_SECRET_123", pol_raw)
                 self.assertIn("<redacted>", pol_raw)
+
+    def test_no_prebind_reset_and_fingerprint_and_serial_sysfs(self):
+        import json
+        import tempfile
+        mod = _load_ctl_module()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dev_ch340 = os.path.join(tmpdir, "1-1")
+            dev_steam = os.path.join(tmpdir, "1-2")
+            os.makedirs(dev_ch340)
+            os.makedirs(dev_steam)
+            for name, val in [
+                ("idVendor", "1a86"),
+                ("idProduct", "7523"),
+                ("bcdDevice", "0264"),
+                ("bDeviceClass", "ff"),
+                ("manufacturer", "QinHeng"),
+                ("product", "CH340 Laser"),
+                ("serial", "SN-LASER-01"),
+            ]:
+                with open(os.path.join(dev_ch340, name), "w", encoding="utf-8") as f:
+                    f.write(val)
+            with open(os.path.join(dev_steam, "idVendor"), "w", encoding="utf-8") as f:
+                f.write("28de")
+            with open(os.path.join(dev_steam, "idProduct"), "w", encoding="utf-8") as f:
+                f.write("1142")
+
+            self.assertTrue(mod._is_no_prebind_reset_device("1-1", sysfs_root=tmpdir))
+            self.assertFalse(mod._is_no_prebind_reset_device("1-2", sysfs_root=tmpdir))
+
+            names = mod.collect_descriptor_names(sysfs_root=tmpdir)
+            self.assertEqual(names["1-1"]["serial"], "SN-LASER-01")
+
+            fp = mod.collect_hardware_fingerprint(sysfs_root=tmpdir)
+            raw_json = json.dumps(fp)
+            self.assertNotIn("SN-LASER-01", raw_json)
+            self.assertEqual(fp["devices"][0]["vid_pid"], "1a86:7523")
+            self.assertTrue(fp["devices"][0]["no_prebind_reset"])
+            self.assertTrue(fp["devices"][0]["has_serial"])
 
 if __name__ == "__main__":
     unittest.main()

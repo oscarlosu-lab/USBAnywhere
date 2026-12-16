@@ -50,6 +50,7 @@ public class UsbDevice
     
     public string ServerIP { get; set; } = string.Empty;
     public string Revision { get; set; } = string.Empty;
+    public string Serial { get; set; } = string.Empty;
 
     /// <summary>
     /// iManufacturer string descriptor reported by the server's Control API (optional,

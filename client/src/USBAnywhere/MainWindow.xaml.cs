@@ -2364,6 +2364,7 @@ public partial class MainWindow : Window
                 _currentReceiveMode,
                 device.HardwareId,
                 serverHostname: serverHost,
+                deviceSerial: device.Serial,
                 revision: device.Revision);
             if (result.Success)
             {

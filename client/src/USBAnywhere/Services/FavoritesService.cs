@@ -63,6 +63,10 @@ public class FavoritesService : IFavoritesService
             {
                 sameSerialFav.BusId = busId;
                 sameSerialFav.Description = description;
+                if (!string.IsNullOrWhiteSpace(revision))
+                {
+                    sameSerialFav.Revision = revision.Trim();
+                }
                 sameSerialFav.MatchByHardwareId = true;
                 _config.Save(config);
                 return new OperationResult { Success = true };
@@ -142,16 +146,23 @@ public class FavoritesService : IFavoritesService
             }
         }
 
+        UsbDevice? remapped = null;
         if (remoteDevices.Count > 0)
         {
             var exactBus = remoteDevices.FirstOrDefault(d =>
                 string.Equals(d.BusId, targetBusId, StringComparison.OrdinalIgnoreCase));
 
+            bool serialMatchesExact = string.IsNullOrWhiteSpace(favorite.DeviceSerial) ||
+                string.IsNullOrWhiteSpace(exactBus?.Serial) ||
+                string.Equals(exactBus.Serial, favorite.DeviceSerial, StringComparison.OrdinalIgnoreCase);
+
             bool busStillMatchesHardware = exactBus != null &&
                 (!favorite.MatchByHardwareId ||
-                 string.IsNullOrWhiteSpace(favorite.HardwareId) ||
-                 string.Equals(exactBus.HardwareId, favorite.HardwareId, StringComparison.OrdinalIgnoreCase));
+                 ((string.IsNullOrWhiteSpace(favorite.HardwareId) ||
+                   string.Equals(exactBus.HardwareId, favorite.HardwareId, StringComparison.OrdinalIgnoreCase)) &&
+                  serialMatchesExact));
 
+            UsbDevice? matchedDevice = null;
             if (favorite.MatchByHardwareId && !busStillMatchesHardware && !string.IsNullOrWhiteSpace(favorite.HardwareId))
             {
                 var matches = remoteDevices
@@ -164,32 +175,42 @@ public class FavoritesService : IFavoritesService
                 if (pool.Count == 0)
                     pool = matches;
 
-                UsbDevice? remapped = null;
                 if (pool.Count == 1)
                 {
-                    remapped = pool[0];
+                    matchedDevice = pool[0];
                 }
-                else if (pool.Count > 1 && !string.IsNullOrWhiteSpace(favorite.Revision))
+                else if (pool.Count > 1 && !string.IsNullOrWhiteSpace(favorite.DeviceSerial))
+                {
+                    var serialMatches = pool
+                        .Where(d => string.Equals(d.Serial, favorite.DeviceSerial, StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+                    if (serialMatches.Count == 1)
+                    {
+                        matchedDevice = serialMatches[0];
+                    }
+                }
+                if (matchedDevice == null && pool.Count > 1 && !string.IsNullOrWhiteSpace(favorite.Revision))
                 {
                     var revMatches = pool
                         .Where(d => string.Equals(d.Revision, favorite.Revision, StringComparison.OrdinalIgnoreCase))
                         .ToList();
                     if (revMatches.Count == 1)
                     {
-                        remapped = revMatches[0];
+                        matchedDevice = revMatches[0];
                     }
                 }
-                if (remapped == null && pool.Count > 1 && !string.IsNullOrWhiteSpace(favorite.Description))
+                if (matchedDevice == null && pool.Count > 1 && !string.IsNullOrWhiteSpace(favorite.Description))
                 {
                     var descMatches = pool
                         .Where(d => string.Equals(d.Description, favorite.Description, StringComparison.OrdinalIgnoreCase))
                         .ToList();
                     if (descMatches.Count == 1)
                     {
-                        remapped = descMatches[0];
+                        matchedDevice = descMatches[0];
                     }
                 }
 
+                remapped = matchedDevice;
                 if (remapped != null && !string.Equals(remapped.BusId, targetBusId, StringComparison.OrdinalIgnoreCase))
                 {
                     targetBusId = remapped.BusId;
@@ -211,10 +232,18 @@ public class FavoritesService : IFavoritesService
                 {
                     stored.ServerIP = targetIp;
                     stored.BusId = targetBusId;
+                    if (string.IsNullOrWhiteSpace(stored.DeviceSerial) && remapped != null && !string.IsNullOrWhiteSpace(remapped.Serial))
+                    {
+                        stored.DeviceSerial = remapped.Serial.Trim();
+                    }
                     _config.Save(config);
                 }
                 favorite.ServerIP = targetIp;
                 favorite.BusId = targetBusId;
+                if (string.IsNullOrWhiteSpace(favorite.DeviceSerial) && remapped != null && !string.IsNullOrWhiteSpace(remapped.Serial))
+                {
+                    favorite.DeviceSerial = remapped.Serial.Trim();
+                }
             }
             catch
             {

@@ -13,7 +13,8 @@ namespace USBAnywhere.Services;
 public sealed record DriverSafetyAdvisory(
     bool IsWin1125H2OrNewer,
     bool HasKnownMdlBugRisk,
-    string? WarningMessage);
+    string? WarningMessage,
+    bool HasConflictingFilterDriver = false);
 
 /// <summary>
 /// Industrial Driver Service - Manage USBIP drivers via Plug-and-Play Utility (pnputil)
@@ -21,7 +22,12 @@ public sealed record DriverSafetyAdvisory(
 /// </summary>
 public class DriverService : IDriverService
 {
+    private static readonly string[] KnownConflictingFilterNames = ["VBoxUSBMon", "VBoxUSB"];
+
     public static DriverSafetyAdvisory EvaluateDriverSafetyAdvisory(string? udeInfContent, Version? osVersion)
+        => EvaluateDriverSafetyAdvisory(udeInfContent, osVersion, upperFilters: null);
+
+    public static DriverSafetyAdvisory EvaluateDriverSafetyAdvisory(string? udeInfContent, Version? osVersion, IEnumerable<string>? upperFilters)
     {
         bool is25H2 = osVersion is { Major: >= 10, Build: >= 26200 };
         bool mdlRisk = false;
@@ -35,13 +41,31 @@ public class DriverService : IDriverService
             }
         }
 
+        var conflictingFilters = new List<string>();
+        if (upperFilters != null)
+        {
+            foreach (var f in upperFilters)
+            {
+                if (string.IsNullOrWhiteSpace(f)) continue;
+                var trimmed = f.Trim();
+                if (KnownConflictingFilterNames.Any(k => string.Equals(k, trimmed, StringComparison.OrdinalIgnoreCase)) &&
+                    !conflictingFilters.Contains(trimmed, StringComparer.OrdinalIgnoreCase))
+                {
+                    conflictingFilters.Add(trimmed);
+                }
+            }
+        }
+        bool hasConflict = conflictingFilters.Count > 0;
+
         var parts = new List<string>();
         if (is25H2)
             parts.Add("Windows 11 25H2+ detected: use clean PnP installation and avoid forced third-party driver overrides.");
         if (mdlRisk)
             parts.Add("Bundled usbip2_ude.inf predates 09/22/2026: verify MDL completion fix against PFN_LIST_CORRUPT (0x4E).");
+        if (hasConflict)
+            parts.Add($"Third-party USB filter detected ({string.Join(", ", conflictingFilters)}): if local or remote USB devices stall, temporarily test without the conflicting filter.");
 
-        return new DriverSafetyAdvisory(is25H2, mdlRisk, parts.Count > 0 ? string.Join(" ", parts) : null);
+        return new DriverSafetyAdvisory(is25H2, mdlRisk, parts.Count > 0 ? string.Join(" ", parts) : null, hasConflict);
     }
     public static readonly HashSet<string> KnownDevnodeHashes = new(StringComparer.OrdinalIgnoreCase)
     {

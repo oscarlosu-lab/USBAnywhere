@@ -258,6 +258,35 @@ def _has_interface_driver(busid, driver_name, sysfs_root="/sys/bus/usb/devices")
         pass
     return False
 
+_NO_PREBIND_RESET_VIDS = {"1a86", "0403", "067b", "2341", "2a03"}
+_NO_PREBIND_RESET_VIDPIDS = {"10c4:ea60", "10c4:ea70", "10c4:ea71", "0483:5740"}
+
+
+def _read_sysfs_hex4(path):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            val = f.read().strip().lower()
+        return val if len(val) == 4 else ""
+    except OSError:
+        return ""
+
+
+def _is_no_prebind_reset_device(busid, sysfs_root="/sys/bus/usb/devices"):
+    """Return True for serial/CNC/laser/3D-printer controllers where pre-bind USB reset drops state."""
+    if not is_valid_busid(busid):
+        return False
+    dev_dir = os.path.join(sysfs_root, busid.strip())
+    vid = _read_sysfs_hex4(os.path.join(dev_dir, "idVendor"))
+    pid = _read_sysfs_hex4(os.path.join(dev_dir, "idProduct"))
+    if not vid:
+        return False
+    if vid in _NO_PREBIND_RESET_VIDS:
+        return True
+    if pid and f"{vid}:{pid}" in _NO_PREBIND_RESET_VIDPIDS:
+        return True
+    return False
+
+
 def _is_steam_controller_device(busid, sysfs_root="/sys/bus/usb/devices"):
     """Return True if the USB device at busid is Valve hardware (e.g. Steam Controller / dongle 28de)."""
     if not is_valid_busid(busid):
@@ -726,9 +755,9 @@ def _read_descriptor_string(path):
 
 
 def collect_descriptor_names(sysfs_root="/sys/bus/usb/devices"):
-    """Map busid -> {"manufacturer", "product"} from the devices' own iManufacturer /
-    iProduct string descriptors (Linux sysfs). Clients use them only as a naming
-    fallback when the VID:PID is missing from usb.ids and usb.ids.extra."""
+    """Map busid -> {"manufacturer", "product", "serial"} from the devices' own string
+    descriptors (Linux sysfs). Clients use manufacturer/product as a naming fallback and
+    serial for twin-device disambiguation."""
     names = {}
     try:
         entries = sorted(os.listdir(sysfs_root))
@@ -738,13 +767,54 @@ def collect_descriptor_names(sysfs_root="/sys/bus/usb/devices"):
         if not _DESCRIPTOR_BUSID_RE.match(entry):
             continue
         info = {}
-        for key in ("manufacturer", "product"):
+        for key in ("manufacturer", "product", "serial"):
             value = _read_descriptor_string(os.path.join(sysfs_root, entry, key))
             if value:
                 info[key] = value
         if info:
             names[entry] = info
     return names
+
+
+def collect_hardware_fingerprint(sysfs_root="/sys/bus/usb/devices"):
+    """Build an anonymous hardware compatibility fingerprint (no IPs, hostnames, paths, or raw serials)."""
+    devices = []
+    try:
+        entries = sorted(os.listdir(sysfs_root))
+    except OSError:
+        entries = []
+    for entry in entries:
+        if not _DESCRIPTOR_BUSID_RE.match(entry):
+            continue
+        dev_dir = os.path.join(sysfs_root, entry)
+        vid = _read_sysfs_hex4(os.path.join(dev_dir, "idVendor"))
+        pid = _read_sysfs_hex4(os.path.join(dev_dir, "idProduct"))
+        if not vid or not pid:
+            continue
+        bcd = _read_sysfs_hex4(os.path.join(dev_dir, "bcdDevice"))
+        usb_class = ""
+        try:
+            with open(os.path.join(dev_dir, "bDeviceClass"), "r", encoding="utf-8") as f:
+                usb_class = f.read().strip().lower()
+        except OSError:
+            pass
+        if usb_class == "09":
+            continue
+        has_serial = bool(_read_descriptor_string(os.path.join(dev_dir, "serial")))
+        devices.append({
+            "vid_pid": f"{vid}:{pid}",
+            "bcd_device": bcd,
+            "usb_class": usb_class,
+            "has_serial": has_serial,
+            "no_prebind_reset": _is_no_prebind_reset_device(entry, sysfs_root=sysfs_root),
+            "is_steam": (vid == "28de"),
+        })
+    return {
+        "schema_version": 1,
+        "version": VERSION,
+        "os_platform": "linux" if IS_LINUX else ("darwin" if IS_MACOS else platform.system().lower()),
+        "devices": devices,
+    }
 
 
 _busid_locks = {}
@@ -787,10 +857,16 @@ def _share_device_linux(busid, bin_path, reset_device=False):
             return False
 
         pol = load_policy()
+        no_auto_reset = _is_no_prebind_reset_device(busid)
         is_steam_dev = pol.get("reset_steam_before_bind", True) and _is_steam_controller_device(busid)
         if is_steam_dev:
             _unbind_hid_steam_linux(busid)
-        if reset_device or is_steam_dev or (pol.get("reset_xpad_before_bind", True) and _has_interface_driver(busid, "xpad")):
+        if reset_device and no_auto_reset:
+            print(f"{YELLOW}! Explicit --reset requested for serial/CNC device {busid}; proceeding as requested.{RESET}")
+        should_auto_reset = (not no_auto_reset) and (
+            is_steam_dev or (pol.get("reset_xpad_before_bind", True) and _has_interface_driver(busid, "xpad"))
+        )
+        if reset_device or should_auto_reset:
             if _reset_usb_device_linux(busid):
                 time.sleep(0.3)
                 _wait_udev_settle(2)
@@ -1553,6 +1629,9 @@ def export_diagnostics_bundle(output_path=None):
 
         zf.writestr("policy_redacted.json", json.dumps(pol, indent=2, ensure_ascii=False))
         written_entries.append("policy_redacted.json")
+
+        zf.writestr("hardware_fingerprint.json", json.dumps(collect_hardware_fingerprint(), indent=2, ensure_ascii=False))
+        written_entries.append("hardware_fingerprint.json")
 
         if IS_LINUX:
             captures = {
