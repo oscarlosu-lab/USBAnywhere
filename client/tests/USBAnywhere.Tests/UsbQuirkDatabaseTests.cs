@@ -182,6 +182,7 @@ public class UsbQuirkDatabaseTests
         private AppConfig _config = config;
         public AppConfig Load() => _config;
         public void Save(AppConfig config) => _config = config;
+        public void SetLanguage(string language) { }
     }
 
     private sealed class StubUsbipService(List<UsbDevice> remoteDevices) : IUsbipService
