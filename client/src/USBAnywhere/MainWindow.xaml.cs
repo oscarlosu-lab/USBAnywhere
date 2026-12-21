@@ -59,6 +59,8 @@ public partial class MainWindow : Window
     private Forms.ToolStripMenuItem? _trayScanItem;
     private Forms.ToolStripMenuItem? _trayDisconnectAllItem;
     private Forms.ToolStripMenuItem? _trayStartMinimizedItem;
+    private Forms.ToolStripMenuItem? _trayStartWithWindowsItem;
+    private Forms.ToolStripMenuItem? _trayNotificationsItem;
     private Forms.ToolStripMenuItem? _trayAutoDetachOnSleepItem;
     private Forms.ToolStripMenuItem? _trayShowItem;
     private Forms.ToolStripMenuItem? _trayExitItem;
@@ -119,7 +121,7 @@ public partial class MainWindow : Window
         _vpn = vpn;
         _usbIds = usbIds;
         _connectionMonitor = connectionMonitor;
-        _notificationService = notificationService ?? new NotificationService();
+        _notificationService = notificationService ?? new NotificationService(_config);
         _env = env;
 
         InitializeComponent();
@@ -349,6 +351,39 @@ public partial class MainWindow : Window
                 Dispatcher.Invoke(() => chkStartMinimized.IsChecked = cfg.StartMinimized);
             };
             trayMenu.Items.Add(_trayStartMinimizedItem);
+
+            _trayStartWithWindowsItem = new Forms.ToolStripMenuItem(_localization.GetText("tray_start_windows", _currentLanguage))
+            {
+                CheckOnClick = true,
+                Checked = _config.Load().StartWithWindows || ClientStartupService.IsRegistered()
+            };
+            _trayStartWithWindowsItem.Click += (s, e) =>
+            {
+                bool enable = _trayStartWithWindowsItem.Checked;
+                bool ok = enable ? ClientStartupService.Register() : ClientStartupService.Unregister();
+                if (!ok)
+                {
+                    _trayStartWithWindowsItem.Checked = !enable;
+                    return;
+                }
+                var cfg = _config.Load();
+                cfg.StartWithWindows = enable;
+                _config.Save(cfg);
+            };
+            trayMenu.Items.Add(_trayStartWithWindowsItem);
+
+            _trayNotificationsItem = new Forms.ToolStripMenuItem(_localization.GetText("tray_notifications", _currentLanguage))
+            {
+                CheckOnClick = true,
+                Checked = _config.Load().ShowNotifications
+            };
+            _trayNotificationsItem.Click += (s, e) =>
+            {
+                var cfg = _config.Load();
+                cfg.ShowNotifications = _trayNotificationsItem.Checked;
+                _config.Save(cfg);
+            };
+            trayMenu.Items.Add(_trayNotificationsItem);
 
             _trayAutoDetachOnSleepItem = new Forms.ToolStripMenuItem(_localization.GetText("tray_auto_detach_sleep", _currentLanguage))
             {
@@ -1545,6 +1580,8 @@ public partial class MainWindow : Window
         if (_trayScanItem != null) _trayScanItem.Text = _localization.GetText("tray_scan", _currentLanguage);
         if (_trayDisconnectAllItem != null) _trayDisconnectAllItem.Text = _localization.GetText("tray_disconnect_all", _currentLanguage);
         if (_trayStartMinimizedItem != null) _trayStartMinimizedItem.Text = _localization.GetText("tray_start_minimized", _currentLanguage);
+        if (_trayStartWithWindowsItem != null) _trayStartWithWindowsItem.Text = _localization.GetText("tray_start_windows", _currentLanguage);
+        if (_trayNotificationsItem != null) _trayNotificationsItem.Text = _localization.GetText("tray_notifications", _currentLanguage);
         if (_trayAutoDetachOnSleepItem != null) _trayAutoDetachOnSleepItem.Text = _localization.GetText("tray_auto_detach_sleep", _currentLanguage);
         if (_trayShowItem != null) _trayShowItem.Text = _localization.GetText("tray_show", _currentLanguage);
         if (_trayExitItem != null) _trayExitItem.Text = _localization.GetText("tray_exit", _currentLanguage);

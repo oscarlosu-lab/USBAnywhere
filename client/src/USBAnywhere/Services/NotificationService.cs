@@ -12,9 +12,31 @@ namespace USBAnywhere.Services;
 public class NotificationService : INotificationService
 {
     private static readonly string AppVersion =
-        typeof(NotificationService).Assembly.GetName().Version?.ToString(3) ?? "3.6.8";
+        typeof(NotificationService).Assembly.GetName().Version?.ToString(3) ?? "3.7.0";
 
+    private readonly IConfigService? _configService;
     private Forms.NotifyIcon? _fallbackIcon;
+
+    public NotificationService() : this(null)
+    {
+    }
+
+    public NotificationService(IConfigService? configService)
+    {
+        _configService = configService;
+    }
+
+    public bool ShouldDisplayNotifications()
+    {
+        try
+        {
+            return _configService?.Load().ShowNotifications ?? true;
+        }
+        catch
+        {
+            return true;
+        }
+    }
 
     public void SetFallbackIcon(Forms.NotifyIcon? icon)
     {
@@ -23,6 +45,9 @@ public class NotificationService : INotificationService
 
     public void ShowNotification(string title, string message, NotificationType type = NotificationType.Info)
     {
+        if (!ShouldDisplayNotifications())
+            return;
+
         try
         {
             var iconPrefix = type switch

@@ -19,6 +19,8 @@ public class AppConfig
     public bool AutoConnectFavorites { get; set; } = true;
     public bool MinimizeToTray { get; set; } = true;
     public bool StartMinimized { get; set; } = false;
+    public bool StartWithWindows { get; set; } = false;
+    public bool ShowNotifications { get; set; } = true;
     public string? LastServerIP { get; set; }
     public string DefaultReceiveMode { get; set; } = "low-latency";
     public bool AutoDetachOnExit { get; set; } = true;
