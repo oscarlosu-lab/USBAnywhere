@@ -1,5 +1,14 @@
 # CHANGELOG - USBAnywhere
 
+## [3.7.1] - 2026-12-24
+
+### Added & Fixed
+- **Protocol Framing & High-Speed `bInterval` Safety (`UsbipWireGuard`)**: Added zero-allocation payload/URB bounds checks and exponential High-Speed `bInterval` microframe helpers with unit tests (`UsbipWireGuardTests`).
+- **Windows Tray Autostart & Notification Controls (`ClientStartupService`, `NotificationService`)**: Added system-tray toggles for **Start with Windows** and **Desktop notifications** localized across all 15 languages (`ClientStartupAndNotificationTests`).
+- **Synced Ecosystem Submodules (`v3.6.1`)**:
+  - `server-windows` (`USBAnywhere-Server v3.6.1`): Zero-alloc `UsbipWireGuard`, macOS Swift `.app` bundle with conditional Developer ID signing/notarization, LaunchAgent support, `FragmentedStreamBuffer`, `EINTR` retry, `EndpointPauseCoordinator` protecting `EP0`, HS HID `bInterval` fixes, and `CsWin32 0.3.382`.
+  - `server-android` (`USBAnywhere-Android v3.6.1`): Fragmented TCP URB framing (`readFully`), strict `OP_REP_DEVLIST` bounds validation, HS `bInterval` clamping, and `androidx.core:core-ktx 1.20.0`.
+
 ## [3.7.0] - 2026-12-16
 
 ### Added & Fixed
