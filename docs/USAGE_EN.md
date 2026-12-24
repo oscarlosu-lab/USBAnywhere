@@ -206,6 +206,7 @@ When closing the application, shutting down Windows (`AutoDetachOnExit: true`), 
 
 - **Install**: Cleans up any stale virtual nodes and installs the Microsoft WHQL-certified drivers (`usbip2_filter.inf` and `usbip2_ude.inf`), instantiating the `ROOT\USBIP_WIN2\UDE` virtual host controller.
 - **Uninstall**: Detaches active USB/IP devices first, removes the virtual UDE node, and safely removes DriverStore packages in two stages without disrupting physical USB 3.0 Root Hubs or third-party virtual adapters (such as Parsec).
+- **Temporary driver** (checkbox, off by default): installs the drivers when USBAnywhere starts if they are not active and, on exit, detaches all devices and uninstalls them. Only drivers installed by that same session are removed; drivers that were already installed are left untouched. If the app terminates unexpectedly, the drivers stay installed until the next run.
 
 ## 🛡️ Kernel Boot Persistence, Custom Serials, Hub Ports & Diagnostics (`v3.5.0`)
 

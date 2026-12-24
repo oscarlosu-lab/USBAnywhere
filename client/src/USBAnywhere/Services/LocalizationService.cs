@@ -181,6 +181,8 @@ public partial class LocalizationService : ILocalizationService
                 ["chk_local_api"] = "API Local :13241",
                 ["btn_copy_token"] = "📋 Token",
                 ["chk_session_isolation"] = "Aislamiento de sesión",
+                ["chk_temp_driver"] = "Driver temporal",
+                ["tooltip_temp_driver"] = "Instala los drivers al abrir USBAnywhere y los desinstala al cerrarlo (solo si los instaló esta sesión)",
                 ["tray_show"] = "Mostrar USBAnywhere",
                 ["tray_exit"] = "Salir",
                 ["tray_minimized"] = "Minimizado en la bandeja del sistema",
@@ -239,6 +241,8 @@ public partial class LocalizationService : ILocalizationService
                 ["log_uninstalling_drivers"] = "Desinstalando drivers...",
                 ["log_drivers_uninstalled"] = "Drivers desinstalados exitosamente",
                 ["log_uninstall_drivers_failed"] = "Fallo al desinstalar drivers",
+                ["log_temp_driver_installing"] = "Driver temporal: instalando drivers...",
+                ["log_temp_driver_uninstalling"] = "Driver temporal: desinstalando drivers...",
 
                 // UI language rollout (15 languages)
                 ["ui_admin_elevate_failed"] = "No se pudo elevar a administrador:\n{0}",
@@ -426,6 +430,8 @@ public partial class LocalizationService : ILocalizationService
                 ["chk_local_api"] = "Local API :13241",
                 ["btn_copy_token"] = "📋 Token",
                 ["chk_session_isolation"] = "Session isolation",
+                ["chk_temp_driver"] = "Temporary driver",
+                ["tooltip_temp_driver"] = "Installs the drivers when USBAnywhere starts and uninstalls them on exit (only if this session installed them)",
                 ["tray_show"] = "Show USBAnywhere",
                 ["tray_exit"] = "Exit",
                 ["tray_minimized"] = "Minimized to system tray",
@@ -484,6 +490,8 @@ public partial class LocalizationService : ILocalizationService
                 ["log_uninstalling_drivers"] = "Uninstalling drivers...",
                 ["log_drivers_uninstalled"] = "Drivers uninstalled successfully",
                 ["log_uninstall_drivers_failed"] = "Failed to uninstall drivers",
+                ["log_temp_driver_installing"] = "Temporary driver: installing drivers...",
+                ["log_temp_driver_uninstalling"] = "Temporary driver: uninstalling drivers...",
 
                 // UI language rollout (15 languages)
                 ["ui_admin_elevate_failed"] = "Could not elevate to administrator:\n{0}",
