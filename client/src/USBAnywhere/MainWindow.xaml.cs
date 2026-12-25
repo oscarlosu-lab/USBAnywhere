@@ -67,6 +67,8 @@ public partial class MainWindow : Window
     private bool _autoScanStarted;
     private bool _isFirstStartup = true;
     private CancellationTokenSource? _vhciListenerCts;
+    private Task? _vhciListenerTask;
+    private bool _driverInstalledThisSession;
     private long _vhciRefreshVersion;
     private readonly List<string> _availableSubnets = new();
     private readonly SemaphoreSlim _disconnectAllLock = new(1, 1);
@@ -547,6 +549,7 @@ public partial class MainWindow : Window
     {
         if (_autoScanStarted) return;
         _autoScanStarted = true;
+        await InstallTemporaryDriverIfNeededAsync();
         StartVhciDeviceStateListener();
         var config = _config.Load();
         if (config.AutoScanOnStart)
@@ -1215,6 +1218,13 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ChkTempDriver_Click(object sender, RoutedEventArgs e)
+    {
+        var cfg = _config.Load();
+        cfg.TemporaryDriverMode = chkTempDriver.IsChecked == true;
+        _config.Save(cfg);
+    }
+
     private void BtnPair_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new Views.PairServerDialog(_config, txtServerIP.Text, _localization, _currentLanguage) { Owner = this };
@@ -1360,6 +1370,7 @@ public partial class MainWindow : Window
     private async Task GracefulShutdownAsync()
     {
         _isShuttingDown = true;
+        bool removeTemporaryDriver = false;
         try
         {
             CleanupIpcAndHotkey();
@@ -1371,7 +1382,8 @@ public partial class MainWindow : Window
             config.LastServerIP = txtServerIP.Text;
             config.Favorites = _favorites.GetFavorites().ToList();
             _config.Save(config);
-            if (config.AutoDetachOnExit)
+            removeTemporaryDriver = config.TemporaryDriverMode && _driverInstalledThisSession;
+            if (config.AutoDetachOnExit || removeTemporaryDriver)
             {
                 AddLocalizedLog("Info", "log_detaching_on_exit");
                 await _usbip.DetachAllConnectedDevicesAsync();
@@ -1383,6 +1395,10 @@ public partial class MainWindow : Window
         }
         finally
         {
+            if (removeTemporaryDriver)
+            {
+                await RemoveTemporaryDriverAsync();
+            }
             _trayIcon?.Dispose();
             System.Windows.Application.Current.Shutdown();
         }
@@ -1572,6 +1588,8 @@ public partial class MainWindow : Window
 
         chkStartMinimized.Content = _localization.GetText("chk_start_minimized", _currentLanguage);
         chkAutoDetachOnSleep.Content = _localization.GetText("chk_auto_detach_sleep", _currentLanguage);
+        chkTempDriver.Content = _localization.GetText("chk_temp_driver", _currentLanguage);
+        chkTempDriver.ToolTip = _localization.GetText("tooltip_temp_driver", _currentLanguage);
         chkLocalApi.Content = _localization.GetText("chk_local_api", _currentLanguage);
         btnCopyApiToken.Content = _localization.GetText("btn_copy_token", _currentLanguage);
         chkSessionIsolation.Content = _localization.GetText("chk_session_isolation", _currentLanguage);
@@ -1971,6 +1989,44 @@ public partial class MainWindow : Window
         }
     }
 
+    private async Task InstallTemporaryDriverIfNeededAsync()
+    {
+        try
+        {
+            if (!_config.Load().TemporaryDriverMode || await _drivers.IsDriverInstalledAsync())
+                return;
+
+            // Flag the session before installing so a partial install is also cleaned up on exit.
+            _driverInstalledThisSession = true;
+            AddLocalizedLog("Info", "log_temp_driver_installing");
+            if (await _drivers.InstallDriverAsync())
+                AddLocalizedLog("Success", "log_drivers_installed");
+            else
+                AddLocalizedLog("Error", "log_install_drivers_failed");
+            CheckDriverStatus();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[TemporaryDriver] Install error: {ex.Message}");
+        }
+    }
+
+    private async Task RemoveTemporaryDriverAsync()
+    {
+        try
+        {
+            // The device-state listener keeps a handle open on the VHCI device; release it before removing the node.
+            await StopVhciDeviceStateListenerAsync();
+            AddLocalizedLog("Info", "log_temp_driver_uninstalling");
+            if (!await _drivers.UninstallDriverAsync())
+                AddLocalizedLog("Error", "log_uninstall_drivers_failed");
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[TemporaryDriver] Uninstall error: {ex.Message}");
+        }
+    }
+
     #endregion
 
     #region Log
@@ -2047,6 +2103,7 @@ public partial class MainWindow : Window
         chkAutoDetachOnSleep.IsChecked = config.AutoDetachOnSleep;
         if (_trayAutoDetachOnSleepItem != null)
             _trayAutoDetachOnSleepItem.Checked = config.AutoDetachOnSleep;
+        chkTempDriver.IsChecked = config.TemporaryDriverMode;
         chkLocalApi.IsChecked = config.LocalApiEnabled;
         chkSessionIsolation.IsChecked = config.EnforceSessionIsolation;
 
@@ -3044,7 +3101,7 @@ public partial class MainWindow : Window
         var cts = new CancellationTokenSource();
         _vhciListenerCts = cts;
 
-        _ = Task.Run(async () =>
+        _vhciListenerTask = Task.Run(async () =>
         {
             try
             {
@@ -3081,6 +3138,17 @@ public partial class MainWindow : Window
                 Debug.WriteLine($"[VhciListener] {ex.Message}");
             }
         });
+    }
+
+    private async Task StopVhciDeviceStateListenerAsync()
+    {
+        var cts = _vhciListenerCts;
+        if (cts == null)
+            return;
+
+        cts.Cancel();
+        if (_vhciListenerTask != null)
+            await Task.WhenAny(_vhciListenerTask, Task.Delay(3000));
     }
 
     #endregion

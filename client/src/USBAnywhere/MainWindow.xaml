@@ -248,6 +248,10 @@
                         <CheckBox x:Name="chkAutoDetachOnSleep" Content="Desconectar al suspender"
                                   FontSize="12" Foreground="{DynamicResource ForegroundSecondary}"
                                   Margin="0,2,0,0" Cursor="Hand" Click="ChkAutoDetachOnSleep_Click"/>
+                        <CheckBox x:Name="chkTempDriver" Content="Driver temporal"
+                                  ToolTip="Instala los drivers al abrir USBAnywhere y los desinstala al cerrarlo (solo si los instaló esta sesión)"
+                                  FontSize="12" Foreground="{DynamicResource ForegroundSecondary}"
+                                  Margin="0,2,0,0" Cursor="Hand" Click="ChkTempDriver_Click"/>
                         <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                             <CheckBox x:Name="chkLocalApi" Content="API Local :13241"
                                       FontSize="11.5" Foreground="{DynamicResource ForegroundSecondary}"
