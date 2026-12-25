@@ -58,9 +58,6 @@ public static class CliTargetResolver
         string trimmed = serverTarget?.Trim() ?? string.Empty;
         if (string.IsNullOrEmpty(trimmed)) return null;
 
-        if (IPAddress.TryParse(trimmed, out _))
-            return trimmed;
-
         if (InputValidator.IsValidMacAddress(trimmed))
         {
             string arpText = arpOutputProvider != null
@@ -69,40 +66,59 @@ public static class CliTargetResolver
             return ResolveMacFromArpTable(arpText, trimmed);
         }
 
+        int explicitPort = InputValidator.DefaultUsbipPort;
+        string rawHost = trimmed;
+        if (InputValidator.TryParseHostAndPort(trimmed, out var parsedHost, out var parsedPort))
+        {
+            rawHost = parsedHost;
+            explicitPort = parsedPort;
+        }
+
+        if (IPAddress.TryParse(rawHost, out _))
+            return InputValidator.FormatHostPort(rawHost, explicitPort);
+
         if (config != null)
         {
             var paired = config.PairedServers.FirstOrDefault(p =>
-                string.Equals(p.ServerName, trimmed, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(p.Host, trimmed, StringComparison.OrdinalIgnoreCase));
+                string.Equals(p.ServerName, rawHost, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(p.Host, rawHost, StringComparison.OrdinalIgnoreCase));
             if (paired != null && InputValidator.IsValidHost(paired.Host))
-                return paired.Host;
+            {
+                int effectivePort = explicitPort != InputValidator.DefaultUsbipPort
+                    ? explicitPort
+                    : (InputValidator.IsValidTcpPort(paired.UsbipPort) ? paired.UsbipPort : InputValidator.DefaultUsbipPort);
+                return InputValidator.FormatHostPort(paired.Host, effectivePort);
+            }
 
             var fav = config.Favorites.FirstOrDefault(f =>
                 !string.IsNullOrWhiteSpace(f.ServerHostname) &&
-                string.Equals(f.ServerHostname, trimmed, StringComparison.OrdinalIgnoreCase));
-            if (fav != null && InputValidator.IsValidHost(fav.ServerIP))
-                return fav.ServerIP;
+                string.Equals(f.ServerHostname, rawHost, StringComparison.OrdinalIgnoreCase));
+            if (fav != null && InputValidator.TryParseHostAndPort(fav.ServerIP, out var favHost, out var favPort))
+            {
+                int effectivePort = explicitPort != InputValidator.DefaultUsbipPort ? explicitPort : favPort;
+                return InputValidator.FormatHostPort(favHost, effectivePort);
+            }
         }
 
-        if (!InputValidator.IsValidHost(trimmed))
+        if (!InputValidator.IsValidHost(rawHost))
             return null;
 
         try
         {
             var addresses = dnsResolver != null
-                ? await dnsResolver(trimmed)
-                : await Dns.GetHostAddressesAsync(trimmed);
+                ? await dnsResolver(rawHost)
+                : await Dns.GetHostAddressesAsync(rawHost);
             var ipv4 = addresses.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);
-            if (ipv4 != null) return ipv4.ToString();
+            if (ipv4 != null) return InputValidator.FormatHostPort(ipv4.ToString(), explicitPort);
             var first = addresses.FirstOrDefault();
-            if (first != null) return first.ToString();
+            if (first != null) return InputValidator.FormatHostPort(first.ToString(), explicitPort);
         }
         catch (Exception)
         {
             // Fall back to the raw hostname so downstream usbip/TCP layers can attempt resolution if applicable
         }
 
-        return trimmed;
+        return InputValidator.FormatHostPort(rawHost, explicitPort);
     }
 
     public static string? ResolveDeviceBusId(string deviceTarget, IEnumerable<UsbDevice>? devices)

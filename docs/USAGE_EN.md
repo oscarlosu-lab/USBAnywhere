@@ -221,6 +221,7 @@ When closing the application, shutting down Windows (`AutoDetachOnExit: true`), 
 - **Multi-Provider Streaming Handoff (`only-during-stream`)**: Detects **Sunshine, Apollo, Vibeshine, Vibepollo, Parsec, and Steam Remote Play** and automatically attaches/detaches favorites configured with `only-during-stream`.
 - **Windows Multi-Session Isolation**: Enforces WTS session ownership for attached ports and suppresses background auto-connects when your Windows session is locked or disconnected.
 - **Local HTTP REST API (`127.0.0.1:13241`), 6-Tool MCP Server & Headless JSON CLI**: Enable the local API from the bottom status bar (`📋 Token` copies the Bearer token), run `usbanywhere-mcp.py` for AI/MCP clients, query `USBAnywhere.exe --status --json` / `--doctor --json` without UAC prompts, or integrate with Home Assistant via [HOME_ASSISTANT.md](HOME_ASSISTANT.md).
+- **Custom USB/IP TCP Port (`host:port`)**: Enter `host:port` or `[ipv6]:port` (e.g., `usb-host.local:8000` or `198.51.100.10:8000`) in the client address bar, `--connect`, favorites, or Linux client while keeping control/discovery on port `3241`. On Linux servers run `usbanywhere-ctl policy port <port>` (and restart), on Windows Server set **USB/IP TCP port** in Settings (transparent forwarder to `127.0.0.1:3240`), and macOS/Android servers expose the port setting directly in Settings.
 
 ---
 

@@ -1762,7 +1762,7 @@ public partial class MainWindow : Window
             var header = item.Header?.ToString();
             if (header != null)
             {
-                var match = System.Text.RegularExpressions.Regex.Match(header, @"🖥️\s+([a-zA-Z0-9\.\-]+)");
+                var match = System.Text.RegularExpressions.Regex.Match(header, @"🖥️\s+(\[[0-9a-fA-F:]+\](?::\d+)?|[a-zA-Z0-9\.\-:]+)");
                 if (match.Success)
                 {
                     var host = match.Groups[1].Value;
@@ -1845,7 +1845,10 @@ public partial class MainWindow : Window
             }
         }
 
-        var sshDialog = new Views.SshDialog(_localization, _currentLanguage, serverIP)
+        var sshTarget = USBAnywhere.Utils.InputValidator.TryParseHostAndPort(serverIP, out var sshHost, out _)
+            ? sshHost
+            : serverIP;
+        var sshDialog = new Views.SshDialog(_localization, _currentLanguage, sshTarget)
         {
             Owner = this
         };

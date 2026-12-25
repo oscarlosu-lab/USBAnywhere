@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using System.Net;
+using System.Threading.Tasks;
+using USBAnywhere.Models;
+using USBAnywhere.Services;
+using USBAnywhere.Services.Interfaces;
+using USBAnywhere.Utils;
+using Xunit;
+
+namespace USBAnywhere.Tests;
+
+public class CustomPortSupportTests
+{
+    [Theory]
+    [InlineData("198.51.100.10", "198.51.100.10", 3240)]
+    [InlineData("198.51.100.10:8000", "198.51.100.10", 8000)]
+    [InlineData("host.local:8000", "host.local", 8000)]
+    [InlineData("host.local", "host.local", 3240)]
+    [InlineData("[2001:db8::1]:8000", "2001:db8::1", 8000)]
+    [InlineData("[::1]", "::1", 3240)]
+    [InlineData("2001:db8::1", "2001:db8::1", 3240)]
+    public void TryParseHostAndPort_ValidInputs(string input, string expectedHost, int expectedPort)
+    {
+        Assert.True(InputValidator.TryParseHostAndPort(input, out var host, out var port));
+        Assert.Equal(expectedHost, host);
+        Assert.Equal(expectedPort, port);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("198.51.100.10:0")]
+    [InlineData("198.51.100.10:65536")]
+    [InlineData("198.51.100.10:-1")]
+    [InlineData("198.51.100.10:abc")]
+    [InlineData("-r:8000")]
+    [InlineData("198.51.100.10:8000 ")]
+    [InlineData("host:1234:5678")]
+    [InlineData("[2001:db8::1]:0")]
+    [InlineData("[not-ipv6]:8000")]
+    [InlineData("fe80::1%eth0")]
+    public void TryParseHostAndPort_InvalidInputs(string? input)
+    {
+        Assert.False(InputValidator.TryParseHostAndPort(input, out _, out _));
+    }
+
+    [Theory]
+    [InlineData("198.51.100.10", 3240, "198.51.100.10")]
+    [InlineData("198.51.100.10", 8000, "198.51.100.10:8000")]
+    [InlineData("2001:db8::1", 8000, "[2001:db8::1]:8000")]
+    [InlineData("2001:db8::1", 3240, "2001:db8::1")]
+    public void FormatHostPort_FormatsCorrectly(string host, int port, string expected)
+    {
+        Assert.Equal(expected, InputValidator.FormatHostPort(host, port));
+    }
+
+    [Fact]
+    public void IsValidCliServerTarget_AcceptsHostPortIpv6PortAndMac()
+    {
+        Assert.True(InputValidator.IsValidCliServerTarget("198.51.100.2:8000"));
+        Assert.True(InputValidator.IsValidCliServerTarget("host.local:9001"));
+        Assert.True(InputValidator.IsValidCliServerTarget("[2001:db8::5]:8000"));
+        Assert.True(InputValidator.IsValidCliServerTarget("aa:bb:cc:dd:ee:ff"));
+        Assert.False(InputValidator.IsValidCliServerTarget("host.local:99999"));
+        Assert.False(InputValidator.IsValidCliServerTarget("--evil"));
+    }
+
+    [Fact]
+    public void BuildListCliArgs_PlacesTcpPortBeforeListSubcommand()
+    {
+        Assert.Equal(new[] { "list", "-r", "198.51.100.2" }, UsbipService.BuildListCliArgs("198.51.100.2", 3240));
+        Assert.Equal(new[] { "--tcp-port", "8000", "list", "-r", "198.51.100.2" }, UsbipService.BuildListCliArgs("198.51.100.2", 8000));
+    }
+
+    [Fact]
+    public void ResolveAttachEndpoint_UsesExplicitOrPairedCustomPort()
+    {
+        var svc = new UsbipService(
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<UsbipService>.Instance,
+            new StubEnvService(),
+            new StubDriverService());
+
+        var cfg = new AppConfig
+        {
+            PairedServers = new List<PairedServerEntry>
+            {
+                new() { Host = "198.51.100.5", UsbipPort = 8123, UseTls = false }
+            }
+        };
+
+        var fromPaired = svc.ResolveAttachEndpoint("198.51.100.5", cfg);
+        Assert.Equal(("198.51.100.5", "8123", false), fromPaired);
+
+        var fromExplicit = svc.ResolveAttachEndpoint("198.51.100.5:9000", cfg);
+        Assert.Equal(("198.51.100.5", "9000", false), fromExplicit);
+
+        var defaultEp = svc.ResolveAttachEndpoint("203.0.113.10", cfg);
+        Assert.Equal(("203.0.113.10", "3240", false), defaultEp);
+    }
+
+    [Fact]
+    public async Task CliTargetResolver_PreservesCustomPortOnDnsAndPairedServer()
+    {
+        var cfg = new AppConfig
+        {
+            PairedServers = new List<PairedServerEntry>
+            {
+                new() { ServerName = "workshop-pi", Host = "198.51.100.42", UsbipPort = 8000 }
+            }
+        };
+
+        var fromPaired = await CliTargetResolver.ResolveServerAddressAsync("workshop-pi", cfg);
+        Assert.Equal("198.51.100.42:8000", fromPaired);
+
+        var fromDns = await CliTargetResolver.ResolveServerAddressAsync(
+            "usb-host.local:8444",
+            cfg,
+            dnsResolver: _ => Task.FromResult(new[] { IPAddress.Parse("203.0.113.7") }));
+        Assert.Equal("203.0.113.7:8444", fromDns);
+    }
+
+    [Fact]
+    public void ConnectedDeviceMatcher_NormalizesDefaultPortAndMatchesCustomPort()
+    {
+        var devices = new List<ConnectedDevice>
+        {
+            new() { Port = 1, ServerIP = "198.51.100.8", BusId = "1-2" },
+            new() { Port = 2, ServerIP = "198.51.100.9:8000", BusId = "1-2" }
+        };
+
+        Assert.Equal(1, ConnectedDeviceMatcher.FindMatch(devices, "198.51.100.8:3240", "1-2")?.Port);
+        Assert.Equal(2, ConnectedDeviceMatcher.FindMatch(devices, "198.51.100.9:8000", "1-2")?.Port);
+        Assert.Equal("198.51.100.9:8000", ConnectedDeviceMatcher.ResolveServerIp(null, "🖥️ 198.51.100.9:8000"));
+        Assert.Equal("[2001:db8::1]:8000", ConnectedDeviceMatcher.ResolveServerIp(null, "🖥️ [2001:db8::1]:8000"));
+    }
+
+    private sealed class StubEnvService : IEnvironmentService
+    {
+        public string AppDataPath => ".";
+        public string LogsPath => ".";
+        public string BinPath => ".";
+        public string DriversPath => ".";
+        public string TempPath => ".";
+        public bool IsPortableMode => true;
+        public bool IsPortable => true;
+        public string GetConfigFilePath() => "config.json";
+        public void Initialize() { }
+    }
+
+    private sealed class StubDriverService : IDriverService
+    {
+        public string GetDriverStatus() => "INSTALADO";
+        public Task<bool> IsDriverInstalledAsync() => Task.FromResult(true);
+        public Task<bool> InstallDriverAsync() => Task.FromResult(true);
+        public Task<bool> UninstallDriverAsync() => Task.FromResult(true);
+    }
+}

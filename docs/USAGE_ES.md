@@ -211,6 +211,7 @@ Al cerrar la aplicación, apagar el PC (`AutoDetachOnExit: true`) o desinstalar 
 - **Handoff Multi-Proveedor (`only-during-stream`)**: Detecta **Sunshine, Apollo, Vibeshine, Vibepollo, Parsec y Steam Remote Play** y conecta/desconecta automáticamente los favoritos configurados con `only-during-stream`.
 - **Aislamiento Multi-Sesión WTS**: Garantiza que cada puerto conectado pertenezca a la sesión activa de Windows y evita reconexiones automáticas en sesiones bloqueadas o desconectadas.
 - **API REST Local (`127.0.0.1:13241`), Servidor MCP y CLI JSON Headless**: Activa la API local en la barra inferior (`📋 Token` copia el token Bearer), usa `usbanywhere-mcp.py` (6 herramientas), ejecuta `USBAnywhere.exe --status --json` / `--doctor --json` sin UAC o consulta [HOME_ASSISTANT.md](HOME_ASSISTANT.md).
+- **Puerto TCP USB/IP Personalizado (`host:port`)**: Introduce `host:port` o `[ipv6]:port` (ej. `usb-host.local:8000` o `198.51.100.10:8000`) en el cliente Windows/Linux, `--connect` o favoritos manteniendo control/descubrimiento en el puerto `3241`. En servidor Linux usa `usbanywhere-ctl policy port <puerto>` (y reinicia), en Windows Server configura **Puerto TCP USB/IP** en Ajustes (reenvío transparente a `127.0.0.1:3240`), y macOS/Android permiten cambiarlo directamente desde Ajustes.
 
 ---
 

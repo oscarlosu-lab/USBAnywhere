@@ -55,9 +55,9 @@ public sealed class PairingClientService
         int controlPort = 3241,
         CancellationToken ct = default)
     {
-        var cleanHost = host.Trim();
+        var rawHost = host?.Trim() ?? string.Empty;
         var cleanCode = new string((sixDigitCode ?? "").Where(char.IsDigit).ToArray());
-        if (!InputValidator.IsValidHost(cleanHost) || cleanCode.Length != 6)
+        if (!InputValidator.TryParseHostAndPort(rawHost, out var cleanHost, out var explicitPort) || cleanCode.Length != 6)
             return (false, null, "Invalid host or 6-digit pairing code.");
 
         try
@@ -93,11 +93,16 @@ public sealed class PairingClientService
             if (string.IsNullOrWhiteSpace(controlToken) && root.TryGetProperty("control_token", out var ctk))
                 controlToken = ctk.GetString();
 
+            int usbipPort = root.TryGetProperty("usbip_port", out var up) && up.TryGetInt32(out var upVal) && InputValidator.IsValidTcpPort(upVal)
+                ? upVal
+                : explicitPort;
+
             var entry = new PairedServerEntry
             {
                 Host = cleanHost,
                 ServerName = string.IsNullOrWhiteSpace(serverName) ? cleanHost : serverName,
                 ControlToken = controlToken ?? string.Empty,
+                UsbipPort = usbipPort,
                 TlsPort = root.TryGetProperty("tls_port", out var tp) && tp.TryGetInt32(out var tpVal) ? tpVal : 3243,
                 TlsFingerprint = root.TryGetProperty("tls_fingerprint", out var fp) ? (fp.GetString() ?? string.Empty) : string.Empty,
                 UseTls = root.TryGetProperty("tls_fingerprint", out var fp2) && !string.IsNullOrWhiteSpace(fp2.GetString()),

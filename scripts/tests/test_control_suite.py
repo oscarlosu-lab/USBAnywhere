@@ -782,5 +782,28 @@ class TestClientSleepGuard(unittest.TestCase):
         self.assertTrue(tracker.observe("1-2", 1, now=131.0))
 
 
+    def test_custom_port_parsing_and_systemd_dropin(self):
+        mod = _load_ctl_module()
+        self.assertEqual(mod.parse_host_port("198.51.100.10"), ("198.51.100.10", 3240))
+        self.assertEqual(mod.parse_host_port("198.51.100.10:8000"), ("198.51.100.10", 8000))
+        self.assertEqual(mod.parse_host_port("host.local:9001"), ("host.local", 9001))
+        self.assertEqual(mod.parse_host_port("[2001:db8::1]:8000"), ("2001:db8::1", 8000))
+        self.assertEqual(mod.parse_host_port("[::1]"), ("::1", 3240))
+        self.assertIsNone(mod.parse_host_port("198.51.100.10:0"))
+        self.assertIsNone(mod.parse_host_port("198.51.100.10:99999"))
+        self.assertIsNone(mod.parse_host_port("-evil:8000"))
+        self.assertEqual(mod.format_host_port("198.51.100.10", 3240), "198.51.100.10")
+        self.assertEqual(mod.format_host_port("198.51.100.10", 8000), "198.51.100.10:8000")
+        self.assertEqual(mod.format_host_port("2001:db8::1", 8000), "[2001:db8::1]:8000")
+        self.assertEqual(mod.resolve_usbip_port({"usbip_port": 8123}), 8123)
+        self.assertEqual(mod.resolve_usbip_port({"usbip_port": 99999}), 3240)
+        self.assertIsNone(mod.build_usbipd_systemd_dropin("", usbip_port=3240))
+        port_dropin = mod.build_usbipd_systemd_dropin("", usbip_port=8000)
+        self.assertIn("--tcp-port 8000", port_dropin)
+        self.assertNotIn("BIND_ADDRESS", port_dropin)
+        both_dropin = mod.build_usbipd_systemd_dropin("192.0.2.10", usbip_port=8000)
+        self.assertIn("--tcp-port 8000", both_dropin)
+        self.assertIn("192.0.2.10", both_dropin)
+
 if __name__ == "__main__":
     unittest.main()

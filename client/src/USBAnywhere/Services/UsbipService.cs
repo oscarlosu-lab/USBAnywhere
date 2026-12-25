@@ -135,22 +135,48 @@ namespace USBAnywhere.Services
             return args;
         }
 
+        internal static List<string> BuildListCliArgs(string host, int port = InputValidator.DefaultUsbipPort)
+        {
+            var args = new List<string>();
+            if (port != InputValidator.DefaultUsbipPort && InputValidator.IsValidTcpPort(port))
+            {
+                args.Add("--tcp-port");
+                args.Add(port.ToString());
+            }
+            args.Add("list");
+            args.Add("-r");
+            args.Add(host);
+            return args;
+        }
+
         internal (string Host, string Port, bool UsingTls) ResolveAttachEndpoint(string ip, AppConfig? cfg = null)
         {
+            var bareHost = ip;
+            int explicitPort = InputValidator.DefaultUsbipPort;
+            if (InputValidator.TryParseHostAndPort(ip, out var parsedHost, out var parsedPort))
+            {
+                bareHost = parsedHost;
+                explicitPort = parsedPort;
+            }
+
             var effectiveCfg = cfg ?? _configService?.Load();
             var paired = effectiveCfg?.PairedServers?.FirstOrDefault(s =>
-                string.Equals(s.Host, ip, StringComparison.OrdinalIgnoreCase));
+                string.Equals(s.Host, bareHost, StringComparison.OrdinalIgnoreCase));
             if (paired != null && paired.UseTls && !string.IsNullOrWhiteSpace(paired.TlsFingerprint))
             {
-                var bridge = _tlsBridges.GetOrAdd(ip, _ =>
+                var bridge = _tlsBridges.GetOrAdd(bareHost, _ =>
                 {
-                    var b = new TlsTunnelBridge(ip, paired.TlsPort > 0 ? paired.TlsPort : 3243, paired.TlsFingerprint);
+                    var b = new TlsTunnelBridge(bareHost, paired.TlsPort > 0 ? paired.TlsPort : 3243, paired.TlsFingerprint);
                     b.Start();
                     return b;
                 });
                 return ("127.0.0.1", bridge.LocalPort.ToString(), true);
             }
-            return (ip, "3240", false);
+
+            int effectivePort = explicitPort != InputValidator.DefaultUsbipPort
+                ? explicitPort
+                : (paired != null && InputValidator.IsValidTcpPort(paired.UsbipPort) ? paired.UsbipPort : InputValidator.DefaultUsbipPort);
+            return (bareHost, effectivePort.ToString(), false);
         }
 
         public async Task<List<UsbDevice>> ListRemoteDevicesAsync(string ip, CancellationToken ct = default)
@@ -158,15 +184,23 @@ namespace USBAnywhere.Services
             _logger.LogInformation("Escaneando dispositivos remotos en {IP}...", InputValidator.ForLog(ip));
             var devices = new List<UsbDevice>();
 
-            if (!InputValidator.IsValidHost(ip))
+            if (!InputValidator.TryParseHostAndPort(ip, out var bareHost, out var explicitPort))
             {
                 _logger.LogWarning("SEGURIDAD: IP/host inválido rechazado: {IP}", InputValidator.ForLog(ip));
                 return devices;
             }
 
+            var effectiveCfg = _configService?.Load();
+            var paired = effectiveCfg?.PairedServers?.FirstOrDefault(s =>
+                string.Equals(s.Host, bareHost, StringComparison.OrdinalIgnoreCase));
+            int effectivePort = explicitPort != InputValidator.DefaultUsbipPort
+                ? explicitPort
+                : (paired != null && InputValidator.IsValidTcpPort(paired.UsbipPort) ? paired.UsbipPort : InputValidator.DefaultUsbipPort);
+            string displayServer = InputValidator.FormatHostPort(bareHost, effectivePort);
+
             try
             {
-                var result = await RunCommandAsync(new[] { "list", "-r", ip }, 15000, ct);
+                var result = await RunCommandAsync(BuildListCliArgs(bareHost, effectivePort), 15000, ct);
                 if (!string.IsNullOrEmpty(result.Output))
                 {
                     // Pattern 1: Modern usbip / usbipw format:
@@ -255,13 +289,15 @@ namespace USBAnywhere.Services
                 } // end if (!string.IsNullOrEmpty(result.Output))
 
                 // Dynamic Control API (TCP 3241) discovery for unbound/local physical devices
-                await TryQueryDynamicInventoryAsync(ip, devices, ct);
+                await TryQueryDynamicInventoryAsync(bareHost, devices, ct);
 
                 foreach (var dev in devices)
                 {
+                    dev.RemoteIp = displayServer;
+                    dev.ServerIP = displayServer;
                     if (!string.IsNullOrWhiteSpace(dev.BusId) && !string.IsNullOrWhiteSpace(dev.HardwareId))
                     {
-                        _knownDeviceHardwareIds[BuildDeviceKey(ip, dev.BusId)] = dev.HardwareId.Trim();
+                        _knownDeviceHardwareIds[BuildDeviceKey(displayServer, dev.BusId)] = dev.HardwareId.Trim();
                     }
                 }
 
@@ -293,7 +329,7 @@ namespace USBAnywhere.Services
                 return OperationResult.Fail("Custom USB serial must be 1-15 ASCII alphanumeric characters.");
             }
 
-            if (!InputValidator.IsValidHost(ip) || !InputValidator.IsValidBusId(busId))
+            if (!InputValidator.TryParseHostAndPort(ip, out var bareHost, out var explicitPort) || !InputValidator.IsValidBusId(busId))
             {
                 _logger.LogWarning("SEGURIDAD: Parámetros inválidos rechazados (ip='{IP}', busId='{BusId}')", ip, busId);
                 return OperationResult.Fail("Invalid server IP or USB bus ID.");
@@ -309,7 +345,7 @@ namespace USBAnywhere.Services
                 }
 
                 // Dynamic on-demand binding (USBAnywhere Dynamic Daemon on port 3241)
-                var bindStatus = await TryDynamicBindAsync(ip, busId, ct);
+                var bindStatus = await TryDynamicBindAsync(bareHost, busId, ct);
                 if (!bindStatus.Allowed)
                 {
                     var error = bindStatus.ErrorMessage ?? $"Device {busId} blocked by server export policy";
@@ -353,7 +389,7 @@ namespace USBAnywhere.Services
                         {
                             if (!bindStatus.BoundOnDemand || rIdx == 1)
                             {
-                                bindStatus = await TryDynamicBindAsync(ip, busId, ct);
+                                bindStatus = await TryDynamicBindAsync(bareHost, busId, ct);
                                 if (!bindStatus.Allowed)
                                 {
                                     var error = bindStatus.ErrorMessage ?? $"Device {busId} blocked by server export policy";
@@ -370,7 +406,8 @@ namespace USBAnywhere.Services
                         {
                             if (nativeRes.Port > 0)
                             {
-                                _portBindings[nativeRes.Port] = (ip, busId);
+                                int displayPort = !usingTls && int.TryParse(targetPort, out var parsedTargetPort) ? parsedTargetPort : explicitPort;
+                                _portBindings[nativeRes.Port] = (InputValidator.FormatHostPort(bareHost, displayPort), busId);
                                 _logger.LogInformation(
                                     "Dispositivo {BusId} conectado por IOCTL nativo (puerto {Port}, modo: {Mode}).",
                                     busId, nativeRes.Port, effectiveMode);
@@ -1030,11 +1067,13 @@ namespace USBAnywhere.Services
                     }
 
                     // Match modern usbip URI: "-> usbip://198.51.100.162:3240/5-1" or IPv6
-                    var urlMatch = Regex.Match(line, @"usbip://\[?([a-zA-Z0-9\.\-:]+?)\]?(?::\d+)?/([\d\-\.]+)", RegexOptions.IgnoreCase);
+                    var urlMatch = Regex.Match(line, @"usbip://\[?([a-zA-Z0-9\.\-:]+?)\]?(?::(\d+))?/([\d\-\.]+)", RegexOptions.IgnoreCase);
                     if (urlMatch.Success)
                     {
-                        currentServerIP = urlMatch.Groups[1].Value;
-                        currentBusId = urlMatch.Groups[2].Value;
+                        var rawHost = urlMatch.Groups[1].Value;
+                        int parsedUriPort = urlMatch.Groups[2].Success && int.TryParse(urlMatch.Groups[2].Value, out var up) ? up : InputValidator.DefaultUsbipPort;
+                        currentServerIP = InputValidator.FormatHostPort(rawHost, parsedUriPort);
+                        currentBusId = urlMatch.Groups[3].Value;
                         continue;
                     }
 
@@ -1136,9 +1175,10 @@ namespace USBAnywhere.Services
 
         internal string FormatControlCommand(string ip, string command, AppConfig? cfg = null)
         {
+            var bareHost = InputValidator.TryParseHostAndPort(ip, out var h, out _) ? h : ip;
             var effectiveCfg = cfg ?? _configService?.Load();
             var paired = effectiveCfg?.PairedServers?.FirstOrDefault(s =>
-                string.Equals(s.Host, ip, StringComparison.OrdinalIgnoreCase));
+                string.Equals(s.Host, bareHost, StringComparison.OrdinalIgnoreCase));
             if (paired != null && !string.IsNullOrWhiteSpace(paired.ControlToken))
             {
                 return $"TOKEN {paired.ControlToken.Trim()} {command}\n";
@@ -1207,7 +1247,7 @@ namespace USBAnywhere.Services
 
         private async Task TryDynamicUnbindAsync(string ip, string busId, CancellationToken ct)
         {
-            if (!InputValidator.IsValidHost(ip) || !InputValidator.IsValidBusId(busId))
+            if (!InputValidator.TryParseHostAndPort(ip, out var bareHost, out _) || !InputValidator.IsValidBusId(busId))
                 return;
 
             try
@@ -1215,10 +1255,10 @@ namespace USBAnywhere.Services
                 using var tcp = new System.Net.Sockets.TcpClient();
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 cts.CancelAfter(2500);
-                await tcp.ConnectAsync(ip, 3241, cts.Token);
+                await tcp.ConnectAsync(bareHost, 3241, cts.Token);
 
                 using var stream = tcp.GetStream();
-                var msg = Encoding.UTF8.GetBytes(FormatControlCommand(ip, $"UNBIND {busId}"));
+                var msg = Encoding.UTF8.GetBytes(FormatControlCommand(bareHost, $"UNBIND {busId}"));
                 await stream.WriteAsync(msg, 0, msg.Length, cts.Token);
                 _logger.LogDebug("Comando dinámico UNBIND {BusId} enviado a {IP}:3241", busId, ip);
 

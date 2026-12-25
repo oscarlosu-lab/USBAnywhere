@@ -179,7 +179,7 @@ public sealed class LocalControlApiService : IDisposable
                     var server = query.Split('&').Select(p => p.Split('=', 2))
                         .FirstOrDefault(kv => kv.Length == 2 && kv[0] == "server")?[1] ?? "";
                     server = Uri.UnescapeDataString(server);
-                    if (!Utils.InputValidator.IsValidHost(server))
+                    if (!Utils.InputValidator.IsValidHostOrHostPort(server))
                     {
                         await WriteHttpJsonAsync(stream, 400, new { error = "Invalid server parameter" }, reqCts.Token);
                         return;
@@ -205,7 +205,7 @@ public sealed class LocalControlApiService : IDisposable
                         var serverIp = r.TryGetProperty("serverIp", out var sEl) ? sEl.GetString() ?? "" : "";
                         var busId = r.TryGetProperty("busId", out var bEl) ? bEl.GetString() ?? "" : "";
                         var mode = r.TryGetProperty("mode", out var mEl) ? mEl.GetString() : null;
-                        if (!Utils.InputValidator.IsValidHost(serverIp) || !Utils.InputValidator.IsValidBusId(busId))
+                        if (!Utils.InputValidator.IsValidHostOrHostPort(serverIp) || !Utils.InputValidator.IsValidBusId(busId))
                         {
                             await WriteHttpJsonAsync(stream, 400, new { error = "Invalid serverIp or busId" }, reqCts.Token);
                             return;

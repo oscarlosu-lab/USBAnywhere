@@ -42,6 +42,7 @@ public class PairedServerEntry
     public string Host { get; set; } = string.Empty;
     public string ServerName { get; set; } = string.Empty;
     public string ControlToken { get; set; } = string.Empty;
+    public int UsbipPort { get; set; } = 3240;
     public int TlsPort { get; set; } = 3243;
     public string TlsFingerprint { get; set; } = string.Empty;
     public bool UseTls { get; set; }

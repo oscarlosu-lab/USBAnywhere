@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using USBAnywhere.Services;
 using USBAnywhere.Services.Interfaces;
+using USBAnywhere.Utils;
 
 namespace USBAnywhere.Views;
 
@@ -52,7 +53,7 @@ public partial class PairServerDialog : Window
             return;
         }
 
-        txtHost.Text = parsed.Value.Host;
+        txtHost.Text = InputValidator.FormatHostPort(parsed.Value.Host, parsed.Value.UsbipPort);
         txtCode.Text = parsed.Value.Code;
         chkUseTls.IsChecked = parsed.Value.TlsPort > 0 && !string.IsNullOrWhiteSpace(parsed.Value.TlsFingerprint);
         txtPairStatus.Text = string.Format(
@@ -88,7 +89,7 @@ public partial class PairServerDialog : Window
                 }
             }
 
-            PairedHost = entry.Host;
+            PairedHost = InputValidator.FormatHostPort(entry.Host, entry.UsbipPort);
             var fpPreview = string.IsNullOrEmpty(entry.TlsFingerprint) ? "N/A" : entry.TlsFingerprint[..Math.Min(16, entry.TlsFingerprint.Length)];
             txtPairStatus.Text = string.Format(
                 _localization.GetText("pair_status_paired", _language),

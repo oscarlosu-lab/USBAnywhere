@@ -173,27 +173,99 @@ def resolve_bind_address(policy=None):
     except ValueError:
         return "0.0.0.0"
 
-def build_usbipd_systemd_dropin(bind_address, usbipd_bin="/usr/sbin/usbipd"):
-    """Build systemd override unit content for usbipd listener binding."""
-    addr = resolve_bind_address({"bind_address": bind_address})
-    if addr == "0.0.0.0":
+def is_valid_tcp_port(port):
+    """Return True if port is an integer TCP port in [1, 65535]."""
+    try:
+        p = int(str(port).strip())
+        return 1 <= p <= 65535
+    except (TypeError, ValueError):
+        return False
+
+def resolve_usbip_port(policy=None):
+    """Return configured USB/IP TCP port from policy or standard default 3240."""
+    if policy is None:
+        policy = load_policy()
+    raw = policy.get("usbip_port", PORT)
+    if is_valid_tcp_port(raw):
+        return int(raw)
+    return PORT
+
+def format_host_port(host, port, default_port=PORT):
+    """Format host[:port], bracketing IPv6 addresses when appending a non-default port."""
+    h = str(host or "").strip()
+    if h.startswith("[") and h.endswith("]") and len(h) > 2:
+        h = h[1:-1]
+    if not is_valid_tcp_port(port) or int(port) == int(default_port):
+        return h
+    return f"[{h}]:{int(port)}" if ":" in h else f"{h}:{int(port)}"
+
+def parse_host_port(value, default_port=PORT):
+    """Parse host, host:port, bare IPv6, or [ipv6]:port safely. Returns (host, port) or None."""
+    if not value or not isinstance(value, str):
         return None
-    return (
-        "[Service]\n"
-        "ExecStart=\n"
-        f"ExecStart={usbipd_bin} -4\n"
-        f"Environment=USBANYWHERE_BIND_ADDRESS={addr}\n"
-    )
+    s = value.strip()
+    if not s or "%" in s or s.startswith("-"):
+        return None
+    if s.startswith("["):
+        close = s.find("]")
+        if close <= 1:
+            return None
+        inner = s[1:close]
+        try:
+            ip_obj = ipaddress.ip_address(inner)
+            if ip_obj.version != 6:
+                return None
+        except ValueError:
+            return None
+        if close == len(s) - 1:
+            return inner, int(default_port)
+        if s[close + 1] != ":":
+            return None
+        port_s = s[close + 2:]
+        if not port_s.isdigit() or not is_valid_tcp_port(port_s):
+            return None
+        return inner, int(port_s)
+    try:
+        ip_obj = ipaddress.ip_address(s)
+        if ip_obj.version == 6:
+            return s, int(default_port)
+    except ValueError:
+        pass
+    if ":" in s:
+        if s.count(":") > 1:
+            return None
+        left, right = s.split(":", 1)
+        if not is_valid_host(left) or not right.isdigit() or not is_valid_tcp_port(right):
+            return None
+        return left, int(right)
+    if not is_valid_host(s):
+        return None
+    return s, int(default_port)
+
+def build_usbipd_systemd_dropin(bind_address, usbipd_bin="/usr/sbin/usbipd", usbip_port=PORT):
+    """Build systemd override unit content for usbipd listener binding and optional custom TCP port."""
+    addr = resolve_bind_address({"bind_address": bind_address})
+    port = int(usbip_port) if is_valid_tcp_port(usbip_port) else PORT
+    if addr == "0.0.0.0" and port == PORT:
+        return None
+    exec_args = f"{usbipd_bin} -4"
+    if port != PORT:
+        exec_args += f" --tcp-port {port}"
+    lines = ["[Service]", "ExecStart=", f"ExecStart={exec_args}"]
+    if addr != "0.0.0.0":
+        lines.append(f"Environment=USBANYWHERE_BIND_ADDRESS={addr}")
+    return "\n".join(lines) + "\n"
 
 USBIPD_DROPIN_DIR = "/etc/systemd/system/usbipd.service.d"
 
-def apply_usbipd_systemd_dropin(bind_address, dropin_dir=USBIPD_DROPIN_DIR, reload_systemd=True):
-    """Write or remove the usbipd systemd override for the configured bind address.
+def apply_usbipd_systemd_dropin(bind_address, dropin_dir=USBIPD_DROPIN_DIR, reload_systemd=True, usbip_port=None):
+    """Write or remove the usbipd systemd override for bind address and/or custom TCP port.
 
     Returns "written", "removed", "unchanged" or "error".
     """
     target = os.path.join(dropin_dir, "override.conf")
-    content = build_usbipd_systemd_dropin(bind_address)
+    effective_port = resolve_usbip_port() if usbip_port is None else usbip_port
+    content = build_usbipd_systemd_dropin(bind_address, usbip_port=effective_port)
     try:
         if content is None:
             if os.path.isfile(target):
@@ -536,7 +608,8 @@ def is_port_open(host="127.0.0.1", port=PORT, timeout=1.0):
 
 def get_service_status():
     """Check background daemon status."""
-    port_active = is_port_open()
+    active_port = resolve_usbip_port()
+    port_active = is_port_open(port=active_port)
 
     if IS_MACOS:
         plist_path = "/Library/LaunchDaemons/com.usbanywhere.server.plist"
@@ -589,7 +662,8 @@ def start_service():
             return True
     elif IS_LINUX:
         try:
-            apply_usbipd_systemd_dropin(load_policy().get("bind_address", ""))
+            pol_cur = load_policy()
+            apply_usbipd_systemd_dropin(pol_cur.get("bind_address", ""), usbip_port=resolve_usbip_port(pol_cur))
         except Exception as e:
             print(f"{YELLOW}[!] Skipping usbipd bind override: {e}{RESET}")
         rc, _, err = run_cmd_result(["systemctl", "restart", "usbipd"], timeout=15)
@@ -1504,7 +1578,7 @@ def handle_control_client(sock, addr):
                 "server_name": host,
                 "token": tok,
                 "control_token": tok,
-                "usbip_port": PORT,
+                "usbip_port": resolve_usbip_port(pol_auth),
                 "tls_port": TLS_PORT,
                 "tls_fingerprint": fp
             }
@@ -1527,7 +1601,7 @@ def handle_control_client(sock, addr):
                 return
             code, ttl = _PAIRING_MGR.create_pairing_code()
             _, _, fp = ensure_tls_cert()
-            ua2 = build_ua2_token(get_lan_ip(), PORT, socket.gethostname(), TLS_PORT, code, fp)
+            ua2 = build_ua2_token(get_lan_ip(), resolve_usbip_port(pol_auth), socket.gethostname(), TLS_PORT, code, fp)
             sock.sendall((json.dumps({"status": "OK", "code": code, "ua2_token": ua2, "expires_in": ttl}) + "\n").encode("utf-8"))
             return
         
@@ -1633,7 +1707,7 @@ def run_dynamic_daemon(port=CONTROL_PORT, bind_address=None):
     print(f"• Dynamic Auto-Unbind: ACTIVE (Devices released to local OS when client disconnects)")
     print(f"• Control Socket:      LISTENING on {bind_host}:{port} (On-demand BIND / UNBIND API)")
     print(f"• Discovery Responder: LISTENING on UDP {bind_host}:{port} (Broadcast Auto-Scan Responder)")
-    print(f"• Main USB/IP Port:    LISTENING on TCP port {PORT}")
+    print(f"• Main USB/IP Port:    LISTENING on TCP port {resolve_usbip_port()}")
     
     watcher_t = threading.Thread(target=run_auto_unbind_daemon, kwargs={"interval": 0.5, "standalone": False}, daemon=True)
     watcher_t.start()
@@ -1670,7 +1744,9 @@ def run_dynamic_daemon(port=CONTROL_PORT, bind_address=None):
 # DIAGNOSTICS & SELF-TEST
 # ══════════════════════════════════════════════════════════════════════════════
 
-def run_self_test(host="127.0.0.1", port=PORT):
+def run_self_test(host="127.0.0.1", port=None):
+    if port is None:
+        port = resolve_usbip_port()
     """Run binary loopback protocol handshake test."""
     print(f"\n{CYAN}═══ 🧪 USBAnywhere Binary Protocol Self-Test ═══{RESET}")
     print(f"Connecting to {host}:{port}...")
@@ -1852,7 +1928,8 @@ def run_doctor():
     # 3. Port & Service
     st = get_service_status()
     srv_str = f"{GREEN}ACTIVE{RESET}" if st["running"] else f"{RED}STOPPED{RESET}"
-    port_str = f"{GREEN}LISTENING (Port {PORT}){RESET}" if st["port_active"] else f"{RED}CLOSED{RESET}"
+    active_port = resolve_usbip_port()
+    port_str = f"{GREEN}LISTENING (Port {active_port}){RESET}" if st["port_active"] else f"{RED}CLOSED{RESET}"
     print(f"• Service Status:     {srv_str} (via {st['service_manager']})")
     print(f"• Network Listener:   {port_str}")
     print(f"• Local LAN IPv4:     {CYAN}{get_lan_ip()}{RESET}")
@@ -2394,12 +2471,14 @@ def scan_network_servers(port=CONTROL_PORT, timeout=1.2, numbered=False):
     return found
 
 def list_remote_devices(server_ip, numbered=False):
-    """List remote USB devices on server_ip using both TCP 3241 dynamic inventory and TCP 3240."""
-    if not is_valid_host(server_ip):
+    """List remote USB devices on server_ip[:port] using TCP 3241 dynamic inventory and USB/IP TCP port."""
+    parsed = parse_host_port(server_ip)
+    if not parsed:
         print(f"{RED}[Error] Invalid server IP or hostname: {server_ip}{RESET}")
         return []
-    ip = server_ip.strip()
-    print(f"\n{CYAN}═══ 🌐 Remote USB Devices on {ip} ═══{RESET}")
+    ip, target_port = parsed
+    display_target = format_host_port(ip, target_port)
+    print(f"\n{CYAN}═══ 🌐 Remote USB Devices on {display_target} ═══{RESET}")
     results = []
 
     # 1. Query On-Demand Dynamic Control API (TCP 3241)
@@ -2416,11 +2495,15 @@ def list_remote_devices(server_ip, numbered=False):
             elif isinstance(item, str) and item.strip():
                 results.append("  " + item.strip())
 
-    # 2. Fallback / supplement via standard usbip list -r <ip> (TCP 3240)
+    # 2. Fallback / supplement via standard usbip [--tcp-port <port>] list -r <ip>
     if not results:
         bin_path = shutil.which("usbip")
         if bin_path:
-            out = run_cmd([bin_path, "list", "-r", ip], timeout=10)
+            cmd = [bin_path]
+            if target_port != PORT:
+                cmd += ["--tcp-port", str(target_port)]
+            cmd += ["list", "-r", ip]
+            out = run_cmd(cmd, timeout=10)
             for line in out.splitlines():
                 if re.search(r"^\s*\d+-[\d.]+\s*:", line):
                     results.append("  " + line.strip())
@@ -2632,11 +2715,17 @@ def detach_client_ports(entries, deadline):
             released.append(e)
     return released, failed
 
-def attach_remote_device(ip, busid, attach_timeout=10.0, verify_timeout=5.0):
+def attach_remote_device(ip, busid, attach_timeout=10.0, verify_timeout=5.0, tcp_port=None):
     """
     Bind (TCP 3241, if supported) and attach a remote device, then verify that a vhci port
     shows ip/busid. Caller must hold client_lock. Returns (ok, message).
     """
+    parsed = parse_host_port(ip, default_port=tcp_port if is_valid_tcp_port(tcp_port) else PORT)
+    if parsed:
+        ip, target_port = parsed
+    else:
+        target_port = int(tcp_port) if is_valid_tcp_port(tcp_port) else PORT
+
     entries, err = read_client_ports()
     if err:
         return False, f"cannot check attached ports: {err}"
@@ -2668,7 +2757,11 @@ def attach_remote_device(ip, busid, attach_timeout=10.0, verify_timeout=5.0):
             notes.append(f"remote BIND reported: {bind_resp.get('message')}")
 
     # usbip reports errors on stderr, so check the exit code and both streams
-    rc, out, aerr = run_bounded([bin_path, "attach", "-r", ip, "-b", busid], timeout=attach_timeout)
+    attach_cmd = [bin_path]
+    if target_port != PORT:
+        attach_cmd += ["--tcp-port", str(target_port)]
+    attach_cmd += ["attach", "-r", ip, "-b", busid]
+    rc, out, aerr = run_bounded(attach_cmd, timeout=attach_timeout)
     combined = f"{out}\n{aerr}".strip()
     if rc != 0 or "error" in combined.lower() or "failed" in combined.lower():
         return False, f"attach failed: {combined or f'exit code {rc}'}"
@@ -2690,21 +2783,23 @@ def connect_remote_device(server_ip, busid):
     if not IS_LINUX:
         print(f"{RED}[Error] Native vhci_hcd client attach is only supported on Linux.{RESET}")
         return False
-    if not is_valid_host(server_ip) or not is_valid_busid(busid):
+    parsed = parse_host_port(server_ip)
+    if not parsed or not is_valid_busid(busid):
         print(f"{RED}[Error] Invalid Server IP ({server_ip}) or Bus ID ({busid}).{RESET}")
         return False
-    ip = server_ip.strip()
+    ip, target_port = parsed
+    target_spec = format_host_port(ip, target_port)
     bid = busid.strip()
 
     if not is_root():
         print(f"{YELLOW}[!] Superuser privileges required for vhci_hcd attach. Re-running with sudo...{RESET}")
-        return rerun_with_sudo("connect", ip, bid)
+        return rerun_with_sudo("connect", target_spec, bid)
 
     with client_lock(timeout=30) as locked:
         if not locked:
             print(f"{RED}✗ Another USB/IP client operation (sleep guard or attach/detach) is still running. Try again.{RESET}")
             return False
-        ok, msg = attach_remote_device(ip, bid)
+        ok, msg = attach_remote_device(ip, bid, tcp_port=target_port)
     if ok:
         print(f"{GREEN}✓ Attached {bid} from {ip} into local Linux vhci_hcd ({msg}).{RESET}")
     else:
@@ -3493,7 +3588,8 @@ def main():
         else:
             status_str = f"{GREEN}ACTIVE{RESET}" if st["running"] else f"{RED}STOPPED{RESET}"
             print(f"USBAnywhere Server: {status_str} (via {st['service_manager']})")
-            print(f"Port 3240:         {GREEN}OPEN{RESET}" if st["port_active"] else f"Port 3240: {RED}CLOSED{RESET}")
+            active_port = resolve_usbip_port()
+            print(f"Port {active_port:<5}:        {GREEN}OPEN{RESET}" if st["port_active"] else f"Port {active_port:<5}: {RED}CLOSED{RESET}")
             print(f"LAN IP:            {st['lan_ip']}")
             print(f"Devices detected:  {len(st['devices'])}")
     elif args.command == "start":
@@ -3599,7 +3695,22 @@ def main():
             save_policy(pol)
             print(f"{GREEN}✓ Bind address set to: {resolve_bind_address(pol)}{RESET}")
             if IS_LINUX and is_root():
-                state = apply_usbipd_systemd_dropin(pol["bind_address"])
+                state = apply_usbipd_systemd_dropin(pol["bind_address"], usbip_port=resolve_usbip_port(pol))
+                print(f"  usbipd systemd override: {state} (restart the service to apply)")
+        elif action == "port" and target:
+            t_low = target.strip().lower()
+            if t_low in ("default", "reset"):
+                new_port = PORT
+            elif t_low.isdigit() and 1024 <= int(t_low) <= 65535 and int(t_low) not in (CONTROL_PORT, TLS_PORT):
+                new_port = int(t_low)
+            else:
+                print(f"{RED}Error: Invalid port '{target}'. Use 1024-65535 (excluding {CONTROL_PORT} and {TLS_PORT}) or 'default'.{RESET}")
+                sys.exit(1)
+            pol["usbip_port"] = new_port
+            save_policy(pol)
+            print(f"{GREEN}✓ USB/IP TCP port set to: {new_port}{RESET}")
+            if IS_LINUX and is_root():
+                state = apply_usbipd_systemd_dropin(pol.get("bind_address", ""), usbip_port=new_port)
                 print(f"  usbipd systemd override: {state} (restart the service to apply)")
         else:
             print(f"Usage:")
@@ -3609,6 +3720,7 @@ def main():
             print(f"  usbanywhere-ctl policy remove <busid|vid:pid>")
             print(f"  usbanywhere-ctl policy protect-hid <on|off>")
             print(f"  usbanywhere-ctl policy bind-address <ip|any>")
+            print(f"  usbanywhere-ctl policy port <1024-65535|default>")
     elif args.command == "auto-unbind":
         run_auto_unbind_daemon()
     elif args.command == "dynamic-daemon":

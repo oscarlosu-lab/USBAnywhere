@@ -13,8 +13,21 @@ namespace USBAnywhere.Services;
 public static class ConnectedDeviceMatcher
 {
     private static readonly Regex HubHeaderHostRegex = new(
-        @"🖥️\s+([a-zA-Z0-9\.\-:]+)",
+        @"🖥️\s+(\[[0-9a-fA-F:]+\](?::\d+)?|[a-zA-Z0-9\.\-:]+)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static bool HostsEquivalent(string a, string b)
+    {
+        if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (Utils.InputValidator.TryParseHostAndPort(a, out var ha, out var pa) &&
+            Utils.InputValidator.TryParseHostAndPort(b, out var hb, out var pb))
+        {
+            return string.Equals(ha, hb, StringComparison.OrdinalIgnoreCase) && pa == pb;
+        }
+        return false;
+    }
 
     public static string ResolveServerIp(string? deviceServerIp, string? parentHubHeader, string? parentHubTag = null)
     {
@@ -47,7 +60,7 @@ public static class ConnectedDeviceMatcher
         if (string.IsNullOrEmpty(targetIp) || string.IsNullOrEmpty(candIp))
             return false;
 
-        return string.Equals(candIp, targetIp, StringComparison.OrdinalIgnoreCase);
+        return HostsEquivalent(candIp, targetIp);
     }
 
     public static ConnectedDevice? FindMatch(
@@ -62,12 +75,12 @@ public static class ConnectedDeviceMatcher
         var list = connectedDevices.Where(d => d != null).ToList();
         var targetIp = (serverIp ?? string.Empty).Trim();
 
-        // 1. Exact ServerIP + BusId match
+        // 1. Exact ServerIP + BusId match (normalizing optional default :3240)
         if (!string.IsNullOrEmpty(targetIp))
         {
             var exact = list.FirstOrDefault(d =>
                 string.Equals((d.BusId ?? string.Empty).Trim(), targetBus, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals((d.ServerIP ?? string.Empty).Trim(), targetIp, StringComparison.OrdinalIgnoreCase));
+                HostsEquivalent((d.ServerIP ?? string.Empty).Trim(), targetIp));
             if (exact != null) return exact;
         }
 

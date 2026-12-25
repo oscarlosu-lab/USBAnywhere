@@ -55,7 +55,7 @@ public sealed class LinuxControlClient
 {
     private const int ControlPort = 3241;
     private static readonly Regex UsbipPortHeaderRegex = new(@"^Port\s+(\d{2}):\s+<(.+?)>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-    private static readonly Regex UsbipPortUriRegex = new(@"usbip://([^/:]+):(\d+)/([0-9]+(?:-[0-9]+)*(?:\.[0-9]+)*)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex UsbipPortUriRegex = new(@"usbip://\[?([a-zA-Z0-9\.\-:]+?)\]?(?::(\d+))?/([0-9]+(?:-[0-9]+)*(?:\.[0-9]+)*)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex UsbipPortVidPidRegex = new(@"\(([0-9a-fA-F]{4}):([0-9a-fA-F]{4})\)", RegexOptions.Compiled);
     private static readonly Regex UsbipListBusRegex = new(@"^\s*([0-9]+(?:-[0-9]+)*(?:\.[0-9]+)*)\s*:\s*(.+?)\s*\(([0-9a-fA-F]{4}:[0-9a-fA-F]{4})\)\s*$", RegexOptions.Compiled);
 
@@ -302,11 +302,12 @@ public sealed class LinuxControlClient
 
     public async Task<List<UsbDevice>> QueryRemoteDevicesAsync(string host, CancellationToken ct = default)
     {
-        var cleanHost = host?.Trim() ?? string.Empty;
-        if (!InputValidator.IsValidHost(cleanHost))
+        var rawTarget = host?.Trim() ?? string.Empty;
+        if (!InputValidator.TryParseHostAndPort(rawTarget, out var cleanHost, out var port))
         {
             return new List<UsbDevice>();
         }
+        var displayHost = InputValidator.FormatHostPort(cleanHost, port);
 
         try
         {
@@ -321,7 +322,7 @@ public sealed class LinuxControlClient
 
             using var reader = new StreamReader(stream, Encoding.UTF8);
             var payload = await reader.ReadToEndAsync(cts.Token);
-            var parsed = ParseControlApiListJson(payload, cleanHost, _usbIds);
+            var parsed = ParseControlApiListJson(payload, displayHost, _usbIds);
             if (parsed.Count > 0)
             {
                 return parsed;
@@ -332,10 +333,13 @@ public sealed class LinuxControlClient
             // Fall back to standard usbip list -r
         }
 
-        var res = await _runner.RunAsync("usbip", ["list", "-r", cleanHost], 8000, ct);
+        string[] listArgs = port != InputValidator.DefaultUsbipPort
+            ? ["--tcp-port", port.ToString(), "list", "-r", cleanHost]
+            : ["list", "-r", cleanHost];
+        var res = await _runner.RunAsync("usbip", listArgs, 8000, ct);
         if (res.ExitCode == 0 && !string.IsNullOrWhiteSpace(res.StdOut))
         {
-            return ParseUsbipListOutput(res.StdOut, cleanHost, _usbIds);
+            return ParseUsbipListOutput(res.StdOut, displayHost, _usbIds);
         }
 
         return new List<UsbDevice>();
@@ -495,7 +499,9 @@ public sealed class LinuxControlClient
             var uriMatch = UsbipPortUriRegex.Match(trimmed);
             if (uriMatch.Success)
             {
-                current.ServerIP = uriMatch.Groups[1].Value;
+                var uriHost = uriMatch.Groups[1].Value;
+                int uriPort = uriMatch.Groups[2].Success && int.TryParse(uriMatch.Groups[2].Value, out var up) ? up : InputValidator.DefaultUsbipPort;
+                current.ServerIP = InputValidator.FormatHostPort(uriHost, uriPort);
                 current.BusId = uriMatch.Groups[3].Value;
                 continue;
             }
@@ -516,7 +522,7 @@ public sealed class LinuxControlClient
     {
         var cleanHost = host?.Trim() ?? string.Empty;
         var cleanBus = busId?.Trim() ?? string.Empty;
-        if (!InputValidator.IsValidHost(cleanHost))
+        if (!InputValidator.IsValidHostOrHostPort(cleanHost))
         {
             return OperationResult.Fail("Invalid server host.");
         }
