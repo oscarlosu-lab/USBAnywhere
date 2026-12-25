@@ -57,8 +57,8 @@
                             Width="48" Height="34" FontSize="16" Margin="0,0,10,0"
                             Click="BtnTheme_Click"/>
                     <!-- Update Button -->
-                    <Button x:Name="btnUpdate" Content="⬆️ Actualizar" Style="{StaticResource FlatButton}" 
-                            Width="120" Height="34"
+                    <Button x:Name="btnUpdate" Content="⬆️ Buscar actualizaciones" Style="{StaticResource FlatButton}" 
+                            MinWidth="120" Height="34"
                             Click="BtnUpdate_Click"/>
                 </StackPanel>
                 

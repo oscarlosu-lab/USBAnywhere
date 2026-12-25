@@ -38,7 +38,7 @@ public partial class LocalizationService : ILocalizationService
                 ["btn_ssh"] = "🔗 SSH",
                 ["btn_vpn"] = "📡 VPN",
                 ["btn_pair"] = "🔐 Emparejar",
-                ["btn_update"] = "⬆️ Actualizar",
+                ["btn_update"] = "⬆️ Buscar actualizaciones",
                 ["btn_install_drivers"] = "Instalar",
                 ["btn_uninstall_drivers"] = "Desinstalar",
 
@@ -283,7 +283,7 @@ public partial class LocalizationService : ILocalizationService
                 ["btn_ssh"] = "🔗 SSH",
                 ["btn_vpn"] = "📡 VPN",
                 ["btn_pair"] = "🔐 Pair",
-                ["btn_update"] = "⬆️ Update",
+                ["btn_update"] = "⬆️ Check for updates",
                 ["btn_install_drivers"] = "Install",
                 ["btn_uninstall_drivers"] = "Uninstall",
 
