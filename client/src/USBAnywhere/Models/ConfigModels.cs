@@ -26,6 +26,7 @@ public class AppConfig
     public bool AutoDetachOnExit { get; set; } = true;
     public bool AutoDetachOnSleep { get; set; } = true;
     public bool TemporaryDriverMode { get; set; } = false;
+    public bool TemporaryDriverOwnedByApp { get; set; } = false;
     public string DisconnectAllHotkey { get; set; } = "Ctrl+Alt+D";
     public Dictionary<string, string>? CustomDeviceSerials { get; set; }
     public List<PairedServerEntry> PairedServers { get; set; } = new();

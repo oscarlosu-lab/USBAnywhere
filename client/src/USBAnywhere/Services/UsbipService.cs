@@ -101,6 +101,40 @@ namespace USBAnywhere.Services
             _configService = configService;
         }
 
+        internal static List<string> BuildAttachCliArgs(
+            string targetHost,
+            string targetPort,
+            string busId,
+            bool attachOnce,
+            string? serial,
+            string effectiveMode)
+        {
+            var args = new List<string>();
+            if (!string.IsNullOrWhiteSpace(targetPort) &&
+                !string.Equals(targetPort.Trim(), "3240", StringComparison.Ordinal))
+            {
+                args.Add("--tcp-port");
+                args.Add(targetPort.Trim());
+            }
+
+            args.Add("attach");
+            args.Add("-r");
+            args.Add(targetHost);
+            args.Add("-b");
+            args.Add(busId);
+            if (attachOnce) args.Add("--once");
+            if (!string.IsNullOrWhiteSpace(serial))
+            {
+                args.Add("--serial");
+                args.Add(serial.Trim());
+            }
+            if (effectiveMode == "zero-copy" || effectiveMode == "low-latency")
+            {
+                args.Add($"--receive-mode={effectiveMode}");
+            }
+            return args;
+        }
+
         internal (string Host, string Port, bool UsingTls) ResolveAttachEndpoint(string ip, AppConfig? cfg = null)
         {
             var effectiveCfg = cfg ?? _configService?.Load();
@@ -295,18 +329,12 @@ namespace USBAnywhere.Services
                     _logger.LogInformation("Usando puente TLS 1.3 para {IP} vía 127.0.0.1:{Port}", ip, targetPort);
                 }
 
-                var cmdArgs = new List<string> { "attach", "-r", targetHost, "-p", targetPort, "-b", busId };
-                if (attachOnce) cmdArgs.Add("--once");
-                if (!string.IsNullOrWhiteSpace(serial)) { cmdArgs.Add("--serial"); cmdArgs.Add(serial.Trim()); }
                 if (!string.IsNullOrEmpty(description) && description.Contains("[Storage/UAS]", StringComparison.OrdinalIgnoreCase))
                 {
                     _logger.LogWarning("Dispositivo {BusId} usa protocolo UAS (USB 3.0 Mass Storage). Recomendado modo Zero-Copy o puerto USB 2.0 si Windows no monta la unidad.", busId);
                 }
                 var effectiveMode = ResolveEffectiveReceiveMode(receiveMode, description, hardwareId);
-                if (effectiveMode == "zero-copy" || effectiveMode == "low-latency")
-                {
-                    cmdArgs.Add($"--receive-mode={effectiveMode}");
-                }
+                var cmdArgs = BuildAttachCliArgs(targetHost, targetPort, busId, attachOnce, serial, effectiveMode);
 
                 bool wskEvents = effectiveMode != "zero-copy";
                 if (AllowNativeVhci && GetUsbipExecutable() != null)

@@ -196,7 +196,7 @@ Al cerrar la aplicación, apagar el PC (`AutoDetachOnExit: true`) o desinstalar 
 
 - **Instalar**: Limpia cualquier nodo virtual residual e instala los drivers certificados WHQL (`usbip2_filter.inf` y `usbip2_ude.inf`) creando el controlador emulado `ROOT\USBIP_WIN2\UDE`.
 - **Desinstalar**: Desconecta primero los dispositivos USB/IP activos, elimina el nodo virtual UDE y limpia los paquetes del `DriverStore` de forma segura en dos fases sin afectar a tus concentradores USB 3.0 físicos ni a otros adaptadores virtuales (como Parsec).
-- **Driver temporal** (casilla, desactivada por defecto): instala los drivers al abrir USBAnywhere si no estaban activos y, al cerrarlo, desconecta los dispositivos y los desinstala. Solo desinstala los drivers que instaló esa misma sesión; si ya estaban instalados, no los toca. Si el programa termina de forma inesperada, los drivers se quedan instalados hasta la siguiente vez.
+- **Driver temporal** (casilla, desactivada por defecto): instala los drivers al abrir USBAnywhere si no hay ninguno presente (`FALTANTE`) y, al cerrarlo, desconecta los dispositivos y los desinstala. Nunca borra paquetes ya presentes en el `DriverStore` y persiste la propiedad para recuperarse tras un cierre inesperado en el siguiente arranque.
 
 ## 🛡️ Persistencia en Arranque, Seriales USB, Puertos del Hub y Diagnóstico (`v3.5.0`)
 
