@@ -2015,7 +2015,9 @@ public partial class MainWindow : Window
                     : _localization.GetText("driver_not_installed", _currentLanguage));
             lblDriverValue.Foreground = installed
                 ? (SolidColorBrush)FindResource("StatusSuccess")
-                : (SolidColorBrush)FindResource("StatusError");
+                : (string.Equals(status, "NO_INSTANCIADO", StringComparison.OrdinalIgnoreCase)
+                    ? (SolidColorBrush)FindResource("StatusWarning")
+                    : (SolidColorBrush)FindResource("StatusError"));
         }
         catch (Exception ex)
         {

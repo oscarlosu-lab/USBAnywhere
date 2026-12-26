@@ -698,4 +698,62 @@ public class UsbIdsAndServicesTests
         Assert.Equal("203.0.113.20", hostPlain);
         Assert.Equal("3240", portPlain);
     }
+
+    [Fact]
+    public async System.Threading.Tasks.Task TlsTunnelBridge_ConfigureTunnelSocketAndLoopbackRoundTrip()
+    {
+        using var sample = new System.Net.Sockets.TcpClient();
+        TlsTunnelBridge.ConfigureTunnelSocket(sample);
+        Assert.True(sample.NoDelay);
+        Assert.Equal(1, sample.Client.GetSocketOption(System.Net.Sockets.SocketOptionLevel.Socket, System.Net.Sockets.SocketOptionName.KeepAlive));
+
+        using var rsa = System.Security.Cryptography.RSA.Create(2048);
+        var req = new System.Security.Cryptography.X509Certificates.CertificateRequest(
+            "CN=USBAnywhere-LoopbackTest",
+            rsa,
+            System.Security.Cryptography.HashAlgorithmName.SHA256,
+            System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+        var rawCert = req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(7));
+        using var cert = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadPkcs12(
+            rawCert.Export(System.Security.Cryptography.X509Certificates.X509ContentType.Pfx, "test"), "test");
+        var fp = Convert.ToHexString(cert.GetCertHash(System.Security.Cryptography.HashAlgorithmName.SHA256)).ToLowerInvariant();
+
+        var tlsServer = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        tlsServer.Start();
+        var serverPort = ((System.Net.IPEndPoint)tlsServer.LocalEndpoint).Port;
+        using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var serverTask = System.Threading.Tasks.Task.Run(async () =>
+        {
+            using var accepted = await tlsServer.AcceptTcpClientAsync(cts.Token);
+            using var ssl = new System.Net.Security.SslStream(accepted.GetStream(), false);
+            await ssl.AuthenticateAsServerAsync(new System.Net.Security.SslServerAuthenticationOptions
+            {
+                ServerCertificate = cert,
+                EnabledSslProtocols = System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13,
+                AllowRenegotiation = false
+            }, cts.Token);
+            var buf = new byte[4];
+            var read = await ssl.ReadAsync(buf, cts.Token);
+            await ssl.WriteAsync(buf.AsMemory(0, read), cts.Token);
+        }, cts.Token);
+
+        try
+        {
+            using var bridge = new TlsTunnelBridge("127.0.0.1", serverPort, fp);
+            var localPort = bridge.Start();
+            using var client = new System.Net.Sockets.TcpClient();
+            await client.ConnectAsync(System.Net.IPAddress.Loopback, localPort, cts.Token);
+            var payload = new byte[] { 0x50, 0x49, 0x4E, 0x47 };
+            await client.GetStream().WriteAsync(payload, cts.Token);
+            var reply = new byte[4];
+            var n = await client.GetStream().ReadAsync(reply, cts.Token);
+            Assert.Equal(4, n);
+            Assert.Equal(payload, reply);
+            await serverTask;
+        }
+        finally
+        {
+            tlsServer.Stop();
+        }
+    }
 }
