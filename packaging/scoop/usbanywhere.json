@@ -1,16 +1,16 @@
 {
-  "version": "3.7.1",
+  "version": "3.8.0",
   "description": "Free, open-source USB-over-IP client for Windows with native WHQL VHCI drivers and unlimited devices.",
   "homepage": "https://github.com/oscarlosu-lab/USBAnywhere",
   "license": "GPL-3.0-only",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.7.1/USBAnywhere-v3.7.1-x64.zip",
-      "hash": "01a9a68c79c72688e7ea5475b2ae6280a27017b8a42c2e552b9e1c4f36756721"
+      "url": "https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.8.0/USBAnywhere-v3.8.0-x64.zip",
+      "hash": "fbc7921e3235828817024921e5e248600aab3b626d9e6473e56297714c986433"
     },
     "arm64": {
-      "url": "https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.7.1/USBAnywhere-v3.7.1-arm64.zip",
-      "hash": "7cf2fcd1698cd518cc61ed25d7b93366effea2234c0fd5865176cd9088f2e43d"
+      "url": "https://github.com/oscarlosu-lab/USBAnywhere/releases/download/v3.8.0/USBAnywhere-v3.8.0-arm64.zip",
+      "hash": "8704faa106bf268e8fa947f2b1da6dad5b023c739b12e93db33dd687cb9289e6"
     }
   },
   "bin": "USBAnywhere.exe",
