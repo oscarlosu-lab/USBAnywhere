@@ -18,7 +18,7 @@ public sealed record DriverSafetyAdvisory(
 
 /// <summary>
 /// Industrial Driver Service - Manage USBIP drivers via Plug-and-Play Utility (pnputil)
-/// and virtual device node creator (devnode.exe).
+/// and native Win32 SetupAPI/newdev.dll device node management.
 /// </summary>
 public class DriverService : IDriverService
 {
@@ -67,13 +67,7 @@ public class DriverService : IDriverService
 
         return new DriverSafetyAdvisory(is25H2, mdlRisk, parts.Count > 0 ? string.Join(" ", parts) : null, hasConflict);
     }
-    public static readonly HashSet<string> KnownDevnodeHashes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "5B9C45F5BE344676BB434C14697965DE608FC3B0F6CAE7E5670B1D90C9196806", // v0.9.7.x x64
-        "CCBF1813C7EF33303A7FEBE6E288F27BFA9B0EA189D1BAAFCBABF2ADA7105964", // v0.9.8.1 x64
-        "686F7D053599DBC7E8DE0ED2AA215B2218538FADD923A2985FFB72F452F0B8B1", // v0.9.8.1 arm64
-    };
-    private const string UdeHardwareId = "ROOT\\USBIP_WIN2\\UDE";
+    internal const string UdeHardwareId = "ROOT\\USBIP_WIN2\\UDE";
     private const string UsbClassRegistryPath = @"SYSTEM\CurrentControlSet\Control\Class\{36fc9e60-c465-11cf-8056-444553540000}";
     private const string FilterServiceRegistryPath = @"SYSTEM\CurrentControlSet\Services\usbip2_filter";
     private const string UsbRootHub30EnumPath = @"SYSTEM\CurrentControlSet\Enum\USB\ROOT_HUB30";
@@ -404,7 +398,7 @@ public class DriverService : IDriverService
                 }
             }
 
-            // 2. Install UDE driver: use devnode.exe if available to instantiate virtual host controller
+            // 2. Install UDE driver using native SetupAPI + newdev.dll to instantiate virtual host controller
             var udeInf = Path.Combine(driverDir, "usbip2_ude.inf");
             if (File.Exists(udeInf))
             {
@@ -418,24 +412,15 @@ public class DriverService : IDriverService
                 progress?.Report("Instalando controlador emulado USB/IP (UDE)...");
                 _logger.LogInformation("Instalando controlador UDE: {Inf}", udeInf);
 
-                var devnodePath = FindDevnodeExe();
-                if (devnodePath != null && ValidateDevnodeHash(devnodePath))
-                {
-                    // Clean up any previous UDE node first to prevent duplicate virtual host controllers in Device Manager
-                    _logger.LogInformation("Limpiando nodos UDE previos antes de instanciar...");
-                    await RunProcessAsync(devnodePath, $"remove {UdeHardwareId} root");
+                // Clean up any previous UDE node first to prevent duplicate virtual host controllers in Device Manager
+                _logger.LogInformation("Limpiando nodos UDE previos antes de instanciar...");
+                await Task.Run(() => NativeDevnodeInstaller.RemoveRootDeviceNodes(UdeHardwareId));
 
-                    _logger.LogInformation("Creando nodo de dispositivo UDE con devnode.exe...");
-                    var devnodeRes = await RunProcessAsync(devnodePath, $"install \"{udeInf}\" {UdeHardwareId}");
-                    if (!devnodeRes.Success)
-                    {
-                        _logger.LogWarning("devnode.exe retornó código no cero: {Err}. Intentando fallback pnputil...", devnodeRes.Error);
-                        await RunProcessAsync(PnputilPath, $"/add-driver \"{udeInf}\" /install");
-                    }
-                }
-                else
+                _logger.LogInformation("Creando nodo de dispositivo UDE con SetupAPI nativo...");
+                var nativeRes = await Task.Run(() => NativeDevnodeInstaller.InstallRootDeviceNode(udeInf, UdeHardwareId));
+                if (!nativeRes.Success)
                 {
-                    _logger.LogInformation("devnode.exe no disponible. Usando pnputil /add-driver...");
+                    _logger.LogWarning("Instalación nativa UDE falló (Win32 {Err}): {Msg}. Intentando fallback pnputil...", nativeRes.Win32Error, nativeRes.ErrorMessage);
                     var udeRes = await RunProcessAsync(PnputilPath, $"/add-driver \"{udeInf}\" /install");
                     if (!udeRes.Success && udeRes.Error != "Reinicio requerido")
                     {
@@ -468,12 +453,8 @@ public class DriverService : IDriverService
             progress?.Report("Removiendo dispositivos virtuales...");
 
             // 1. Remove UDE virtual device node first
-            var devnodePath = FindDevnodeExe();
-            if (devnodePath != null && ValidateDevnodeHash(devnodePath))
-            {
-                _logger.LogInformation("Removiendo nodo UDE con devnode.exe...");
-                await RunProcessAsync(devnodePath, $"remove {UdeHardwareId} root");
-            }
+            _logger.LogInformation("Removiendo nodo UDE con SetupAPI nativo...");
+            await Task.Run(() => NativeDevnodeInstaller.RemoveRootDeviceNodes(UdeHardwareId));
 
             // 1.5. Sanitize USB Class UpperFilters and disarm ErrorControl on usbip2_filter BEFORE pnputil removal
             // to prevent dead local USB ports (missing UDE class key) or INACCESSIBLE_BOOT_DEVICE
@@ -527,52 +508,6 @@ public class DriverService : IDriverService
         {
             _logger.LogCritical(ex, "Excepción fatal durante UninstallDriverAsync");
             return new OperationResult { Success = false, Error = ex.Message };
-        }
-    }
-
-    private string? FindDevnodeExe()
-    {
-        var candidates = new[]
-        {
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "devnode.exe"),
-            Path.Combine(_envService.BinPath, "devnode.exe"),
-            Path.Combine(_envService.DriversPath, "devnode.exe"),
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Portable", "devnode.exe"),
-            Path.Combine(_envService.DriversPath, "..", "devnode.exe")
-        };
-
-        foreach (var c in candidates)
-        {
-            try
-            {
-                var full = Path.GetFullPath(c);
-                if (File.Exists(full)) return full;
-            }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[DriverService.cs] {ex.Message}"); }
-        }
-
-        return null;
-    }
-
-    private bool ValidateDevnodeHash(string path)
-    {
-        try
-        {
-            using var sha256 = SHA256.Create();
-            using var stream = File.OpenRead(path);
-            var hashBytes = sha256.ComputeHash(stream);
-            var hash = BitConverter.ToString(hashBytes).Replace("-", "");
-
-            if (KnownDevnodeHashes.Contains(hash))
-                return true;
-
-            _logger.LogWarning("Hash de devnode.exe no reconocido ({Hash}). Por seguridad se omitirá su ejecución.", hash);
-            return false;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al validar hash de devnode.exe");
-            return false;
         }
     }
 

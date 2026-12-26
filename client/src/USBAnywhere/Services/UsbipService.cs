@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -18,7 +16,7 @@ using USBAnywhere.Utils;
 namespace USBAnywhere.Services
 {
     /// <summary>
-    /// Service for USBIP operations with input validation, binary integrity checks and robust output parsing.
+    /// Service for pure native USB/IP operations (TCP OP_REQ_DEVLIST + kernel VHCI IOCTLs).
     /// </summary>
     public class UsbipService : IUsbipService
     {
@@ -32,32 +30,6 @@ namespace USBAnywhere.Services
         private readonly ConcurrentDictionary<string, TlsTunnelBridge> _tlsBridges = new(StringComparer.OrdinalIgnoreCase);
         public bool AllowNativeVhci { get; set; } = true;
         internal bool EnablePostAttachQuirks { get; set; } = true;
-
-        // Integrity check: SHA-256 of the bundled usbip-win client binaries, Portable/usbipw.exe == usbip.exe)
-        // Any binary not listed here is NOT executed (fail-closed). Update when shipping a new usbip build.
-        internal static readonly HashSet<string> ValidHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "817DA219FA153B4B37C3BC1AA8FCC63F33E046188C57CC3DD2C60A6EF0883C56", // usbipw.exe / usbip.exe (x64 bundled)
-            "90663093D9E13795E567536328EC960D2AB5275F6342C5D3342CDF13E397E579"  // usbipw.exe / usbip.exe (ARM64 bundled)
-        };
-
-        // Whitelist for companion native DLLs loaded in the usbip directory (anti-DLL planting)
-        internal static readonly HashSet<string> ValidDllHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "F123EF5D288B817A890CBE39A3C2D212B3D8B1765C691C8703CCB76C7337986C", // libusbip.dll (x64)
-            "593AE7551B53FF34E8EB6FA25CF8E00523606A9F9F8129F83C8EB94195A44F0B", // libusbip.dll (ARM64)
-            "4BFC862E5891D9B4C12A8EBD43D3BA871EBF94B65F7A00C22527C905949E0FFF", // resources.dll (x64)
-            "B9FF5A60212F7BDED02A16510EEE031C59C312A4A396AC2956478E6A32165928"  // resources.dll (ARM64)
-        };
-
-        private static readonly string[] RequiredNativeDlls = { "libusbip.dll", "resources.dll" };
-        private static readonly string[] HijackCandidateDlls = { "version.dll", "winmm.dll", "dbghelp.dll", "cryptbase.dll", "dwmapi.dll" };
-
-        // High-speed metadata cache so 2-second 'usbip port' polling does not re-read 2.5 MB from disk
-        // unless file length, write timestamp, or directory contents change.
-        private readonly object _integrityCacheLock = new();
-        private string? _cachedIntegritySignature;
-        private bool _cachedIntegrityResult;
 
         /// <summary>
         /// Resolves the optimal usbip2_ude receive mode. Interactive Interrupt IN and Isochronous
@@ -99,54 +71,6 @@ namespace USBAnywhere.Services
             _driverService = driverService ?? throw new ArgumentNullException(nameof(driverService));
             _usbIds = usbIds;
             _configService = configService;
-        }
-
-        internal static List<string> BuildAttachCliArgs(
-            string targetHost,
-            string targetPort,
-            string busId,
-            bool attachOnce,
-            string? serial,
-            string effectiveMode)
-        {
-            var args = new List<string>();
-            if (!string.IsNullOrWhiteSpace(targetPort) &&
-                !string.Equals(targetPort.Trim(), "3240", StringComparison.Ordinal))
-            {
-                args.Add("--tcp-port");
-                args.Add(targetPort.Trim());
-            }
-
-            args.Add("attach");
-            args.Add("-r");
-            args.Add(targetHost);
-            args.Add("-b");
-            args.Add(busId);
-            if (attachOnce) args.Add("--once");
-            if (!string.IsNullOrWhiteSpace(serial))
-            {
-                args.Add("--serial");
-                args.Add(serial.Trim());
-            }
-            if (effectiveMode == "zero-copy" || effectiveMode == "low-latency")
-            {
-                args.Add($"--receive-mode={effectiveMode}");
-            }
-            return args;
-        }
-
-        internal static List<string> BuildListCliArgs(string host, int port = InputValidator.DefaultUsbipPort)
-        {
-            var args = new List<string>();
-            if (port != InputValidator.DefaultUsbipPort && InputValidator.IsValidTcpPort(port))
-            {
-                args.Add("--tcp-port");
-                args.Add(port.ToString());
-            }
-            args.Add("list");
-            args.Add("-r");
-            args.Add(host);
-            return args;
         }
 
         internal (string Host, string Port, bool UsingTls) ResolveAttachEndpoint(string ip, AppConfig? cfg = null)
@@ -200,93 +124,9 @@ namespace USBAnywhere.Services
 
             try
             {
-                var result = await RunCommandAsync(BuildListCliArgs(bareHost, effectivePort), 15000, ct);
-                if (!string.IsNullOrEmpty(result.Output))
-                {
-                    // Pattern 1: Modern usbip / usbipw format:
-                    //   3-1    : Realtek Semiconductor Corp. : unknown product (0bda:5100)
-                    var regexModern = new Regex(@"^\s+([\d\-\.]+)\s*:\s*(.+?)\s*\(([0-9a-fA-F]{4}:[0-9a-fA-F]{4})\)\s*$", RegexOptions.Multiline);
-                    var matchesModern = regexModern.Matches(result.Output);
-
-                    if (matchesModern.Count > 0)
-                    {
-                        foreach (Match match in matchesModern)
-                        {
-                            devices.Add(new UsbDevice
-                            {
-                                BusId = match.Groups[1].Value.Trim(),
-                                Description = match.Groups[2].Value.Trim(),
-                                HardwareId = match.Groups[3].Value.Trim(),
-                                RemoteIp = ip,
-                                ServerIP = ip,
-                                IsConnected = false
-                            });
-                        }
-                    }
-                    else
-                    {
-                        // Pattern 2: Legacy usbip format:
-                        //   3-1    : 0bda:5100 Realtek Semiconductor Corp.
-                        var regexLegacy = new Regex(@"^\s+([\d\-\.]+)\s*:\s*([0-9a-fA-F]{4}:[0-9a-fA-F]{4})\s+(.+)$", RegexOptions.Multiline);
-                        var matchesLegacy = regexLegacy.Matches(result.Output);
-
-                        foreach (Match match in matchesLegacy)
-                        {
-                            devices.Add(new UsbDevice
-                            {
-                                BusId = match.Groups[1].Value.Trim(),
-                                HardwareId = match.Groups[2].Value.Trim(),
-                                Description = match.Groups[3].Value.Trim(),
-                                RemoteIp = ip,
-                                ServerIP = ip,
-                                IsConnected = false
-                            });
-                        }
-                    }
-
-                    // Pattern 3: Fallback line-by-line if still empty
-                    if (devices.Count == 0)
-                    {
-                        var lines = result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-                        foreach (var rawLine in lines)
-                        {
-                            var line = rawLine.Trim();
-                            if (line.StartsWith("=") || line.StartsWith("/") || line.StartsWith("Exportable", StringComparison.OrdinalIgnoreCase))
-                                continue;
-
-                            var headerMatch = Regex.Match(line, @"^([\d\-\.]+)\s*:\s*(.+)$");
-                            if (headerMatch.Success)
-                            {
-                                var busId = headerMatch.Groups[1].Value.Trim();
-                                var rest = headerMatch.Groups[2].Value.Trim();
-
-                                if (Regex.IsMatch(busId, @"^\d+$") && rest.Contains("Interface", StringComparison.OrdinalIgnoreCase))
-                                    continue;
-
-                                var vidPidMatch = Regex.Match(rest, @"\b([0-9a-fA-F]{4}:[0-9a-fA-F]{4})\b");
-                                string hardwareId = vidPidMatch.Success ? vidPidMatch.Groups[1].Value : string.Empty;
-
-                                string desc = rest;
-                                if (vidPidMatch.Success)
-                                {
-                                    desc = Regex.Replace(desc, @"\s*\(" + Regex.Escape(hardwareId) + @"\)", "").Trim();
-                                    desc = Regex.Replace(desc, @"\b" + Regex.Escape(hardwareId) + @"\b", "").Trim();
-                                }
-                                if (string.IsNullOrWhiteSpace(desc)) desc = "USB Device";
-
-                                devices.Add(new UsbDevice
-                                {
-                                    BusId = busId,
-                                    HardwareId = hardwareId,
-                                    Description = desc,
-                                    RemoteIp = ip,
-                                    ServerIP = ip,
-                                    IsConnected = false
-                                });
-                            }
-                        }
-                    }
-                } // end if (!string.IsNullOrEmpty(result.Output))
+                var protocolDevices = await UsbipProtocolClient.ListExportedDevicesAsync(
+                    bareHost, effectivePort, _usbIds, timeoutMs: 10000, ct: ct, logger: _logger);
+                devices.AddRange(protocolDevices);
 
                 // Dynamic Control API (TCP 3241) discovery for unbound/local physical devices
                 await TryQueryDynamicInventoryAsync(bareHost, devices, ct);
@@ -370,101 +210,73 @@ namespace USBAnywhere.Services
                     _logger.LogWarning("Dispositivo {BusId} usa protocolo UAS (USB 3.0 Mass Storage). Recomendado modo Zero-Copy o puerto USB 2.0 si Windows no monta la unidad.", busId);
                 }
                 var effectiveMode = ResolveEffectiveReceiveMode(receiveMode, description, hardwareId);
-                var cmdArgs = BuildAttachCliArgs(targetHost, targetPort, busId, attachOnce, serial, effectiveMode);
-
                 bool wskEvents = effectiveMode != "zero-copy";
-                if (AllowNativeVhci && GetUsbipExecutable() != null)
+                if (!AllowNativeVhci)
                 {
-                    var nativeRes = VhciNativeClient.TryAttachDevice(targetHost, busId, wskEvents, once: attachOnce, serial: serial, servicePort: targetPort);
-                    if (nativeRes.InterfaceAvailable && !nativeRes.ShouldFallbackToCli)
+                    return OperationResult.Fail("Native VHCI kernel transport is disabled.");
+                }
+
+                var nativeRes = VhciNativeClient.TryAttachDevice(targetHost, busId, wskEvents, once: attachOnce, serial: serial, servicePort: targetPort);
+                if (!nativeRes.InterfaceAvailable)
+                {
+                    var error = nativeRes.ErrorMessage ?? "VHCI kernel driver (usbip2_ude) interface is not available. Install or repair the USB/IP driver first.";
+                    _logger.LogError("Interfaz VHCI nativa no disponible al conectar {BusId}: {Error}", busId, error);
+                    return OperationResult.Fail(error);
+                }
+
+                int[] retryDelaysMs = { 250, 450, 700 };
+                for (int rIdx = 0;
+                     rIdx < retryDelaysMs.Length &&
+                     nativeRes.InterfaceAvailable &&
+                     !nativeRes.ShouldFallbackToCli &&
+                     nativeRes.Port <= 0 &&
+                     (bindStatus.BoundOnDemand || VhciNativeClient.IsTransientNotReadyError(nativeRes.Win32Error));
+                     rIdx++)
+                {
+                    if (!bindStatus.BoundOnDemand || rIdx == 1)
                     {
-                        int[] retryDelaysMs = { 250, 450, 700 };
-                        for (int rIdx = 0;
-                             rIdx < retryDelaysMs.Length &&
-                             nativeRes.InterfaceAvailable &&
-                             !nativeRes.ShouldFallbackToCli &&
-                             nativeRes.Port <= 0 &&
-                             (bindStatus.BoundOnDemand || VhciNativeClient.IsTransientNotReadyError(nativeRes.Win32Error));
-                             rIdx++)
+                        bindStatus = await TryDynamicBindAsync(bareHost, busId, ct);
+                        if (!bindStatus.Allowed)
                         {
-                            if (!bindStatus.BoundOnDemand || rIdx == 1)
-                            {
-                                bindStatus = await TryDynamicBindAsync(bareHost, busId, ct);
-                                if (!bindStatus.Allowed)
-                                {
-                                    var error = bindStatus.ErrorMessage ?? $"Device {busId} blocked by server export policy";
-                                    _logger.LogWarning("Conexión denegada por política del servidor {IP}: {Reason}", ip, error);
-                                    return OperationResult.Fail(error);
-                                }
-                            }
-
-                            await Task.Delay(retryDelaysMs[rIdx], ct);
-                            nativeRes = VhciNativeClient.TryAttachDevice(targetHost, busId, wskEvents, once: attachOnce, serial: serial, servicePort: targetPort);
-                        }
-
-                        if (nativeRes.InterfaceAvailable && !nativeRes.ShouldFallbackToCli)
-                        {
-                            if (nativeRes.Port > 0)
-                            {
-                                int displayPort = !usingTls && int.TryParse(targetPort, out var parsedTargetPort) ? parsedTargetPort : explicitPort;
-                                _portBindings[nativeRes.Port] = (InputValidator.FormatHostPort(bareHost, displayPort), busId);
-                                _logger.LogInformation(
-                                    "Dispositivo {BusId} conectado por IOCTL nativo (puerto {Port}, modo: {Mode}).",
-                                    busId, nativeRes.Port, effectiveMode);
-                                TriggerPostAttachQuirksBestEffort(ip, busId, nativeRes.Port, hardwareId);
-                                _ = ClaimDeviceBestEffortAsync(bareHost, busId, Environment.MachineName, CancellationToken.None);
-                                return OperationResult.Ok();
-                            }
-
-                            var nativeError = nativeRes.ErrorMessage ?? $"VHCI attach failed with Win32 error {nativeRes.Win32Error}.";
-                            _logger.LogError("Fallo IOCTL nativo al conectar {BusId}: {Error}", busId, nativeError);
-                            return OperationResult.Fail(nativeError);
+                            var error = bindStatus.ErrorMessage ?? $"Device {busId} blocked by server export policy";
+                            _logger.LogWarning("Conexión denegada por política del servidor {IP}: {Reason}", ip, error);
+                            return OperationResult.Fail(error);
                         }
                     }
+
+                    await Task.Delay(retryDelaysMs[rIdx], ct);
+                    nativeRes = VhciNativeClient.TryAttachDevice(targetHost, busId, wskEvents, once: attachOnce, serial: serial, servicePort: targetPort);
                 }
 
-                var result = await RunCommandAsync(cmdArgs, 10000, ct);
-
-                // FIX: usbip attach returns exit code 0 on success (output may be empty)
-                // Only fail if exit code != 0 OR output explicitly contains error keywords
-                bool hasError = result.Output.Contains("error", StringComparison.OrdinalIgnoreCase) ||
-                                result.Output.Contains("failed", StringComparison.OrdinalIgnoreCase) ||
-                                result.Error.Contains("error", StringComparison.OrdinalIgnoreCase) ||
-                                result.Error.Contains("failed", StringComparison.OrdinalIgnoreCase);
-
-                bool success = result.ExitCode == 0 && !hasError;
-
-                if (!success && bindStatus.BoundOnDemand)
+                if (!nativeRes.InterfaceAvailable)
                 {
-                    await Task.Delay(350, ct);
-                    result = await RunCommandAsync(cmdArgs, 10000, ct);
-                    hasError = result.Output.Contains("error", StringComparison.OrdinalIgnoreCase) ||
-                               result.Output.Contains("failed", StringComparison.OrdinalIgnoreCase) ||
-                               result.Error.Contains("error", StringComparison.OrdinalIgnoreCase) ||
-                               result.Error.Contains("failed", StringComparison.OrdinalIgnoreCase);
-                    success = result.ExitCode == 0 && !hasError;
+                    var error = nativeRes.ErrorMessage ?? "VHCI kernel driver (usbip2_ude) interface is not available. Install or repair the USB/IP driver first.";
+                    _logger.LogError("Interfaz VHCI nativa no disponible al reintentar {BusId}: {Error}", busId, error);
+                    return OperationResult.Fail(error);
                 }
 
-                if (success)
+                if (nativeRes.ShouldFallbackToCli)
                 {
-                    _logger.LogInformation("Dispositivo {BusId} conectado exitosamente.", busId);
-                    TriggerPostAttachQuirksBestEffort(ip, busId, -1, hardwareId);
+                    var abiError = nativeRes.ErrorMessage ?? "VHCI kernel driver ABI mismatch. Please reinstall the bundled USB/IP driver.";
+                    _logger.LogError("Incompatibilidad ABI del controlador VHCI al conectar {BusId}: {Error}", busId, abiError);
+                    return OperationResult.Fail(abiError);
+                }
+
+                if (nativeRes.Port > 0)
+                {
+                    int displayPort = !usingTls && int.TryParse(targetPort, out var parsedTargetPort) ? parsedTargetPort : explicitPort;
+                    _portBindings[nativeRes.Port] = (InputValidator.FormatHostPort(bareHost, displayPort), busId);
+                    _logger.LogInformation(
+                        "Dispositivo {BusId} conectado por IOCTL nativo (puerto {Port}, modo: {Mode}).",
+                        busId, nativeRes.Port, effectiveMode);
+                    TriggerPostAttachQuirksBestEffort(ip, busId, nativeRes.Port, hardwareId);
                     _ = ClaimDeviceBestEffortAsync(bareHost, busId, Environment.MachineName, CancellationToken.None);
                     return OperationResult.Ok();
                 }
-                else
-                {
-                    var details = !string.IsNullOrWhiteSpace(result.Error)
-                        ? result.Error.Trim()
-                        : result.Output.Trim();
-                    if (details.Length > 512) details = details[..512];
-                    var error = string.IsNullOrWhiteSpace(details)
-                        ? $"usbip attach failed with exit code {result.ExitCode}."
-                        : $"usbip attach failed with exit code {result.ExitCode}: {details}";
-                    _logger.LogError("Fallo al conectar {BusId}. ExitCode: {ExitCode}, Output: {Output}, Error: {Error}",
-                        busId, result.ExitCode, result.Output, result.Error);
-                    return OperationResult.Fail(error);
-                }
+
+                var nativeError = nativeRes.ErrorMessage ?? $"VHCI attach failed with Win32 error {nativeRes.Win32Error}.";
+                _logger.LogError("Fallo IOCTL nativo al conectar {BusId}: {Error}", busId, nativeError);
+                return OperationResult.Fail(nativeError);
             }
             catch (Exception ex)
             {
@@ -562,35 +374,30 @@ namespace USBAnywhere.Services
                     }
                 }
 
-                bool handledNatively = false;
                 bool success = false;
                 int exitCode = 0;
                 string errorText = string.Empty;
 
-                if (AllowNativeVhci && int.TryParse(port.Trim(), out var nativePort) && nativePort > 0 && GetUsbipExecutable() != null)
+                if (AllowNativeVhci && int.TryParse(port.Trim(), out var nativePort) && nativePort > 0)
                 {
                     var nativeDetach = VhciNativeClient.TryDetachPort(nativePort);
                     if (nativeDetach.InterfaceAvailable)
                     {
-                        handledNatively = true;
                         success = nativeDetach.Success;
                         exitCode = nativeDetach.Win32Error;
                         if (!success)
                             errorText = $"Win32 IOCTL error {nativeDetach.Win32Error}";
                     }
+                    else
+                    {
+                        errorText = "VHCI kernel driver (usbip2_ude) interface is not available.";
+                        exitCode = -1;
+                    }
                 }
-
-                if (!handledNatively)
+                else
                 {
-                    var result = await RunCommandAsync(new[] { "detach", "-p", port }, 5000, ct);
-
-                    // FIX: usbip detach produces empty output on success — use exit code
-                    bool hasError = result.Output.Contains("error", StringComparison.OrdinalIgnoreCase) ||
-                                    result.Error.Contains("error", StringComparison.OrdinalIgnoreCase);
-
-                    success = result.ExitCode == 0 && !hasError;
-                    exitCode = result.ExitCode;
-                    errorText = result.Error;
+                    errorText = "Invalid VHCI port or native VHCI transport disabled.";
+                    exitCode = -1;
                 }
 
                 if (success)
@@ -616,252 +423,6 @@ namespace USBAnywhere.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al desconectar puerto {Port}", port);
-                return false;
-            }
-        }
-
-        /// <summary>
-        /// Result of a command execution including exit code
-        /// </summary>
-        private record CommandResult(string Output, string Error, int ExitCode);
-
-        private async Task<CommandResult> RunCommandAsync(IReadOnlyList<string> args, int timeoutMs, CancellationToken ct)
-        {
-            var exePath = GetUsbipExecutable();
-            if (exePath == null)
-            {
-                _logger.LogError("Binario USBIP no encontrado en {Path}", _envService.BinPath);
-                return new CommandResult(string.Empty, "Binary not found", -1);
-            }
-
-            // Security Gate
-            if (!ValidateBinaryHash(exePath))
-            {
-                _logger.LogCritical("SEGURIDAD: El binario {Path} no es de confianza. Operación abortada.", exePath);
-                return new CommandResult(string.Empty, "Untrusted binary", -2);
-            }
-
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = exePath,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                WorkingDirectory = Path.GetDirectoryName(exePath) ?? _envService.BinPath,
-                StandardOutputEncoding = Encoding.UTF8
-            };
-            // ArgumentList: each token is quoted by the runtime → no argument injection
-            foreach (var a in args) startInfo.ArgumentList.Add(a);
-
-            using (var process = new Process { StartInfo = startInfo })
-            {
-                var outputBuilder = new StringBuilder();
-                var errorBuilder = new StringBuilder();
-
-                process.OutputDataReceived += (s, e) => { if (e.Data != null) lock (outputBuilder) outputBuilder.AppendLine(e.Data); };
-                process.ErrorDataReceived += (s, e) => { if (e.Data != null) lock (errorBuilder) errorBuilder.AppendLine(e.Data); };
-
-                _logger.LogDebug("Exec: {Exe} {Args}", exePath, string.Join(' ', args));
-
-                if (!process.Start()) return new CommandResult(string.Empty, "Failed to start process", -3);
-
-                process.BeginOutputReadLine();
-                process.BeginErrorReadLine();
-
-                int exitCode = -1;
-                using (var cts = CancellationTokenSource.CreateLinkedTokenSource(ct))
-                {
-                    var waitTask = Task.Run(() => process.WaitForExit(), cts.Token);
-                    if (await Task.WhenAny(waitTask, Task.Delay(timeoutMs, cts.Token)) == waitTask)
-                    {
-                        exitCode = process.ExitCode;
-                    }
-                    else
-                    {
-                        _logger.LogWarning("Comando USBIP excedió el timeout de {Timeout}ms.", timeoutMs);
-                        try
-                        {
-                            process.Kill(entireProcessTree: true);
-                            process.WaitForExit(2000);
-                        }
-                        catch (Exception kex)
-                        {
-                            _logger.LogDebug(kex, "No se pudo terminar el árbol de procesos usbip tras timeout");
-                        }
-                        exitCode = -4;
-                    }
-                }
-
-                string errorResult; lock (errorBuilder) errorResult = errorBuilder.ToString();
-                if (!string.IsNullOrEmpty(errorResult))
-                {
-                    _logger.LogWarning("USBIP Stderr: {Error}", errorResult);
-                }
-
-                string outputResult; lock (outputBuilder) outputResult = outputBuilder.ToString(); return new CommandResult(outputResult, errorResult, exitCode);
-            }
-        }
-
-        private string? GetUsbipExecutable()
-        {
-            var candidates = new[] { "usbipw.exe", "usbip-win.exe", "usbip.exe" };
-
-            // Search in BinPath first
-            foreach (var name in candidates)
-            {
-                var path = Path.Combine(_envService.BinPath, name);
-                if (File.Exists(path)) return path;
-            }
-
-            // FIX: Also search in BaseDirectory (portable mode — binaries next to exe)
-            var baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            foreach (var name in candidates)
-            {
-                var path = Path.Combine(baseDir, name);
-                if (File.Exists(path)) return path;
-            }
-
-            return null;
-        }
-
-        internal void InvalidateIntegrityCache()
-        {
-            lock (_integrityCacheLock)
-            {
-                _cachedIntegritySignature = null;
-                _cachedIntegrityResult = false;
-            }
-        }
-
-        private static string BuildDirectoryIntegritySignature(string exePath)
-        {
-            var sb = new StringBuilder(256);
-            var exeInfo = new FileInfo(exePath);
-            sb.Append(exePath).Append('|')
-              .Append(exeInfo.Exists ? exeInfo.Length : -1).Append('|')
-              .Append(exeInfo.Exists ? exeInfo.LastWriteTimeUtc.Ticks : -1);
-
-            var binDir = Path.GetDirectoryName(exePath);
-            if (!string.IsNullOrEmpty(binDir) && Directory.Exists(binDir))
-            {
-                foreach (var dllName in RequiredNativeDlls)
-                {
-                    var fi = new FileInfo(Path.Combine(binDir, dllName));
-                    sb.Append('|').Append(dllName).Append(':')
-                      .Append(fi.Exists ? fi.Length : -1).Append(':')
-                      .Append(fi.Exists ? fi.LastWriteTimeUtc.Ticks : -1);
-                }
-
-                foreach (var hijackName in HijackCandidateDlls)
-                {
-                    var fi = new FileInfo(Path.Combine(binDir, hijackName));
-                    if (fi.Exists)
-                    {
-                        sb.Append("|H:").Append(hijackName).Append(':')
-                          .Append(fi.Length).Append(':')
-                          .Append(fi.LastWriteTimeUtc.Ticks);
-                    }
-                }
-            }
-
-            return sb.ToString();
-        }
-
-        private bool ValidateBinaryHash(string path)
-        {
-            try
-            {
-                string currentSignature = BuildDirectoryIntegritySignature(path);
-                lock (_integrityCacheLock)
-                {
-                    if (_cachedIntegritySignature == currentSignature)
-                    {
-                        return _cachedIntegrityResult;
-                    }
-                }
-
-                using (var sha256 = SHA256.Create())
-                {
-                    // 1. Validate the executable itself
-                    string exeHash;
-                    using (var stream = File.OpenRead(path))
-                    {
-                        var hashBytes = sha256.ComputeHash(stream);
-                        exeHash = BitConverter.ToString(hashBytes).Replace("-", "");
-                    }
-
-                    if (!ValidHashes.Contains(exeHash))
-                    {
-                        _logger.LogCritical("SEGURIDAD: Hash de ejecutable NO reconocido: {Hash} ({Path}). Ejecución bloqueada.", exeHash, path);
-                        lock (_integrityCacheLock)
-                        {
-                            _cachedIntegritySignature = currentSignature;
-                            _cachedIntegrityResult = false;
-                        }
-                        return false;
-                    }
-
-                    // 2. Validate companion native DLLs and block known DLL hijacking vectors in the executable directory
-                    var binDir = Path.GetDirectoryName(path);
-                    if (!string.IsNullOrEmpty(binDir) && Directory.Exists(binDir))
-                    {
-                        foreach (var dllName in RequiredNativeDlls)
-                        {
-                            var dll = Path.Combine(binDir, dllName);
-                            if (File.Exists(dll))
-                            {
-                                using var dllStream = File.OpenRead(dll);
-                                var dllBytes = sha256.ComputeHash(dllStream);
-                                var dllHash = BitConverter.ToString(dllBytes).Replace("-", "");
-
-                                if (!ValidDllHashes.Contains(dllHash))
-                                {
-                                    _logger.LogCritical("SEGURIDAD: DLL nativa no autorizada o manipulada detectada: {Dll} (Hash: {Hash}). Operación abortada.", dll, dllHash);
-                                    lock (_integrityCacheLock)
-                                    {
-                                        _cachedIntegritySignature = currentSignature;
-                                        _cachedIntegrityResult = false;
-                                    }
-                                    return false;
-                                }
-                            }
-                        }
-
-                        foreach (var hijackName in HijackCandidateDlls)
-                        {
-                            var hijackPath = Path.Combine(binDir, hijackName);
-                            if (File.Exists(hijackPath))
-                            {
-                                using var dllStream = File.OpenRead(hijackPath);
-                                var dllBytes = sha256.ComputeHash(dllStream);
-                                var dllHash = BitConverter.ToString(dllBytes).Replace("-", "");
-
-                                if (!ValidDllHashes.Contains(dllHash))
-                                {
-                                    _logger.LogCritical("SEGURIDAD: DLL de secuestro detectada: {Dll} (Hash: {Hash}). Operación abortada.", hijackPath, dllHash);
-                                    lock (_integrityCacheLock)
-                                    {
-                                        _cachedIntegritySignature = currentSignature;
-                                        _cachedIntegrityResult = false;
-                                    }
-                                    return false;
-                                }
-                            }
-                        }
-                    }
-
-                    lock (_integrityCacheLock)
-                    {
-                        _cachedIntegritySignature = currentSignature;
-                        _cachedIntegrityResult = true;
-                    }
-                    return true;
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Fallo en la validación de integridad de {Path}", path);
                 return false;
             }
         }
@@ -909,10 +470,9 @@ namespace USBAnywhere.Services
             {
                 _logger.LogInformation("Iniciando desconexión limpia de todos los dispositivos...");
                 // Stop any active background kernel attach loops in usbip2_ude.sys first
-                bool stoppedNatively = AllowNativeVhci && GetUsbipExecutable() != null && VhciNativeClient.TryStopAttachAttempts().InterfaceAvailable;
-                if (!stoppedNatively)
+                if (AllowNativeVhci)
                 {
-                    try { await RunCommandAsync(new[] { "attach", "-X" }, 3000, ct); } catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[UsbipService.cs] {ex.Message}"); }
+                    VhciNativeClient.TryStopAttachAttempts();
                 }
 
                 var connected = await GetConnectedDevicesAsync();
@@ -940,7 +500,7 @@ namespace USBAnywhere.Services
         public List<ConnectedDevice> DetachAllConnectedDevicesFastForSuspend()
         {
             var detached = new List<ConnectedDevice>();
-            if (!AllowNativeVhci || GetUsbipExecutable() == null)
+            if (!AllowNativeVhci)
                 return detached;
 
             try
@@ -989,16 +549,15 @@ namespace USBAnywhere.Services
         }
 
         /// <summary>
-        /// FIX: Actually parse 'usbip port' output to detect connected devices.
-        /// This enables connection monitoring, auto-reconnect, and disconnect by port.
+        /// Queries currently imported virtual USB devices directly from usbip2_ude.sys via IOCTL.
         /// </summary>
-        public async Task<List<ConnectedDevice>> GetConnectedDevicesAsync()
+        public Task<List<ConnectedDevice>> GetConnectedDevicesAsync()
         {
             var devices = new List<ConnectedDevice>();
 
             try
             {
-                if (AllowNativeVhci && GetUsbipExecutable() != null)
+                if (AllowNativeVhci)
                 {
                     var nativeDevices = VhciNativeClient.TryGetImportedDevices(_usbIds);
                     if (nativeDevices != null)
@@ -1009,145 +568,16 @@ namespace USBAnywhere.Services
                                 _portBindings[d.Port] = (d.ServerIP, d.BusId);
                         }
                         _logger.LogDebug("GetConnectedDevicesAsync (IOCTL nativo) found {Count} connected device(s)", nativeDevices.Count);
-                        return nativeDevices;
+                        return Task.FromResult(nativeDevices);
                     }
                 }
-
-                var result = await RunCommandAsync(new[] { "port" }, 10000, CancellationToken.None);
-                if (string.IsNullOrEmpty(result.Output)) return devices;
-
-                // Parse usbip port output format:
-                // Port 00: <Port in Use> at Speed(480Mbps)
-                //        Server IP: 198.51.100.50
-                //        busid: 1-1.4 (0bda:5100)
-                //  or (usbip-win format):
-                // Port 0: imported
-                //     remote: 198.51.100.50
-                //     bus id: 1-1.4 (class: 0e / subclass: 01 / protocol: 00)
-
-                var lines = result.Output.Split('\n', StringSplitOptions.None);
-
-                int currentPort = -1;
-                string currentServerIP = "";
-                string currentBusId = "";
-                string currentVidPid = "";
-                string currentDesc = "";
-                bool portInUse = false;
-
-                foreach (var rawLine in lines)
-                {
-                    var line = rawLine.Trim();
-
-                    // Match port line: "Port XX:" or "Port 0:"
-                    var portMatch = Regex.Match(line, @"Port\s+(\d+)\s*:", RegexOptions.IgnoreCase);
-                    if (portMatch.Success)
-                    {
-                        // Save previous device if valid
-                        if (portInUse && currentPort >= 0 && !string.IsNullOrEmpty(currentServerIP))
-                        {
-                            devices.Add(new ConnectedDevice
-                            {
-                                Port = currentPort,
-                                ServerIP = currentServerIP,
-                                BusId = currentBusId,
-                                VendorId = currentVidPid.Contains(':') ? currentVidPid.Split(':')[0] : "",
-                                ProductId = currentVidPid.Contains(':') ? currentVidPid.Split(':')[1] : "",
-                                Description = currentDesc
-                            });
-                        }
-
-                        currentPort = int.Parse(portMatch.Groups[1].Value);
-                        currentServerIP = "";
-                        currentBusId = "";
-                        currentVidPid = "";
-                        currentDesc = "";
-
-                        // Check if port is in use
-                        portInUse = line.Contains("Use", StringComparison.OrdinalIgnoreCase) ||
-                                    line.Contains("imported", StringComparison.OrdinalIgnoreCase) ||
-                                    !line.Contains("empty", StringComparison.OrdinalIgnoreCase);
-                        continue;
-                    }
-
-                    // Match modern usbip URI: "-> usbip://198.51.100.162:3240/5-1" or IPv6
-                    var urlMatch = Regex.Match(line, @"usbip://\[?([a-zA-Z0-9\.\-:]+?)\]?(?::(\d+))?/([\d\-\.]+)", RegexOptions.IgnoreCase);
-                    if (urlMatch.Success)
-                    {
-                        var rawHost = urlMatch.Groups[1].Value;
-                        int parsedUriPort = urlMatch.Groups[2].Success && int.TryParse(urlMatch.Groups[2].Value, out var up) ? up : InputValidator.DefaultUsbipPort;
-                        currentServerIP = InputValidator.FormatHostPort(rawHost, parsedUriPort);
-                        currentBusId = urlMatch.Groups[3].Value;
-                        continue;
-                    }
-
-                    // Match modern description line: "QinHeng Electronics : CH340 serial converter (1a86:7523)"
-                    if (string.IsNullOrEmpty(currentVidPid) && !line.StartsWith("->"))
-                    {
-                        var descMatch = Regex.Match(line, @"^([^\->\r\n]+?)\s*\(([0-9a-fA-F]{4}:[0-9a-fA-F]{4})\)");
-                        if (descMatch.Success)
-                        {
-                            currentDesc = descMatch.Groups[1].Value.Trim();
-                            currentVidPid = descMatch.Groups[2].Value.Trim();
-                            continue;
-                        }
-                    }
-
-                    // Match server IP (legacy / alt format, including IPv6)
-                    var serverMatch = Regex.Match(line, @"(?:Server\s+IP|remote)\s*:\s*([a-zA-Z0-9\.\-:]+)", RegexOptions.IgnoreCase);
-                    if (serverMatch.Success)
-                    {
-                        currentServerIP = serverMatch.Groups[1].Value;
-                        continue;
-                    }
-
-                    // Match bus id with VID:PID (legacy format)
-                    var busMatch = Regex.Match(line, @"bus\s*id\s*:\s*([\d\-\.]+)\s*(?:\(([0-9a-fA-F]{4}:[0-9a-fA-F]{4})\))?", RegexOptions.IgnoreCase);
-                    if (busMatch.Success)
-                    {
-                        currentBusId = busMatch.Groups[1].Value;
-                        if (busMatch.Groups[2].Success)
-                            currentVidPid = busMatch.Groups[2].Value;
-                        continue;
-                    }
-
-                    // Alternate busid format
-                    var busMatch2 = Regex.Match(line, @"busid\s*:\s*([\d\-\.]+)\s*\(([0-9a-fA-F]{4}:[0-9a-fA-F]{4})\)", RegexOptions.IgnoreCase);
-                    if (busMatch2.Success)
-                    {
-                        currentBusId = busMatch2.Groups[1].Value;
-                        currentVidPid = busMatch2.Groups[2].Value;
-                        continue;
-                    }
-                }
-
-                // Don't forget last device
-                if (portInUse && currentPort >= 0 && !string.IsNullOrEmpty(currentServerIP))
-                {
-                    devices.Add(new ConnectedDevice
-                    {
-                        Port = currentPort,
-                        ServerIP = currentServerIP,
-                        BusId = currentBusId,
-                        VendorId = currentVidPid.Contains(':') ? currentVidPid.Split(':')[0] : "",
-                        ProductId = currentVidPid.Contains(':') ? currentVidPid.Split(':')[1] : "",
-                        Description = currentDesc
-                    });
-                }
-
-                foreach (var d in devices)
-                {
-                    if (d.Port >= 0 && !string.IsNullOrWhiteSpace(d.ServerIP) && !string.IsNullOrWhiteSpace(d.BusId))
-                        _portBindings[d.Port] = (d.ServerIP, d.BusId);
-                }
-
-                _logger.LogDebug("GetConnectedDevicesAsync found {Count} connected device(s)", devices.Count);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error parsing connected devices from 'usbip port'");
+                _logger.LogError(ex, "Error querying connected devices via native VHCI IOCTL");
             }
 
-            return devices;
+            return Task.FromResult(devices);
         }
 
         private static async Task<string> ReadBoundedUtf8Async(Stream stream, int maxBytes, bool stopAtNewLine, CancellationToken ct)

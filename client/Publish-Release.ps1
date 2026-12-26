@@ -118,7 +118,7 @@ if (Test-Path $usbIdsExtraPath) {
 
 # Helper tools
 
-$helpers = @("usbipw.exe", "devnode.exe", "libusbip.dll", "resources.dll", "CleanDrivers.ps1", "Logo-SnakeFoxU-con-e.ico")
+$helpers = @("CleanDrivers.ps1", "Logo-SnakeFoxU-con-e.ico")
 
 foreach ($file in $helpers) {
 

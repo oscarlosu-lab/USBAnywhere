@@ -23,8 +23,8 @@ public class EnvironmentService : IEnvironmentService
     public bool   IsPortable     => IsPortableMode;
 
     /// <summary>
-    /// BinPath: where usbipw.exe lives.
-    /// Portable → next to exe (BaseDirectory). Installed → BaseDirectory/bin.
+    /// BinPath: application binary directory.
+    /// Portable → next to exe (BaseDirectory). Installed → BaseDirectory/bin if present.
     /// </summary>
     public string BinPath
     {
@@ -32,9 +32,7 @@ public class EnvironmentService : IEnvironmentService
         {
             var baseDir = AppDomain.CurrentDomain.BaseDirectory;
             var subDir = Path.Combine(baseDir, "bin");
-            if (Directory.Exists(subDir) && 
-                (File.Exists(Path.Combine(subDir, "usbipw.exe")) || 
-                 File.Exists(Path.Combine(subDir, "usbip.exe"))))
+            if (Directory.Exists(subDir))
                 return subDir;
             return baseDir;
         }

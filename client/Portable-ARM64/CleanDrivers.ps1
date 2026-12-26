@@ -5,10 +5,10 @@ Write-Host "=== Limpieza de Drivers USB/IP ===" -ForegroundColor Cyan
 
 # [0] Eliminar nodos de dispositivo virtuales USB/IP (UDE / VHCI)
 Write-Host "`n[0] Removiendo nodos de dispositivo virtuales USB/IP..." -ForegroundColor Yellow
-$devnodeExe = Join-Path $PSScriptRoot "devnode.exe"
-if (Test-Path $devnodeExe) {
-    & $devnodeExe remove "ROOT\USBIP_WIN2\UDE" root 2>&1 | Out-Null
-    Write-Host "  Ejecutado devnode.exe remove ROOT\USBIP_WIN2\UDE root" -ForegroundColor Gray
+$appExe = Join-Path $PSScriptRoot "USBAnywhere.exe"
+if (Test-Path $appExe) {
+    & $appExe --remove-ude-node 2>&1 | Out-Null
+    Write-Host "  Ejecutado USBAnywhere.exe --remove-ude-node" -ForegroundColor Gray
 }
 
 $deviceOutput = pnputil /enum-devices /class USB 2>&1

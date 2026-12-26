@@ -55,10 +55,10 @@ public partial class App : System.Windows.Application
             // ── STEP 1: Headless CLI commands before UAC so non-admin queries (--status/--doctor/--pair) never block ──
             if (IsHeadlessCliInvocation(e.Args))
             {
-                bool handled = Task.Run(() => TryHandleHeadlessCliAsync(e.Args)).GetAwaiter().GetResult();
-                if (handled)
+                int? exitCode = Task.Run(() => TryHandleHeadlessCliAsync(e.Args)).GetAwaiter().GetResult();
+                if (exitCode.HasValue)
                 {
-                    Shutdown(0);
+                    Shutdown(exitCode.Value);
                     return;
                 }
             }
@@ -209,7 +209,27 @@ public partial class App : System.Windows.Application
             a.Equals("--status", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("--doctor", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("--export-diagnostics", StringComparison.OrdinalIgnoreCase) ||
-            a.Equals("--pair", StringComparison.OrdinalIgnoreCase));
+            a.Equals("--pair", StringComparison.OrdinalIgnoreCase) ||
+            a.Equals("--remove-ude-node", StringComparison.OrdinalIgnoreCase) ||
+            a.Equals("--install-ude-driver", StringComparison.OrdinalIgnoreCase));
+    }
+
+    internal static bool TryParseInstallUdeDriverArg(string[]? args, out string? infPath)
+    {
+        infPath = null;
+        if (args == null || args.Length == 0) return false;
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i].Equals("--install-ude-driver", StringComparison.OrdinalIgnoreCase))
+            {
+                if (i + 1 < args.Length && !string.IsNullOrWhiteSpace(args[i + 1]) && !args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                {
+                    infPath = args[i + 1].Trim();
+                }
+                return true;
+            }
+        }
+        return false;
     }
 
     internal static string BuildHeadlessReportJson(
@@ -257,8 +277,78 @@ public partial class App : System.Windows.Application
         }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
     }
 
-    private static async Task<bool> TryHandleHeadlessCliAsync(string[] args)
+    private static async Task<int?> TryHandleHeadlessCliAsync(string[] args)
     {
+        bool removeUdeNode = args.Any(a => a.Equals("--remove-ude-node", StringComparison.OrdinalIgnoreCase));
+        bool installUdeDriver = TryParseInstallUdeDriverArg(args, out string? explicitUdeInfPath);
+
+        if (removeUdeNode || installUdeDriver)
+        {
+            if (!Console.IsOutputRedirected)
+            {
+                try { AttachConsole(-1); } catch { }
+            }
+
+            if (!IsRunningAsAdmin())
+            {
+                Console.Error.WriteLine("Administrator privileges are required for UDE driver node operations.");
+                return 1;
+            }
+
+            if (removeUdeNode)
+            {
+                var removeRes = NativeDevnodeInstaller.RemoveRootDeviceNodes(DriverService.UdeHardwareId);
+                if (!removeRes.Success)
+                {
+                    Console.Error.WriteLine(removeRes.ErrorMessage ?? "Failed to remove UDE device node.");
+                    return 1;
+                }
+                Console.WriteLine($"Removed {removeRes.AffectedNodes} UDE device node(s).");
+                return 0;
+            }
+
+            string resolvedInf = !string.IsNullOrWhiteSpace(explicitUdeInfPath)
+                ? explicitUdeInfPath
+                : System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "drivers", "usbip2_ude.inf");
+
+            NativeDevnodeInstaller.RemoveRootDeviceNodes(DriverService.UdeHardwareId);
+            var installRes = NativeDevnodeInstaller.InstallRootDeviceNode(resolvedInf, DriverService.UdeHardwareId);
+            if (installRes.Success)
+            {
+                Console.WriteLine(installRes.RebootRequired
+                    ? "UDE driver installed successfully (reboot required)."
+                    : "UDE driver installed successfully.");
+                return 0;
+            }
+
+            Console.Error.WriteLine($"Native UDE install failed (Win32 {installRes.Win32Error}): {installRes.ErrorMessage}. Trying pnputil fallback...");
+            try
+            {
+                var pnputil = System.IO.Path.Combine(System.Environment.SystemDirectory, "pnputil.exe");
+                var psi = new ProcessStartInfo
+                {
+                    FileName = System.IO.File.Exists(pnputil) ? pnputil : "pnputil.exe",
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+                psi.ArgumentList.Add("/add-driver");
+                psi.ArgumentList.Add(resolvedInf);
+                psi.ArgumentList.Add("/install");
+                using var proc = Process.Start(psi);
+                if (proc != null)
+                {
+                    proc.WaitForExit(30000);
+                    if (proc.ExitCode == 0 || proc.ExitCode == 3010)
+                        return 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"pnputil fallback failed: {ex.Message}");
+            }
+            return 1;
+        }
+
         bool disconnectAll = args.Any(a => a.Equals("--disconnect-all", StringComparison.OrdinalIgnoreCase));
         bool quitApp = args.Any(a => a.Equals("--quit", StringComparison.OrdinalIgnoreCase) || a.Equals("--exit", StringComparison.OrdinalIgnoreCase));
         bool statusCmd = args.Any(a => a.Equals("--status", StringComparison.OrdinalIgnoreCase));
@@ -296,7 +386,7 @@ public partial class App : System.Windows.Application
         }
 
         if (!disconnectAll && !quitApp && !statusCmd && !doctorCmd && !exportDiagCmd && string.IsNullOrWhiteSpace(pairHost) && string.IsNullOrWhiteSpace(disconnectPort))
-            return false;
+            return null;
 
         try
         {
@@ -438,7 +528,7 @@ public partial class App : System.Windows.Application
             try { Console.Out.Flush(); } catch { }
         }
 
-        return true;
+        return 0;
     }
 
     private static void ConfigureServices(IServiceCollection services) =>

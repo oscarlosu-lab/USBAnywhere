@@ -70,22 +70,26 @@ public class TemporaryDriverAndCliArgsTests
     }
 
     [Fact]
-    public void BuildAttachCliArgs_DefaultPort_OmitsTcpPortAndShortP()
+    public void HeadlessCli_RecognizesNativeUdeDriverFlags()
     {
-        var args = UsbipService.BuildAttachCliArgs("198.51.100.10", "3240", "1-2", attachOnce: true, serial: null, effectiveMode: "low-latency");
-
-        Assert.DoesNotContain("--tcp-port", args);
-        Assert.DoesNotContain("-p", args);
-        Assert.Equal(new[] { "attach", "-r", "198.51.100.10", "-b", "1-2", "--once", "--receive-mode=low-latency" }, args);
+        Assert.True(App.IsHeadlessCliInvocation(new[] { "--remove-ude-node" }));
+        Assert.True(App.IsHeadlessCliInvocation(new[] { "--install-ude-driver" }));
+        Assert.True(App.IsHeadlessCliInvocation(new[] { "--install-ude-driver", @"C:\drivers\usbip2_ude.inf" }));
     }
 
     [Fact]
-    public void BuildAttachCliArgs_CustomPort_PlacesTcpPortBeforeAttachSubcommand()
+    public void TryParseInstallUdeDriverArg_HandlesOptionalPathAndFlags()
     {
-        var args = UsbipService.BuildAttachCliArgs("127.0.0.1", "8000", "3-1.2", attachOnce: true, serial: "SIM01", effectiveMode: "zero-copy");
+        Assert.True(App.TryParseInstallUdeDriverArg(new[] { "--install-ude-driver", @"C:\drivers\usbip2_ude.inf" }, out var path1));
+        Assert.Equal(@"C:\drivers\usbip2_ude.inf", path1);
 
-        Assert.DoesNotContain("-p", args);
-        Assert.Equal(new[] { "--tcp-port", "8000", "attach", "-r", "127.0.0.1", "-b", "3-1.2", "--once", "--serial", "SIM01", "--receive-mode=zero-copy" }, args);
+        Assert.True(App.TryParseInstallUdeDriverArg(new[] { "--install-ude-driver" }, out var path2));
+        Assert.Null(path2);
+
+        Assert.True(App.TryParseInstallUdeDriverArg(new[] { "--install-ude-driver", "--json" }, out var path3));
+        Assert.Null(path3);
+
+        Assert.False(App.TryParseInstallUdeDriverArg(new[] { "--status" }, out _));
     }
 
     private sealed class TestEnvService : Services.Interfaces.IEnvironmentService

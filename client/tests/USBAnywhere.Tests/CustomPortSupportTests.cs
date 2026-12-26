@@ -70,10 +70,28 @@ public class CustomPortSupportTests
     }
 
     [Fact]
-    public void BuildListCliArgs_PlacesTcpPortBeforeListSubcommand()
+    public async Task ListExportedDevicesAsync_QueriesCustomLoopbackPort()
     {
-        Assert.Equal(new[] { "list", "-r", "198.51.100.2" }, UsbipService.BuildListCliArgs("198.51.100.2", 3240));
-        Assert.Equal(new[] { "--tcp-port", "8000", "list", "-r", "198.51.100.2" }, UsbipService.BuildListCliArgs("198.51.100.2", 8000));
+        using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int customPort = ((IPEndPoint)listener.LocalEndpoint).Port;
+
+        var serverTask = Task.Run(async () =>
+        {
+            using var client = await listener.AcceptTcpClientAsync();
+            using var stream = client.GetStream();
+            var req = new byte[UsbipProtocolClient.OpReqDevlistSize];
+            Assert.True(await UsbipWireGuard.ReadExactAsync(stream, req));
+
+            var reply = new byte[UsbipWireGuard.OpRepDevlistHeaderSize];
+            Assert.True(UsbipWireGuard.TryWriteEmptyDevlistReply(reply, out _));
+            await stream.WriteAsync(reply);
+            await stream.FlushAsync();
+        });
+
+        var devices = await UsbipProtocolClient.ListExportedDevicesAsync("127.0.0.1", customPort, timeoutMs: 3000);
+        await serverTask;
+        Assert.Empty(devices);
     }
 
     [Fact]

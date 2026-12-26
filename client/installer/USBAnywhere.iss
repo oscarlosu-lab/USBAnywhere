@@ -67,10 +67,6 @@ Name: "installdrivers"; Description: "{cm:InstallDriversTask}"; GroupDescription
 Source: "Portable\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Portable\usb.ids"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Portable\usb.ids.extra"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "Portable\usbipw.exe"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "Portable\devnode.exe"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "Portable\libusbip.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "Portable\resources.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "Portable\CleanDrivers.ps1"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "Portable\drivers\*"; DestDir: "{app}\drivers"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
 Source: "Portable\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
@@ -88,15 +84,15 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 ; Install USB/IP drivers if selected (remove any previous UDE node first to prevent duplicates)
 ; Skip usbip2_filter on Windows To Go / USB-booted Windows (PortableOperatingSystem != 0) to prevent boot-hub veto BSOD
 Filename: "pnputil.exe"; Parameters: "/add-driver ""{app}\drivers\usbip2_filter.inf"" /install"; StatusMsg: "{cm:InstallingFilterMsg}"; Tasks: installdrivers; Check: IsNotPortableOS; Flags: runhidden waituntilterminated
-Filename: "{app}\devnode.exe"; Parameters: "remove ROOT\USBIP_WIN2\UDE root"; StatusMsg: "{cm:CleaningNodesMsg}"; Tasks: installdrivers; Flags: runhidden waituntilterminated skipifdoesntexist
-Filename: "{app}\devnode.exe"; Parameters: "install ""{app}\drivers\usbip2_ude.inf"" ROOT\USBIP_WIN2\UDE"; StatusMsg: "{cm:InstallingUdeMsg}"; Tasks: installdrivers; Flags: runhidden waituntilterminated skipifdoesntexist
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--remove-ude-node"; StatusMsg: "{cm:CleaningNodesMsg}"; Tasks: installdrivers; Flags: runhidden waituntilterminated
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--install-ude-driver ""{app}\drivers\usbip2_ude.inf"""; StatusMsg: "{cm:InstallingUdeMsg}"; Tasks: installdrivers; Flags: runhidden waituntilterminated
 ; Launch application
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent runascurrentuser
 
 [UninstallRun]
 ; Ensure tray process is terminated and clean up UDE device node before deleting files
 Filename: "taskkill.exe"; Parameters: "/F /IM {#MyAppExeName}"; Flags: runhidden waituntilterminated; RunOnceId: "StopUSBAnywhere"
-Filename: "{app}\devnode.exe"; Parameters: "remove ROOT\USBIP_WIN2\UDE root"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "RemoveUdeNode"
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--remove-ude-node"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveUdeNode"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\logs"
