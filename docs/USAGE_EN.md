@@ -241,3 +241,11 @@ When closing the application, shutting down Windows (`AutoDetachOnExit: true`), 
 - **Arch / Manjaro**: The installer no longer performs partial upgrades (`pacman -Sy`); it uses a full upgrade (`pacman -Syu`) so system libraries are never left half-updated.
 - **systemd**: The service unit recovers cleanly after restarts or crashes (`systemctl restart`).
 - **Steam Controller / Valve dongles (`28de`)**: Before binding, the server releases the `hid-steam` driver interfaces and resets the device so it leaves *lizard mode* cleanly when attached on the client.
+
+## Multi-User & Shared Teams
+
+For shared offices or lab setups (such as USB license dongles shared across workstations):
+
+- **Strict Shared-Only mode**: enable **Only expose explicitly shared devices** in the Windows Server **Settings** window, or run `usbanywhere-ctl policy only-shared on` on Linux (`off` to restore on-demand binding). When enabled, remote clients only see explicitly shared devices and on-demand `BIND` requests for unshared ports are rejected.
+- **Server-side nicknames**: right-click a device in the Windows Server list → **Set Nickname...**, or run `usbanywhere-ctl policy nickname <vid:pid:serial|bus:busid|vid:pid> "<Label>"` on Linux (`--clear` to remove). Nicknames are keyed by `VID:PID:Serial` when a real USB serial is available (falling back to `bus:<busid>` / `VID:PID`) and advertised automatically to every client.
+- **Occupant visibility & Request Release**: devices currently attached by another workstation display a lock icon with the holder name and elapsed duration. Right-click → **Request Release** (or click **Connect** and confirm) to queue a release prompt on the holder's client so they can disconnect and hand over the device with one click.

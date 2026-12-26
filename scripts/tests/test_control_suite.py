@@ -782,6 +782,29 @@ class TestClientSleepGuard(unittest.TestCase):
         self.assertTrue(tracker.observe("1-2", 1, now=131.0))
 
 
+
+    def test_multi_user_policy_nicknames_and_occupancy(self):
+        mod = _load_ctl_module()
+        self.assertEqual("CAD Key #1", mod.sanitize_label("  CAD\r\nKey\t#1  "))
+        self.assertEqual("0529:0001:sn01", mod.build_device_nickname_key("0529:0001", "SN01", "1-1"))
+        self.assertEqual("bus:1-1", mod.build_device_nickname_key("0529:0001", "6&123&0&1", "1-1"))
+        pol = {"device_nicknames": {"0529:0001:sn01": "License A", "bus:1-1": "Fallback B", "0529:0001": "Generic C"}}
+        self.assertEqual("License A", mod.resolve_device_nickname(pol, "0529:0001", "SN01", "1-1"))
+        self.assertEqual("Fallback B", mod.resolve_device_nickname(pol, "0529:0001", "", "1-1"))
+        self.assertEqual("Generic C", mod.resolve_device_nickname(pol, "0529:0001", "", "2-2"))
+        tracker = mod.DeviceOccupancyTracker()
+        tracker.claim("1-1", "WS-A", "198.51.100.10")
+        created, entry, _ = tracker.create_release_request("1-1", "License A", "WS-B", "198.51.100.20")
+        self.assertTrue(created)
+        polled = tracker.poll_requests("WS-A", "198.51.100.10")
+        self.assertEqual(1, len(polled))
+        self.assertEqual(entry["request_id"], polled[0]["request_id"])
+        found, updated = tracker.respond_release(entry["request_id"], True)
+        self.assertTrue(found)
+        self.assertEqual("accepted", updated["state"])
+        tracker.release("1-1")
+        self.assertEqual({}, tracker.snapshot())
+
     def test_custom_port_parsing_and_systemd_dropin(self):
         mod = _load_ctl_module()
         self.assertEqual(mod.parse_host_port("198.51.100.10"), ("198.51.100.10", 3240))

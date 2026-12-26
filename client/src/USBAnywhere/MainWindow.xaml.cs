@@ -78,6 +78,9 @@ public partial class MainWindow : Window
     private readonly SessionIsolationService _sessionIsolation = new();
     private readonly HashSet<int> _streamAttachedPorts = new();
     private System.Windows.Threading.DispatcherTimer? _streamPollTimer;
+    private int _releasePollTickCounter;
+    private int _releasePollRunning;
+    private readonly HashSet<string> _handledReleaseRequestIds = new(StringComparer.OrdinalIgnoreCase);
     private LocalControlApiService? _localApi;
 
     // IPC Events & Global Win32 Hotkey (Ctrl+Alt+D / CLI --disconnect-all)
@@ -241,9 +244,11 @@ public partial class MainWindow : Window
             }
         }
 
-        var vis = ContextMenuVisibilityResolver.Resolve(kind, isConnected, isFavorite, attachMode);
+        bool isInUseByOther = (treeDevices.SelectedItem as TreeViewItem)?.Tag is UsbDevice uDevOcc && uDevOcc.InUseByOther && !isConnected;
+        var vis = ContextMenuVisibilityResolver.Resolve(kind, isConnected, isFavorite, attachMode, isInUseByOther);
         menuConnect.Visibility = vis.ShowConnect ? Visibility.Visible : Visibility.Collapsed;
         menuDisconnect.Visibility = vis.ShowDisconnect ? Visibility.Visible : Visibility.Collapsed;
+        menuRequestRelease.Visibility = vis.ShowRequestRelease ? Visibility.Visible : Visibility.Collapsed;
         menuAddFavorite.Visibility = vis.ShowAddFavorite ? Visibility.Visible : Visibility.Collapsed;
         menuRemoveFavorite.Visibility = vis.ShowRemoveFavorite ? Visibility.Visible : Visibility.Collapsed;
         menuAttachMode.Visibility = vis.ShowAttachMode ? Visibility.Visible : Visibility.Collapsed;
@@ -726,16 +731,48 @@ public partial class MainWindow : Window
             }
 
             serverNode.Items.Clear();
+            var localConfig = _config.Load();
+            var customNames = localConfig.CustomDeviceNames;
             foreach (var device in devices)
             {
                 string displayName = device.Description;
+                string? resolvedCustom = null;
 
-                if (!string.IsNullOrEmpty(device.VendorId) && !string.IsNullOrEmpty(device.ProductId))
+                if (customNames != null && customNames.Count > 0)
+                {
+                    if (!string.IsNullOrWhiteSpace(device.VendorId) &&
+                        !string.IsNullOrWhiteSpace(device.ProductId) &&
+                        !string.IsNullOrWhiteSpace(device.Serial) &&
+                        !device.Serial.Contains('&'))
+                    {
+                        var serKey = $"{device.VendorId.ToLowerInvariant()}:{device.ProductId.ToLowerInvariant()}:{device.Serial.ToLowerInvariant()}";
+                        if (customNames.TryGetValue(serKey, out var sn) && !string.IsNullOrWhiteSpace(sn))
+                            resolvedCustom = sn;
+                    }
+                    if (string.IsNullOrWhiteSpace(resolvedCustom))
+                    {
+                        var busKey = $"bus:{serverIP}|{device.BusId}";
+                        if (customNames.TryGetValue(busKey, out var bn) && !string.IsNullOrWhiteSpace(bn))
+                            resolvedCustom = bn;
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(resolvedCustom))
+                {
+                    displayName = resolvedCustom;
+                    device.Description = displayName;
+                }
+                else if (!string.IsNullOrEmpty(device.VendorId) && !string.IsNullOrEmpty(device.ProductId))
                 {
                     var customName = _usbIds.GetCustomName(device.VendorId, device.ProductId);
                     if (!string.IsNullOrWhiteSpace(customName))
                     {
                         displayName = customName;
+                        device.Description = displayName;
+                    }
+                    else if (!string.IsNullOrWhiteSpace(device.ServerNickname))
+                    {
+                        displayName = device.ServerNickname;
                         device.Description = displayName;
                     }
                     else if (string.IsNullOrWhiteSpace(displayName) ||
@@ -752,13 +789,34 @@ public partial class MainWindow : Window
                         }
                     }
                 }
+                else if (!string.IsNullOrWhiteSpace(device.ServerNickname))
+                {
+                    displayName = device.ServerNickname;
+                    device.Description = displayName;
+                }
 
                 bool isConnected = IsDeviceInConnectedNode(serverIP, device.BusId);
-                var icon = isConnected ? "☑️" : "🔌";
+                string icon;
+                string occSuffix = string.Empty;
+                if (isConnected)
+                {
+                    icon = "☑️";
+                }
+                else if (device.InUseByOther)
+                {
+                    icon = "🔒";
+                    var holder = string.IsNullOrWhiteSpace(device.HolderName) ? device.HolderIp : device.HolderName;
+                    var dur = UsbipService.FormatOccupiedDuration(device.OccupiedDurationSeconds);
+                    occSuffix = "  •  " + _localization.GetText("status_in_use_by", _currentLanguage, holder, dur);
+                }
+                else
+                {
+                    icon = "🔌";
+                }
 
                 var deviceNode = new TreeViewItem
                 {
-                    Header = $"{icon} {LtrIsolate($"{device.BusId}: {displayName}")}",
+                    Header = $"{icon} {LtrIsolate($"{device.BusId}: {displayName}")}{occSuffix}",
                     Tag = device
                 };
                 serverNode.Items.Add(deviceNode);
@@ -1602,6 +1660,7 @@ public partial class MainWindow : Window
         // Localize ContextMenu
         menuConnect.Header = _localization.GetText("menu_connect", _currentLanguage);
         menuDisconnect.Header = _localization.GetText("menu_disconnect", _currentLanguage);
+        menuRequestRelease.Header = _localization.GetText("menu_request_release", _currentLanguage);
         menuAddFavorite.Header = _localization.GetText("menu_add_favorite", _currentLanguage);
         menuRemoveFavorite.Header = _localization.GetText("menu_remove_favorite", _currentLanguage);
         menuRemoveServer.Header = _localization.GetText("menu_remove_server", _currentLanguage);
@@ -2336,8 +2395,80 @@ public partial class MainWindow : Window
                 _streamMonitor.UpdateDetectedStreamState(detected != null, detected);
             }
             catch { }
+
+            if ((++_releasePollTickCounter % 2) == 0 &&
+                nodeConnected.Items.Count > 0 &&
+                Interlocked.CompareExchange(ref _releasePollRunning, 1, 0) == 0)
+            {
+                _ = PollIncomingReleaseRequestsAsync();
+            }
         };
         _streamPollTimer.Start();
+    }
+
+    private async Task PollIncomingReleaseRequestsAsync()
+    {
+        try
+        {
+            var connectedServers = nodeConnected.Items
+                .OfType<TreeViewItem>()
+                .Select(n => n.Tag as ConnectedDevice)
+                .Where(d => d != null && !string.IsNullOrWhiteSpace(d.ServerIP))
+                .Select(d => d!.ServerIP)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            foreach (var serverIp in connectedServers)
+            {
+                var reqs = await _usbip.PollReleaseRequestsAsync(serverIp, Environment.MachineName);
+                foreach (var req in reqs)
+                {
+                    bool isNew;
+                    lock (_handledReleaseRequestIds)
+                    {
+                        isNew = _handledReleaseRequestIds.Add(req.RequestId);
+                    }
+                    if (!isNew) continue;
+
+                    await Dispatcher.InvokeAsync(async () =>
+                    {
+                        var title = _localization.GetText("prompt_release_incoming_title", _currentLanguage);
+                        var msg = _localization.GetText("prompt_release_incoming_msg", _currentLanguage,
+                            req.RequesterName, req.DeviceName, req.BusId);
+                        ShowNotification(title, msg, Forms.ToolTipIcon.Info);
+
+                        var answer = System.Windows.MessageBox.Show(
+                            this,
+                            msg,
+                            title,
+                            MessageBoxButton.YesNo,
+                            MessageBoxImage.Question);
+
+                        bool accept = answer == MessageBoxResult.Yes;
+                        await _usbip.RespondReleaseRequestAsync(req.ServerIP, req.RequestId, accept);
+                        if (accept)
+                        {
+                            var match = nodeConnected.Items
+                                .OfType<TreeViewItem>()
+                                .FirstOrDefault(n => n.Tag is ConnectedDevice cd &&
+                                    ConnectedDeviceMatcher.FindMatch(new[] { cd }, req.ServerIP, req.BusId) != null);
+                            if (match?.Tag is ConnectedDevice targetCd)
+                            {
+                                await DisconnectDeviceCoreAsync(targetCd, match);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+        catch
+        {
+            // Ignore transient polling failures
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _releasePollRunning, 0);
+        }
     }
 
     private async void OnStreamStartedAsync(object? sender, string provider)
@@ -2506,12 +2637,52 @@ public partial class MainWindow : Window
         {
             if (node.Tag is UsbDevice device)
             {
+                if (device.InUseByOther && !IsDeviceInConnectedNode(device.ServerIP, device.BusId))
+                {
+                    var holder = string.IsNullOrWhiteSpace(device.HolderName) ? device.HolderIp : device.HolderName;
+                    var dur = UsbipService.FormatOccupiedDuration(device.OccupiedDurationSeconds);
+                    var title = _localization.GetText("prompt_in_use_title", _currentLanguage);
+                    var prompt = _localization.GetText("prompt_in_use_request", _currentLanguage,
+                        device.Description, device.BusId, holder, dur);
+                    var choice = System.Windows.MessageBox.Show(this, prompt, title, MessageBoxButton.YesNo, MessageBoxImage.Question);
+                    if (choice == MessageBoxResult.Yes)
+                    {
+                        await RequestReleaseForDeviceAsync(device);
+                    }
+                    return;
+                }
                 await ConnectDeviceCoreAsync(device.ServerIP, device.BusId, device.Description, device.VendorId, device.ProductId);
             }
             else if (node.Tag is FavoriteDevice fav)
             {
                 await ConnectFavoriteAsync(fav);
             }
+        }
+    }
+
+    private async void MenuRequestRelease_Click(object sender, RoutedEventArgs e)
+    {
+        if (treeDevices.SelectedItem is TreeViewItem node && node.Tag is UsbDevice device)
+        {
+            await RequestReleaseForDeviceAsync(device);
+        }
+    }
+
+    private async Task RequestReleaseForDeviceAsync(UsbDevice device)
+    {
+        var res = await _usbip.RequestReleaseAsync(device.ServerIP, device.BusId, Environment.MachineName);
+        if (res.Success)
+        {
+            var holder = string.IsNullOrWhiteSpace(res.HolderName) ? device.HolderName : res.HolderName;
+            AddLocalizedLog("Info", "log_release_request_sent", device.BusId, holder);
+            lblStatus.Text = _localization.GetText("log_release_request_sent", _currentLanguage, device.BusId, holder);
+            lblStatus.Foreground = (SolidColorBrush)FindResource("StatusInfo");
+        }
+        else
+        {
+            AddLocalizedLog("Warning", "log_release_not_in_use", device.BusId);
+            lblStatus.Text = _localization.GetText("log_release_not_in_use", _currentLanguage, device.BusId);
+            lblStatus.Foreground = (SolidColorBrush)FindResource("StatusWarning");
         }
     }
 
@@ -2888,7 +3059,28 @@ public partial class MainWindow : Window
 
                 var config = _config.Load();
                 config.CustomDeviceNames ??= new Dictionary<string, string>();
-                config.CustomDeviceNames[$"{device.VendorId}:{device.ProductId}"] = newName;
+                string renameKey;
+                if (!string.IsNullOrWhiteSpace(device.Serial) && !device.Serial.Contains('&') &&
+                    !string.IsNullOrWhiteSpace(device.VendorId) && !string.IsNullOrWhiteSpace(device.ProductId))
+                {
+                    renameKey = $"{device.VendorId.ToLowerInvariant()}:{device.ProductId.ToLowerInvariant()}:{device.Serial.ToLowerInvariant()}";
+                }
+                else
+                {
+                    bool hasDuplicateVidPid = false;
+                    if (node.Parent is TreeViewItem hubNode)
+                    {
+                        hasDuplicateVidPid = hubNode.Items.OfType<TreeViewItem>()
+                            .Select(n => n.Tag as UsbDevice)
+                            .Count(d => d != null &&
+                                string.Equals(d.VendorId, device.VendorId, StringComparison.OrdinalIgnoreCase) &&
+                                string.Equals(d.ProductId, device.ProductId, StringComparison.OrdinalIgnoreCase)) > 1;
+                    }
+                    renameKey = hasDuplicateVidPid
+                        ? $"bus:{device.ServerIP}|{device.BusId}"
+                        : $"{device.VendorId}:{device.ProductId}";
+                }
+                config.CustomDeviceNames[renameKey] = newName;
                 _config.Save(config);
 
                 AddLocalizedLog("Success", "log_device_renamed", newName);

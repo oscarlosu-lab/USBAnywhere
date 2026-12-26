@@ -26,7 +26,8 @@ public sealed record ContextMenuVisibilityState(
     bool ShowSepConnect,
     bool ShowSepFavorite,
     bool ShowSepTools,
-    string? CheckedAttachMode);
+    string? CheckedAttachMode,
+    bool ShowRequestRelease = false);
 
 public static class ContextMenuVisibilityResolver
 {
@@ -34,10 +35,12 @@ public static class ContextMenuVisibilityResolver
         TreeNodeKind kind,
         bool isConnected,
         bool isFavorite,
-        string? attachMode = null)
+        string? attachMode = null,
+        bool isInUseByOther = false)
     {
         bool showConnect = false;
         bool showDisconnect = false;
+        bool showRequestRelease = false;
         bool showAddFavorite = false;
         bool showRemoveFavorite = false;
         bool showAttachMode = false;
@@ -55,6 +58,7 @@ public static class ContextMenuVisibilityResolver
             case TreeNodeKind.AvailableDevice:
                 showConnect = !isConnected;
                 showDisconnect = isConnected;
+                showRequestRelease = !isConnected && isInUseByOther;
                 showAddFavorite = !isFavorite;
                 showRemoveFavorite = isFavorite;
                 showAttachMode = isFavorite;
@@ -91,7 +95,7 @@ public static class ContextMenuVisibilityResolver
                 break;
         }
 
-        bool hasG1 = showConnect || showDisconnect;
+        bool hasG1 = showConnect || showDisconnect || showRequestRelease;
         bool hasG2 = showAddFavorite || showRemoveFavorite || showAttachMode;
         bool hasG3 = showRemoveServer || showProperties || showRename || showSetSerial || showToggleKernelPersist || showStopAttachRetries;
         bool hasG4 = showConfigureHubPorts || showExportDiagnostics;
@@ -119,7 +123,8 @@ public static class ContextMenuVisibilityResolver
             ShowSepConnect: showSepConnect,
             ShowSepFavorite: showSepFavorite,
             ShowSepTools: showSepTools,
-            CheckedAttachMode: checkedAttachMode);
+            CheckedAttachMode: checkedAttachMode,
+            ShowRequestRelease: showRequestRelease);
     }
 
     private static string NormalizeAttachMode(string? attachMode)

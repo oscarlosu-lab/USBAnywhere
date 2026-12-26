@@ -149,6 +149,7 @@
                     <ContextMenu>
                         <MenuItem x:Name="menuConnect" Header="🔗 Conectar" Click="MenuConnect_Click"/>
                         <MenuItem x:Name="menuDisconnect" Header="❌ Desconectar" Click="MenuDisconnect_Click"/>
+                        <MenuItem x:Name="menuRequestRelease" Header="📨 Solicitar liberación" Click="MenuRequestRelease_Click"/>
                         <Separator x:Name="sepConnect"/>
                         <MenuItem x:Name="menuAddFavorite" Header="⭐ Añadir a Favoritos" Click="MenuAddFavorite_Click"/>
                         <MenuItem x:Name="menuRemoveFavorite" Header="❌ Quitar de Favoritos" Click="MenuRemoveFavorite_Click"/>

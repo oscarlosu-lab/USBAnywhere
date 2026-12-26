@@ -229,3 +229,11 @@ Al cerrar la aplicación, apagar el PC (`AutoDetachOnExit: true`) o desinstalar 
 - **Arch / Manjaro**: El instalador ya no hace actualizaciones parciales (`pacman -Sy`); usa una actualización completa (`pacman -Syu`) para evitar romper librerías del sistema.
 - **systemd**: La unidad del servicio se recupera limpiamente tras reinicios o fallos (`systemctl restart`).
 - **Steam Controller / dongles Valve (`28de`)**: Antes del bind, el servidor libera las interfaces del driver `hid-steam` y reinicia el dispositivo para que salga del *lizard mode* al conectarlo en el cliente.
+
+## Uso multiusuario y equipos compartidos
+
+Para oficinas o laboratorios compartidos (por ejemplo, dongles USB de licencia usados por varios equipos):
+
+- **Modo estricto solo compartidos**: activa **Exponer solo dispositivos compartidos explícitamente** en **Ajustes** del servidor Windows, o ejecuta `usbanywhere-ctl policy only-shared on` en Linux (`off` para reactivar el enlace bajo demanda). Los clientes solo verán los dispositivos compartidos manualmente y se bloqueará el `BIND` bajo demanda sobre el resto de puertos.
+- **Alias compartidos en el servidor**: haz clic derecho en un dispositivo del servidor Windows → **Establecer alias...**, o ejecuta `usbanywhere-ctl policy nickname <vid:pid:serial|bus:busid|vid:pid> "<Etiqueta>"` en Linux (`--clear` para eliminar). Se indexan por `VID:PID:Serial` cuando el dispositivo tiene serie USB real (con fallback a `bus:<busid>` / `VID:PID`) y se envían automáticamente a todos los clientes.
+- **Visibilidad de ocupación y Solicitar liberación**: los dispositivos usados por otro puesto muestran un candado con el nombre del equipo y el tiempo de sesión. Haz clic derecho → **Solicitar liberación** (o intenta conectar y confirma) para enviar un aviso al equipo que lo tiene conectado y que pueda cederlo en un clic.

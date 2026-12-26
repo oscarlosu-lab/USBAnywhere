@@ -412,6 +412,7 @@ namespace USBAnywhere.Services
                                     "Dispositivo {BusId} conectado por IOCTL nativo (puerto {Port}, modo: {Mode}).",
                                     busId, nativeRes.Port, effectiveMode);
                                 TriggerPostAttachQuirksBestEffort(ip, busId, nativeRes.Port, hardwareId);
+                                _ = ClaimDeviceBestEffortAsync(bareHost, busId, Environment.MachineName, CancellationToken.None);
                                 return OperationResult.Ok();
                             }
 
@@ -448,6 +449,7 @@ namespace USBAnywhere.Services
                 {
                     _logger.LogInformation("Dispositivo {BusId} conectado exitosamente.", busId);
                     TriggerPostAttachQuirksBestEffort(ip, busId, -1, hardwareId);
+                    _ = ClaimDeviceBestEffortAsync(bareHost, busId, Environment.MachineName, CancellationToken.None);
                     return OperationResult.Ok();
                 }
                 else
@@ -599,6 +601,7 @@ namespace USBAnywhere.Services
 
                     if (targetBinding.HasValue)
                     {
+                        await ReleaseDeviceBestEffortAsync(targetBinding.Value.ServerIP, targetBinding.Value.BusId, ct);
                         await TryDynamicUnbindAsync(targetBinding.Value.ServerIP, targetBinding.Value.BusId, ct);
                     }
                 }
@@ -1305,11 +1308,238 @@ namespace USBAnywhere.Services
                     }
 
                     ApplyDescriptorNames(doc.RootElement, devices);
+                    ApplyMultiUserMetadata(doc.RootElement, devices);
                 }
             }
             catch
             {
                 // Dynamic inventory not available
+            }
+        }
+
+        public static string FormatOccupiedDuration(int seconds)
+        {
+            if (seconds < 60) return "<1m";
+            if (seconds < 3600) return $"{seconds / 60}m";
+            return $"{seconds / 3600}h {(seconds % 3600) / 60}m";
+        }
+
+        internal static int ApplyMultiUserMetadata(JsonElement root, IList<UsbDevice> devices)
+        {
+            if (root.ValueKind != JsonValueKind.Object || devices.Count == 0) return 0;
+
+            var nicknames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (root.TryGetProperty("nicknames", out var nickProp) && nickProp.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var entry in nickProp.EnumerateObject())
+                {
+                    if (entry.Value.ValueKind != JsonValueKind.String) continue;
+                    var clean = UsbIdsService.SanitizeDescriptor(entry.Value.GetString());
+                    if (!string.IsNullOrWhiteSpace(clean))
+                        nicknames[entry.Name.Trim()] = clean.Length > 64 ? clean[..64].Trim() : clean;
+                }
+            }
+
+            var occupancy = new Dictionary<string, (string HolderName, string HolderIp, string SinceUtc, int DurationSeconds)>(StringComparer.OrdinalIgnoreCase);
+            if (root.TryGetProperty("occupancy", out var occProp) && occProp.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var entry in occProp.EnumerateObject())
+                {
+                    if (entry.Value.ValueKind != JsonValueKind.Object) continue;
+                    bool inUse = !entry.Value.TryGetProperty("in_use", out var iu) || iu.ValueKind != JsonValueKind.False;
+                    if (!inUse) continue;
+                    string holderName = ReadJsonString(entry.Value, "holder_name");
+                    string holderIp = ReadJsonString(entry.Value, "holder_ip");
+                    string sinceUtc = ReadJsonString(entry.Value, "since_utc");
+                    int durSec = entry.Value.TryGetProperty("duration_seconds", out var ds) && ds.TryGetInt32(out var dv) ? Math.Max(0, dv) : 0;
+                    occupancy[entry.Name.Trim()] = (holderName, holderIp, sinceUtc, durSec);
+                }
+            }
+
+            int applied = 0;
+            foreach (var device in devices)
+            {
+                if (nicknames.TryGetValue(device.BusId, out var nick))
+                {
+                    device.ServerNickname = nick;
+                    applied++;
+                }
+                if (occupancy.TryGetValue(device.BusId, out var occ))
+                {
+                    device.InUseByOther = true;
+                    device.HolderName = occ.HolderName;
+                    device.HolderIp = occ.HolderIp;
+                    device.OccupiedSinceUtc = occ.SinceUtc;
+                    device.OccupiedDurationSeconds = occ.DurationSeconds;
+                    applied++;
+                }
+                else
+                {
+                    device.InUseByOther = false;
+                    device.HolderName = string.Empty;
+                    device.HolderIp = string.Empty;
+                    device.OccupiedSinceUtc = string.Empty;
+                    device.OccupiedDurationSeconds = 0;
+                }
+            }
+            return applied;
+        }
+
+        internal async Task<string?> SendControlCommandAsync(string serverIp, string command, int controlPort = 3241, int timeoutMs = 1500, CancellationToken ct = default)
+        {
+            var bareHost = InputValidator.TryParseHostAndPort(serverIp, out var h, out _) ? h : serverIp.Trim();
+            if (string.IsNullOrWhiteSpace(bareHost)) return null;
+
+            try
+            {
+                using var tcp = new System.Net.Sockets.TcpClient();
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                cts.CancelAfter(Math.Clamp(timeoutMs, 250, 10000));
+                await tcp.ConnectAsync(bareHost, controlPort, cts.Token);
+                using var stream = tcp.GetStream();
+                var payload = Encoding.UTF8.GetBytes(FormatControlCommand(bareHost, command));
+                await stream.WriteAsync(payload, 0, payload.Length, cts.Token);
+                var resp = (await ReadBoundedUtf8Async(stream, 65536, stopAtNewLine: false, cts.Token)).Trim();
+                return string.IsNullOrEmpty(resp) ? null : resp;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public Task ClaimDeviceBestEffortAsync(string serverIp, string busId, string? workstationName = null, CancellationToken ct = default)
+            => ClaimDeviceBestEffortAsync(serverIp, busId, workstationName, 3241, ct);
+
+        public async Task ClaimDeviceBestEffortAsync(string serverIp, string busId, string? workstationName, int controlPort, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(busId) || !InputValidator.IsValidBusId(busId)) return;
+            var cleanWs = string.IsNullOrWhiteSpace(workstationName) ? Environment.MachineName : workstationName.Replace('\r', ' ').Replace('\n', ' ').Trim();
+            if (cleanWs.Length > 64) cleanWs = cleanWs[..64];
+            await SendControlCommandAsync(serverIp, $"CLAIM {busId} {cleanWs}", controlPort, 1200, ct);
+        }
+
+        public Task ReleaseDeviceBestEffortAsync(string serverIp, string busId, CancellationToken ct = default)
+            => ReleaseDeviceBestEffortAsync(serverIp, busId, 3241, ct);
+
+        public async Task ReleaseDeviceBestEffortAsync(string serverIp, string busId, int controlPort, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(busId) || !InputValidator.IsValidBusId(busId)) return;
+            await SendControlCommandAsync(serverIp, $"RELEASE {busId}", controlPort, 1200, ct);
+        }
+
+        public Task<ReleaseRequestResult> RequestReleaseAsync(string serverIp, string busId, string? requesterName = null, CancellationToken ct = default)
+            => RequestReleaseAsync(serverIp, busId, requesterName, 3241, ct);
+
+        public async Task<ReleaseRequestResult> RequestReleaseAsync(string serverIp, string busId, string? requesterName, int controlPort, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(busId) || !InputValidator.IsValidBusId(busId))
+                return new ReleaseRequestResult(false, "", "", "", "Invalid BusId");
+
+            var cleanReq = string.IsNullOrWhiteSpace(requesterName) ? Environment.MachineName : requesterName.Replace('\r', ' ').Replace('\n', ' ').Trim();
+            if (cleanReq.Length > 64) cleanReq = cleanReq[..64];
+            var resp = await SendControlCommandAsync(serverIp, $"REQUEST_RELEASE {busId} {cleanReq}", controlPort, 2000, ct);
+            if (string.IsNullOrEmpty(resp))
+                return new ReleaseRequestResult(false, "", "", "", "Server unreachable");
+
+            try
+            {
+                using var doc = JsonDocument.Parse(resp);
+                var root = doc.RootElement;
+                var status = ReadJsonString(root, "status");
+                bool ok = string.Equals(status, "OK", StringComparison.OrdinalIgnoreCase);
+                return new ReleaseRequestResult(
+                    ok,
+                    ReadJsonString(root, "request_id"),
+                    ReadJsonString(root, "holder_name"),
+                    ok ? "pending" : status.ToLowerInvariant(),
+                    ReadJsonString(root, "message"));
+            }
+            catch (Exception ex)
+            {
+                return new ReleaseRequestResult(false, "", "", "", ex.Message);
+            }
+        }
+
+        public Task<List<IncomingReleaseRequest>> PollReleaseRequestsAsync(string serverIp, string? workstationName = null, CancellationToken ct = default)
+            => PollReleaseRequestsAsync(serverIp, workstationName, 3241, ct);
+
+        public async Task<List<IncomingReleaseRequest>> PollReleaseRequestsAsync(string serverIp, string? workstationName, int controlPort, CancellationToken ct = default)
+        {
+            var list = new List<IncomingReleaseRequest>();
+            var cleanWs = string.IsNullOrWhiteSpace(workstationName) ? Environment.MachineName : workstationName.Replace('\r', ' ').Replace('\n', ' ').Trim();
+            if (cleanWs.Length > 64) cleanWs = cleanWs[..64];
+            var resp = await SendControlCommandAsync(serverIp, $"POLL_REQUESTS {cleanWs}", controlPort, 1500, ct);
+            if (string.IsNullOrEmpty(resp)) return list;
+
+            try
+            {
+                using var doc = JsonDocument.Parse(resp);
+                if (!doc.RootElement.TryGetProperty("requests", out var arr) || arr.ValueKind != JsonValueKind.Array)
+                    return list;
+
+                foreach (var item in arr.EnumerateArray())
+                {
+                    var reqId = ReadJsonString(item, "request_id");
+                    var busId = ReadJsonString(item, "busid");
+                    if (string.IsNullOrEmpty(reqId) || string.IsNullOrEmpty(busId)) continue;
+                    list.Add(new IncomingReleaseRequest(
+                        reqId,
+                        serverIp,
+                        busId,
+                        ReadJsonString(item, "device_name"),
+                        ReadJsonString(item, "requester_name"),
+                        ReadJsonString(item, "requester_ip"),
+                        ReadJsonString(item, "requested_at_utc")));
+                }
+            }
+            catch
+            {
+                // Ignore malformed response
+            }
+            return list;
+        }
+
+        public Task<bool> RespondReleaseRequestAsync(string serverIp, string requestId, bool accept, CancellationToken ct = default)
+            => RespondReleaseRequestAsync(serverIp, requestId, accept, 3241, ct);
+
+        public async Task<bool> RespondReleaseRequestAsync(string serverIp, string requestId, bool accept, int controlPort, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(requestId)) return false;
+            var decision = accept ? "ACCEPT" : "DECLINE";
+            var resp = await SendControlCommandAsync(serverIp, $"RESPOND_RELEASE {requestId.Trim()} {decision}", controlPort, 2000, ct);
+            if (string.IsNullOrEmpty(resp)) return false;
+            try
+            {
+                using var doc = JsonDocument.Parse(resp);
+                return string.Equals(ReadJsonString(doc.RootElement, "status"), "OK", StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public Task<string> GetReleaseRequestStatusAsync(string serverIp, string requestId, CancellationToken ct = default)
+            => GetReleaseRequestStatusAsync(serverIp, requestId, 3241, ct);
+
+        public async Task<string> GetReleaseRequestStatusAsync(string serverIp, string requestId, int controlPort, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(requestId)) return "unknown";
+            var resp = await SendControlCommandAsync(serverIp, $"RELEASE_STATUS {requestId.Trim()}", controlPort, 1500, ct);
+            if (string.IsNullOrEmpty(resp)) return "unknown";
+            try
+            {
+                using var doc = JsonDocument.Parse(resp);
+                var status = ReadJsonString(doc.RootElement, "status");
+                if (!string.Equals(status, "OK", StringComparison.OrdinalIgnoreCase))
+                    return status.ToLowerInvariant();
+                var state = ReadJsonString(doc.RootElement, "state");
+                return string.IsNullOrEmpty(state) ? "unknown" : state;
+            }
+            catch
+            {
+                return "unknown";
             }
         }
 

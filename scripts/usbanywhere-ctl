@@ -74,7 +74,9 @@ DEFAULT_POLICY = {
     "bind_address": "",
     "disable_autosuspend": True,
     "reset_xpad_before_bind": True,
-    "reset_steam_before_bind": True
+    "reset_steam_before_bind": True,
+    "only_shared_devices": False,
+    "device_nicknames": {}
 }
 
 def load_policy(path=POLICY_FILE):
@@ -1524,6 +1526,221 @@ class ControlRateLimiter:
 
 _CONTROL_RATE_LIMITER = ControlRateLimiter()
 
+def sanitize_label(raw, max_len=64):
+    """Sanitize friendly labels and workstation names for safe display and JSON transport."""
+    if raw is None:
+        return ""
+    cleaned = re.sub(r"[\x00-\x1f\x7f\r\n]+", " ", str(raw))
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned[:max_len].strip()
+
+
+def build_device_nickname_key(vid_pid, serial, busid):
+    """Build stable nickname key: vid:pid:serial when serial is valid, else bus:<busid>."""
+    vp = str(vid_pid or "").strip().lower()
+    ser = str(serial or "").strip().lower()
+    if vp and ser and "&" not in ser:
+        return f"{vp}:{ser}"
+    return f"bus:{str(busid or '').strip().lower()}"
+
+
+def resolve_device_nickname(policy, vid_pid, serial, busid):
+    """Resolve friendly device nickname with priority vid:pid:serial > bus:<busid> > vid:pid."""
+    nicks = (policy or {}).get("device_nicknames") or {}
+    if not isinstance(nicks, dict) or not nicks:
+        return ""
+    lowered = {str(k).strip().lower(): v for k, v in nicks.items()}
+    vp = str(vid_pid or "").strip().lower()
+    ser = str(serial or "").strip().lower()
+    bus = str(busid or "").strip().lower()
+    if vp and ser and "&" not in ser:
+        val = sanitize_label(lowered.get(f"{vp}:{ser}", ""))
+        if val:
+            return val
+    if bus:
+        val = sanitize_label(lowered.get(f"bus:{bus}", ""))
+        if val:
+            return val
+    if vp:
+        val = sanitize_label(lowered.get(vp, ""))
+        if val:
+            return val
+    return ""
+
+
+def get_bound_busids_linux(sysfs_driver_dir="/sys/bus/usb/drivers/usbip-host"):
+    """Return set of bus IDs currently bound to usbip-host on Linux."""
+    bound = set()
+    try:
+        for entry in os.listdir(sysfs_driver_dir):
+            if re.match(r"^\d+-[\d.]+$", entry):
+                bound.add(entry)
+    except OSError:
+        pass
+    return bound
+
+
+class DeviceOccupancyTracker:
+    """Thread-safe tracker for active multi-user device occupants and release requests."""
+
+    REQUEST_TTL_SECONDS = 120.0
+    DUPLICATE_WINDOW_SECONDS = 30.0
+    MAX_PENDING = 32
+
+    def __init__(self):
+        import threading
+        self._lock = threading.Lock()
+        self._occupants = {}
+        self._requests = {}
+
+    def _prune_locked(self, now=None):
+        ts = time.time() if now is None else float(now)
+        for rid in list(self._requests.keys()):
+            entry = self._requests[rid]
+            age = ts - entry["requested_at_ts"]
+            if entry["state"] == "pending" and age > self.REQUEST_TTL_SECONDS:
+                entry["state"] = "expired"
+            elif age > self.REQUEST_TTL_SECONDS * 5:
+                del self._requests[rid]
+
+    def claim(self, busid, holder_name="", holder_ip=""):
+        key = str(busid or "").strip()
+        clean_ip = sanitize_label(holder_ip, 64)
+        clean_name = sanitize_label(holder_name, 64) or clean_ip or "Remote client"
+        now = time.time()
+        iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
+        with self._lock:
+            existing = self._occupants.get(key)
+            if existing and clean_ip and existing.get("holder_ip", "").lower() == clean_ip.lower():
+                if holder_name:
+                    existing["holder_name"] = clean_name
+                return dict(existing)
+            info = {
+                "busid": key,
+                "holder_name": clean_name,
+                "holder_ip": clean_ip,
+                "since_ts": now,
+                "since_utc": iso,
+            }
+            self._occupants[key] = info
+            return dict(info)
+
+    def release(self, busid):
+        key = str(busid or "").strip()
+        with self._lock:
+            self._occupants.pop(key, None)
+            for entry in self._requests.values():
+                if entry["busid"].lower() == key.lower() and entry["state"] == "pending":
+                    entry["state"] = "expired"
+
+    def snapshot(self, allowed_busids=None):
+        now = time.time()
+        out = {}
+        with self._lock:
+            for busid, info in self._occupants.items():
+                if allowed_busids is not None and busid not in allowed_busids:
+                    continue
+                out[busid] = {
+                    "in_use": True,
+                    "holder_name": info["holder_name"],
+                    "holder_ip": info["holder_ip"],
+                    "since_utc": info["since_utc"],
+                    "duration_seconds": max(0, int(now - info["since_ts"])),
+                }
+        return out
+
+    def create_release_request(self, busid, device_name="", requester_name="", requester_ip=""):
+        import secrets
+        key = str(busid or "").strip()
+        req_ip = sanitize_label(requester_ip, 64)
+        req_name = sanitize_label(requester_name, 64) or req_ip or "Another user"
+        dev_name = sanitize_label(device_name, 64) or key
+        now = time.time()
+        with self._lock:
+            self._prune_locked(now)
+            occ = self._occupants.get(key)
+            if not occ:
+                return False, None, "Device is not currently in use"
+            for entry in self._requests.values():
+                if (
+                    entry["busid"].lower() == key.lower()
+                    and entry["state"] == "pending"
+                    and entry["requester_ip"].lower() == req_ip.lower()
+                    and (now - entry["requested_at_ts"]) < self.DUPLICATE_WINDOW_SECONDS
+                ):
+                    return True, dict(entry), "Release request already pending"
+            pending = [r for r in self._requests.values() if r["state"] == "pending"]
+            if len(pending) >= self.MAX_PENDING:
+                oldest = min(pending, key=lambda r: r["requested_at_ts"])
+                self._requests.pop(oldest["request_id"], None)
+            rid = secrets.token_hex(6)
+            entry = {
+                "request_id": rid,
+                "busid": key,
+                "device_name": dev_name,
+                "requester_name": req_name,
+                "requester_ip": req_ip,
+                "holder_name": occ["holder_name"],
+                "holder_ip": occ["holder_ip"],
+                "requested_at_ts": now,
+                "requested_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)),
+                "state": "pending",
+            }
+            self._requests[rid] = entry
+            return True, dict(entry), "Release request queued"
+
+    def poll_requests(self, holder_name="", holder_ip=""):
+        clean_name = sanitize_label(holder_name, 64).lower()
+        clean_ip = sanitize_label(holder_ip, 64).lower()
+        with self._lock:
+            self._prune_locked()
+            res = []
+            for entry in sorted(self._requests.values(), key=lambda r: r["requested_at_ts"]):
+                if entry["state"] != "pending":
+                    continue
+                ip_match = bool(clean_ip and entry["holder_ip"] and entry["holder_ip"].lower() == clean_ip)
+                name_match = bool(clean_name and entry["holder_name"] and entry["holder_name"].lower() == clean_name)
+                if ip_match or name_match:
+                    res.append({
+                        "request_id": entry["request_id"],
+                        "busid": entry["busid"],
+                        "device_name": entry["device_name"],
+                        "requester_name": entry["requester_name"],
+                        "requester_ip": entry["requester_ip"],
+                        "requested_at_utc": entry["requested_at_utc"],
+                    })
+            return res
+
+    def respond_release(self, request_id, accept):
+        rid = str(request_id or "").strip()
+        with self._lock:
+            self._prune_locked()
+            entry = self._requests.get(rid)
+            if not entry:
+                return False, None
+            if entry["state"] == "pending":
+                entry["state"] = "accepted" if accept else "declined"
+            return True, dict(entry)
+
+    def get_release_status(self, request_id):
+        rid = str(request_id or "").strip()
+        with self._lock:
+            self._prune_locked()
+            entry = self._requests.get(rid)
+            return dict(entry) if entry else None
+
+
+_OCCUPANCY = DeviceOccupancyTracker()
+
+
+def _parse_busid_and_vidpid(line):
+    m_bus = re.match(r"^\s*(\d+-[\d.]+)\s*:", str(line or ""))
+    busid = m_bus.group(1) if m_bus else ""
+    m_vp = re.search(r"\(([0-9a-fA-F]{4}:[0-9a-fA-F]{4})\)", str(line or ""))
+    vp = m_vp.group(1).lower() if m_vp else ""
+    return busid, vp
+
+
 
 def handle_control_client(sock, addr):
     """Handle incoming on-demand control command (TCP 3241)."""
@@ -1607,7 +1824,11 @@ def handle_control_client(sock, addr):
         
         if cmd == "LIST":
             devs = list_devices()
-            payload = {"status": "OK", "devices": devs}
+            only_shared = bool(pol_auth.get("only_shared_devices", False))
+            if only_shared and IS_LINUX:
+                bound_ids = get_bound_busids_linux()
+                devs = [d for d in devs if _parse_busid_and_vidpid(d)[0] in bound_ids]
+            payload = {"status": "OK", "devices": devs, "only_shared_devices": only_shared}
             # Optional, additive field: older clients ignore unknown keys.
             try:
                 names = collect_descriptor_names() if IS_LINUX else {}
@@ -1615,6 +1836,21 @@ def handle_control_client(sock, addr):
                 names = {}
             if names:
                 payload["descriptor_names"] = names
+            nicknames = {}
+            listed_busids = set()
+            for item in devs:
+                b_id, vp = _parse_busid_and_vidpid(item)
+                if b_id:
+                    listed_busids.add(b_id)
+                    ser = (names.get(b_id) or {}).get("serial", "") if isinstance(names, dict) else ""
+                    nick = resolve_device_nickname(pol_auth, vp, ser, b_id)
+                    if nick:
+                        nicknames[b_id] = nick
+            if nicknames:
+                payload["nicknames"] = nicknames
+            occ = _OCCUPANCY.snapshot(listed_busids if devs else None)
+            if occ:
+                payload["occupancy"] = occ
             resp = json.dumps(payload) + "\n"
             sock.sendall(resp.encode("utf-8"))
         elif cmd == "BIND" and len(parts) > 1:
@@ -1622,6 +1858,10 @@ def handle_control_client(sock, addr):
             reset_req = len(parts) > 2 and parts[2].upper() == "RESET"
             if not re.match(r"^\d+-[\d.]+$", target_bus):
                 resp = json.dumps({"status": "ERROR", "busid": target_bus, "action": "bind", "message": "Invalid BusId"}) + "\n"
+                sock.sendall(resp.encode("utf-8"))
+                return
+            if pol_auth.get("only_shared_devices", False) and IS_LINUX and target_bus not in get_bound_busids_linux():
+                resp = json.dumps({"status": "DENIED", "busid": target_bus, "action": "bind", "message": "Server is in strict shared-only mode; only explicitly shared devices may be attached"}) + "\n"
                 sock.sendall(resp.encode("utf-8"))
                 return
             allowed, reason = is_device_export_allowed(target_bus)
@@ -1649,9 +1889,66 @@ def handle_control_client(sock, addr):
             ok = unshare_device(target_bus)
             resp = json.dumps({"status": "OK" if ok else "ERROR", "busid": target_bus, "action": "unbind"}) + "\n"
             sock.sendall(resp.encode("utf-8"))
+        elif cmd == "CLAIM" and len(parts) > 1:
+            target_bus = parts[1]
+            if not re.match(r"^\d+-[\d.]+$", target_bus):
+                sock.sendall((json.dumps({"status": "ERROR", "message": "Invalid BusId"}) + "\n").encode("utf-8"))
+                return
+            holder_name = " ".join(parts[2:]).strip() if len(parts) > 2 else ""
+            info = _OCCUPANCY.claim(target_bus, holder_name, client_ip)
+            sock.sendall((json.dumps({"status": "OK", "busid": info["busid"], "holder_name": info["holder_name"], "since_utc": info["since_utc"]}) + "\n").encode("utf-8"))
+        elif cmd == "RELEASE" and len(parts) > 1:
+            target_bus = parts[1]
+            if not re.match(r"^\d+-[\d.]+$", target_bus):
+                sock.sendall((json.dumps({"status": "ERROR", "message": "Invalid BusId"}) + "\n").encode("utf-8"))
+                return
+            _OCCUPANCY.release(target_bus)
+            sock.sendall((json.dumps({"status": "OK", "busid": target_bus}) + "\n").encode("utf-8"))
+        elif cmd == "REQUEST_RELEASE" and len(parts) > 1:
+            target_bus = parts[1]
+            if not re.match(r"^\d+-[\d.]+$", target_bus):
+                sock.sendall((json.dumps({"status": "ERROR", "message": "Invalid BusId"}) + "\n").encode("utf-8"))
+                return
+            req_name = " ".join(parts[2:]).strip() if len(parts) > 2 else ""
+            dev_name = resolve_device_nickname(pol_auth, "", "", target_bus) or target_bus
+            created, entry, message = _OCCUPANCY.create_release_request(target_bus, dev_name, req_name, client_ip)
+            if not created or not entry:
+                sock.sendall((json.dumps({"status": "NOT_IN_USE", "busid": target_bus, "message": message}) + "\n").encode("utf-8"))
+                return
+            sock.sendall((json.dumps({
+                "status": "OK",
+                "request_id": entry["request_id"],
+                "busid": entry["busid"],
+                "device_name": entry["device_name"],
+                "holder_name": entry["holder_name"],
+                "requester_name": entry["requester_name"],
+                "message": message,
+            }) + "\n").encode("utf-8"))
+        elif cmd == "POLL_REQUESTS":
+            holder_name = " ".join(parts[1:]).strip() if len(parts) > 1 else ""
+            reqs = _OCCUPANCY.poll_requests(holder_name, client_ip)
+            sock.sendall((json.dumps({"status": "OK", "requests": reqs}) + "\n").encode("utf-8"))
+        elif cmd == "RESPOND_RELEASE" and len(parts) >= 3:
+            req_id = parts[1]
+            decision = parts[2].strip().upper()
+            if decision not in ("ACCEPT", "DECLINE"):
+                sock.sendall((json.dumps({"status": "ERROR", "message": "Decision must be ACCEPT or DECLINE"}) + "\n").encode("utf-8"))
+                return
+            found, entry = _OCCUPANCY.respond_release(req_id, decision == "ACCEPT")
+            if not found or not entry:
+                sock.sendall((json.dumps({"status": "NOT_FOUND", "request_id": req_id}) + "\n").encode("utf-8"))
+                return
+            sock.sendall((json.dumps({"status": "OK", "request_id": entry["request_id"], "busid": entry["busid"], "state": entry["state"]}) + "\n").encode("utf-8"))
+        elif cmd == "RELEASE_STATUS" and len(parts) > 1:
+            entry = _OCCUPANCY.get_release_status(parts[1])
+            if not entry:
+                sock.sendall((json.dumps({"status": "NOT_FOUND", "request_id": parts[1]}) + "\n").encode("utf-8"))
+                return
+            sock.sendall((json.dumps({"status": "OK", "request_id": entry["request_id"], "busid": entry["busid"], "holder_name": entry["holder_name"], "state": entry["state"]}) + "\n").encode("utf-8"))
         elif cmd == "STATUS":
             st = dict(get_service_status())
             st.setdefault("status", "OK")
+            st["only_shared_devices"] = bool(pol_auth.get("only_shared_devices", False))
             resp = json.dumps(st) + "\n"
             sock.sendall(resp.encode("utf-8"))
         else:
@@ -3555,6 +3852,7 @@ def main():
                         help="Action to perform (default: interactive dashboard)")
     parser.add_argument("busid", nargs="?", default=None, help="Target USB bus ID or action parameter")
     parser.add_argument("extra", nargs="?", default=None, help="Additional argument for policy management")
+    parser.add_argument("rest", nargs="*", help="Trailing arguments (e.g. multi-word device nickname)")
     parser.add_argument("--json", action="store_true", help="Output status, list, policy, or doctor in JSON format")
     parser.add_argument("--reset", action="store_true", help="Reset USB device before sharing")
     parser.add_argument("-f", "--follow", action="store_true", help="Follow logs continuously (for 'logs' command)")
@@ -3636,6 +3934,8 @@ def main():
             print(f"Protect local HID:  {GREEN}ACTIVE{RESET}" if pol.get("protect_local_hid") else f"Protect local HID: {DIM}OFF{RESET}")
             print(f"Bind address:       {resolve_bind_address(pol)}")
             print(f"Disable autosuspend:{GREEN}ON{RESET}" if pol.get("disable_autosuspend", True) else f"Disable autosuspend:{DIM}OFF{RESET}")
+            print(f"Only shared only:   {GREEN}ON{RESET}" if pol.get("only_shared_devices") else f"Only shared only:   {DIM}OFF{RESET}")
+            print(f"Device nicknames:   {len(pol.get('device_nicknames', {}) or {})}")
             print(f"Allowlist ({len(pol.get('allowlist', []))}):   {pol.get('allowlist', [])}")
             print(f"Denylist ({len(pol.get('denylist', []))}):    {pol.get('denylist', [])}")
         elif action == "deny" and target:
@@ -3712,6 +4012,25 @@ def main():
             if IS_LINUX and is_root():
                 state = apply_usbipd_systemd_dropin(pol.get("bind_address", ""), usbip_port=new_port)
                 print(f"  usbipd systemd override: {state} (restart the service to apply)")
+        elif action == "only-shared" and target:
+            flag = target.lower() in ["true", "1", "on", "yes"]
+            pol["only_shared_devices"] = flag
+            save_policy(pol)
+            state = f"{GREEN}ENABLED{RESET}" if flag else f"{YELLOW}DISABLED{RESET}"
+            print(f"✓ Strict shared-only mode is now {state}.")
+        elif action == "nickname" and target:
+            key = target.strip().lower()
+            raw_nick = " ".join(args.rest or []).strip()
+            nicks = pol.setdefault("device_nicknames", {})
+            if not raw_nick or raw_nick in ("--clear", "clear"):
+                nicks.pop(key, None)
+                save_policy(pol)
+                print(f"{GREEN}✓ Nickname cleared for '{key}'.{RESET}")
+            else:
+                clean_nick = sanitize_label(raw_nick)
+                nicks[key] = clean_nick
+                save_policy(pol)
+                print(f"{GREEN}✓ Nickname set for '{key}': {clean_nick}{RESET}")
         else:
             print(f"Usage:")
             print(f"  usbanywhere-ctl policy [show]")
@@ -3721,6 +4040,8 @@ def main():
             print(f"  usbanywhere-ctl policy protect-hid <on|off>")
             print(f"  usbanywhere-ctl policy bind-address <ip|any>")
             print(f"  usbanywhere-ctl policy port <1024-65535|default>")
+            print(f"  usbanywhere-ctl policy only-shared <on|off>")
+            print(f"  usbanywhere-ctl policy nickname <busid|vid:pid[:serial]> <name|--clear>")
     elif args.command == "auto-unbind":
         run_auto_unbind_daemon()
     elif args.command == "dynamic-daemon":

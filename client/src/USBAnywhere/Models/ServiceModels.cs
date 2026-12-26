@@ -62,7 +62,30 @@ public class UsbDevice
     /// iProduct string descriptor reported by the server's Control API (optional).
     /// </summary>
     public string DescriptorProduct { get; set; } = string.Empty;
+
+    public string ServerNickname { get; set; } = string.Empty;
+    public bool InUseByOther { get; set; }
+    public string HolderName { get; set; } = string.Empty;
+    public string HolderIp { get; set; } = string.Empty;
+    public int OccupiedDurationSeconds { get; set; }
+    public string OccupiedSinceUtc { get; set; } = string.Empty;
 }
+
+public sealed record IncomingReleaseRequest(
+    string RequestId,
+    string ServerIP,
+    string BusId,
+    string DeviceName,
+    string RequesterName,
+    string RequesterIp,
+    string RequestedAtUtc);
+
+public sealed record ReleaseRequestResult(
+    bool Success,
+    string RequestId,
+    string HolderName,
+    string State,
+    string Message);
 
 /// <summary>
 /// A locally attached/connected device (result of usbip port)
