@@ -779,14 +779,18 @@ public partial class MainWindow : Window
 
     private static async Task<double> MeasureServerLatencyMsAsync(string serverIP)
     {
-        foreach (var port in new[] { 3240, 3241 })
+        if (!Utils.InputValidator.TryParseHostAndPort(serverIP, out var targetHost, out var targetPort))
+            return -1;
+
+        var probePorts = targetPort == 3241 ? new[] { 3241 } : new[] { targetPort, 3241 };
+        foreach (var port in probePorts)
         {
             try
             {
                 var sw = Stopwatch.StartNew();
                 using var client = new TcpClient();
                 using var cts = new CancellationTokenSource(450);
-                await client.ConnectAsync(serverIP, port, cts.Token);
+                await client.ConnectAsync(targetHost, port, cts.Token);
                 sw.Stop();
                 return sw.Elapsed.TotalMilliseconds;
             }

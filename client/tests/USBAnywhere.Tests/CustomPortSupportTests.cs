@@ -1,6 +1,8 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Net;
+using System.Text;
 using System.Threading.Tasks;
 using USBAnywhere.Models;
 using USBAnywhere.Services;
@@ -134,6 +136,37 @@ public class CustomPortSupportTests
         Assert.Equal(2, ConnectedDeviceMatcher.FindMatch(devices, "198.51.100.9:8000", "1-2")?.Port);
         Assert.Equal("198.51.100.9:8000", ConnectedDeviceMatcher.ResolveServerIp(null, "🖥️ 198.51.100.9:8000"));
         Assert.Equal("[2001:db8::1]:8000", ConnectedDeviceMatcher.ResolveServerIp(null, "🖥️ [2001:db8::1]:8000"));
+    }
+
+    [Theory]
+    [InlineData("198.51.100.41", "18240", "198.51.100.41:18240")]
+    [InlineData("198.51.100.41", "3240", "198.51.100.41")]
+    [InlineData("2001:db8::1", "8000", "[2001:db8::1]:8000")]
+    public void VhciNativeClient_ParseImportedDevicesBuffer_PreservesCustomServicePort(
+        string host,
+        string service,
+        string expectedServerIp)
+    {
+        var buf = new byte[VhciNativeClient.ImportedDeviceHeaderSize + VhciNativeClient.ImportedDeviceRecordSize];
+        BinaryPrimitives.WriteUInt32LittleEndian(buf.AsSpan(0, 4), (uint)buf.Length);
+
+        var rec = buf.AsSpan(VhciNativeClient.ImportedDeviceHeaderSize, VhciNativeClient.ImportedDeviceRecordSize);
+        BinaryPrimitives.WriteInt32LittleEndian(rec.Slice(0, 4), 1);
+        Encoding.ASCII.GetBytes("1-1").CopyTo(rec.Slice(0x008, VhciNativeClient.BusIdSize));
+        Encoding.ASCII.GetBytes(service).CopyTo(rec.Slice(0x028, VhciNativeClient.ServiceSize));
+        Encoding.ASCII.GetBytes(host).CopyTo(rec.Slice(0x048, VhciNativeClient.HostSize));
+        BinaryPrimitives.WriteUInt32LittleEndian(rec.Slice(0x44C, 4), 0x00010002u);
+        BinaryPrimitives.WriteInt32LittleEndian(rec.Slice(0x450, 4), 3);
+        BinaryPrimitives.WriteUInt16LittleEndian(rec.Slice(0x454, 2), 0x0781);
+        BinaryPrimitives.WriteUInt16LittleEndian(rec.Slice(0x456, 2), 0x5567);
+
+        var parsed = VhciNativeClient.ParseImportedDevicesBuffer(buf, buf.Length);
+        Assert.NotNull(parsed);
+        var dev = Assert.Single(parsed);
+        Assert.Equal(expectedServerIp, dev.ServerIP);
+        Assert.Equal("1-1", dev.BusId);
+        Assert.Equal("0781", dev.VendorId);
+        Assert.Equal("5567", dev.ProductId);
     }
 
     private sealed class StubEnvService : IEnvironmentService

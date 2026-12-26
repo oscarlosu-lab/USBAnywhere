@@ -12,6 +12,7 @@ using System.Text;
 using Microsoft.Win32.SafeHandles;
 using USBAnywhere.Models;
 using USBAnywhere.Services.Interfaces;
+using USBAnywhere.Utils;
 
 namespace USBAnywhere.Services;
 
@@ -584,7 +585,11 @@ public static class VhciNativeClient
     {
         int port = BinaryPrimitives.ReadInt32LittleEndian(rec.Slice(0, 4));
         string busId = ReadAsciiZ(rec.Slice(0x008, BusIdSize));
+        string service = ReadAsciiZ(rec.Slice(0x028, ServiceSize));
         string host = ReadAsciiZ(rec.Slice(0x048, HostSize));
+        string formattedHost = int.TryParse(service, out int parsedPort) && InputValidator.IsValidTcpPort(parsedPort)
+            ? InputValidator.FormatHostPort(host, parsedPort)
+            : host;
 
         bool isV0982 = forceAbi.HasValue
             ? forceAbi.Value == VhciAbiVersion.V0982
@@ -622,7 +627,7 @@ public static class VhciNativeClient
         {
             Port = port,
             BusId = busId,
-            ServerIP = host,
+            ServerIP = formattedHost,
             VendorId = vid,
             ProductId = pid,
             Description = desc,
