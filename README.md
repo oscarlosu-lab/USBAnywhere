@@ -2,7 +2,7 @@
 
 🌐 **Language / Idioma:** **English** | [Español](README_ES.md)
 
-**v3.7.1** | [🌍 Official Website](https://oscarlosu-lab.github.io/USBAnywhere/) | [📦 Releases & Downloads](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest) | [🌐 USBAnywhere Server (Windows & macOS)](https://github.com/oscarlosu-lab/USBAnywhere-Server) | [📱 USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android) | [💬 Reddit Community](https://www.reddit.com/r/UsbAnywhere/) | [📖 User Manual](docs/USAGE_EN.md) | [🌐 VPN Connection](docs/VPN_INTERNET_EN.md)
+**v3.8.0** | [🌍 Official Website](https://oscarlosu-lab.github.io/USBAnywhere/) | [📦 Releases & Downloads](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest) | [🌐 USBAnywhere Server (Windows & macOS)](https://github.com/oscarlosu-lab/USBAnywhere-Server) | [📱 USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android) | [💬 Reddit Community](https://www.reddit.com/r/UsbAnywhere/) | [📖 User Manual](docs/USAGE_EN.md) | [🌐 VPN Connection](docs/VPN_INTERNET_EN.md)
 
 > **Why settle for a 1-device free limit or pay $49.00 per server?**
 > **USBAnywhere** connects **unlimited** remote USB peripherals over LAN, Wi-Fi, and Internet with **zero licensing fees**, **Microsoft WHQL-certified drivers**, and **tunable ultra-low latency**.
@@ -67,7 +67,7 @@ The project continues to evolve through a mix of usability, interoperability, an
 
 ## ⚔️ Why Switch from VirtualHere to USBAnywhere?
 
-| Feature | **USBAnywhere v3.7.1** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
+| Feature | **USBAnywhere v3.8.0** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
 | :--- | :---: | :---: | :---: | :---: |
 | **Price & License** | **100% Free & Open Source (GPLv3)** | Free (1 device) · $49+ / Server | ~$15–$30+ / mo SaaS | $159.00+ USD |
 | **Simultaneous Devices (Free)** | **♾️ Unlimited** | ⚠️ 1 Device (Free tier) | ❌ 20-min Trial / 1 Conn | ❌ Trial Expired |
@@ -125,6 +125,14 @@ Connect your diode laser (GRBL/Ruida) and overhead alignment camera simultaneous
 ▶️ **[Watch Diode Laser & LightBurn Camera Tutorial on YouTube](https://www.youtube.com/watch?v=lyqBBE8xdFQ)**
 
 ---
+
+## 🆕 What's New in v3.8.0
+
+- 👥 **Multi-User & Shared Teams (`#44`)**: Server-side device nicknames, strict Shared-Only mode, occupant tracking with 15 s explicit `CLAIM` grace window, and interactive release-request workflow in all 15 languages.
+- 🔌 **Custom USB/IP TCP Port (`#45`)**: Fixed `VhciNativeClient` custom port handling across attach/detach and synced UI/CLI support (`usbanywhere-ctl policy port <port>`).
+- 🧹 **Stale Server & Linux Enumeration Fixes (`#46`, `#47`)**: Eliminated stale online server entries, hardened Linux USB port discovery, surfaced `NO_INSTANCIADO` as a clear warning, and added Avahi `platform=linux` TXT metadata.
+- 🔒 **TLS Tunnel Hardening**: Added TCP `NoDelay`, keep-alive (`20/5/3`), `AllowRenegotiation = false`, and a 10 s TLS handshake timeout (`ConfigureTunnelSocket`).
+- 🔄 **Synced Ecosystem Submodules**: Updated to `USBAnywhere-Server v3.7.0` (Windows & macOS) and `USBAnywhere-Android v3.6.2`.
 
 ## 🆕 What's New in v3.7.1
 

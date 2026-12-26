@@ -1,5 +1,17 @@
 # CHANGELOG - USBAnywhere
 
+## [3.8.0] - 2026-12-26
+
+### Added & Fixed
+- **Stale Server List & Live Status Fix (`#46`)**: Prevents disconnected or removed servers from remaining stuck as online in the client UI.
+- **Linux USB Port & Enumeration Fix (`#47`)**: Hardened Linux server USB port discovery and export handling across hubs and re-enumerations, plus Avahi `platform=linux` TXT metadata.
+- **Custom USB/IP TCP Port (`#45`)**: Fixed `VhciNativeClient` port propagation on attach/detach and added full custom TCP port support across the Windows client, Linux CLI (`usbanywhere-ctl policy port <port>`), and paired servers.
+- **Multi-User & Shared Teams (`#44`)**: Added server-side device nicknames, strict Shared-Only mode, active occupant tracking with 15 s explicit `CLAIM` grace window, and the interactive `REQUEST_RELEASE` / `POLL_REQUESTS` / `RESPOND_RELEASE` / `RELEASE_STATUS` workflow localized across all 15 languages.
+- **TLS Tunnel Hardening & Driver Status**: Enabled TCP `NoDelay`, keep-alive (`20/5/3`), `AllowRenegotiation = false`, and a 10 s TLS handshake timeout (`ConfigureTunnelSocket`), and surfaced `NO_INSTANCIADO` states cleanly as `StatusWarning`.
+- **Synced Ecosystem Submodules**:
+  - `server-windows` (`USBAnywhere-Server v3.7.0`): Custom TCP port (`#45`), multi-user teams (`#44`), macOS Swift per-endpoint URB quotas (`32`), decoupled bounded TCP reply writer (`256`, `5 s`), hardened `selectAlternateInterface`, interface-pause retry, benign HID stall handling, `HidIdleRateTracker`, Bonjour `audio=1`, and TLS hardening (`216/216` .NET tests + Swift `macos-15`).
+  - `server-android` (`USBAnywhere-Android v3.6.2`): `EAGAIN` handling, `EndpointBackpressureTracker`, `ReplyWriteQueue` (`256`, `5 s`), 30 s async OUT timeout, `tcpNoDelay`/`keepAlive`, `ACTION_DISCONNECT_CLIENTS`, NSD TXT metadata (`proto`/`platform`/`audio=1`), and compact `ServerTab` status + Disconnect button in all 15 locales (`97/97` tests).
+
 ## [3.7.1] - 2026-12-24
 
 ### Added & Fixed
