@@ -232,7 +232,18 @@ public partial class LocalizationService
             ["ui_hub_ports_invalid_status"] = "端口格式无效",
             ["ui_diag_exported"] = "诊断信息已导出：{0}",
             ["ui_update_check_error"] = "检查更新时出错",
-        };
+                ["btn_diagnostics"] = "🩺 诊断",
+                ["tooltip_diagnostics"] = "一键只读隐私安全诊断",
+                ["tooltip_lang_menu"] = "从 15 种语言中选择",
+                ["exp_advanced"] = "高级选项与活动日志",
+                ["empty_devices_hint"] = "点击“扫描”以发现局域网中共享 USB 设备的电脑。",
+                ["diag_ready_title"] = "一键诊断已就绪",
+                ["diag_ready_summary"] = "脱敏报告已复制到剪贴板并保存至：\n{0}",
+                ["diag_open_issue"] = "🌐 打开 GitHub 问题",
+                ["diag_export_zip"] = "📦 导出完整 ZIP",
+                ["diag_close"] = "关闭",
+                ["section_drivers_tools"] = "驱动、网络与高级",
+            };
 
         // Japanese
         translations["ja"] = new Dictionary<string, string>
@@ -459,7 +470,18 @@ public partial class LocalizationService
             ["ui_hub_ports_invalid_status"] = "ポートの形式が正しくありません",
             ["ui_diag_exported"] = "診断情報をエクスポートしました: {0}",
             ["ui_update_check_error"] = "更新の確認中にエラーが発生しました",
-        };
+                ["btn_diagnostics"] = "🩺 診断",
+                ["tooltip_diagnostics"] = "ワンクリック読み取り専用・プライバシー保護診断",
+                ["tooltip_lang_menu"] = "15 言語から選択",
+                ["exp_advanced"] = "詳細設定とアクティビティログ",
+                ["empty_devices_hint"] = "「スキャン」をクリックしてネットワーク上の USB 共有 PC を検索します。",
+                ["diag_ready_title"] = "ワンクリック診断が完了",
+                ["diag_ready_summary"] = "マスク済みレポートをクリップボードにコピーし保存しました：\n{0}",
+                ["diag_open_issue"] = "🌐 GitHub Issue を開く",
+                ["diag_export_zip"] = "📦 完全 ZIP をエクスポート",
+                ["diag_close"] = "閉じる",
+                ["section_drivers_tools"] = "ドライバ・ネットワーク・詳細",
+            };
 
         // Korean
         translations["ko"] = new Dictionary<string, string>
@@ -686,7 +708,18 @@ public partial class LocalizationService
             ["ui_hub_ports_invalid_status"] = "잘못된 포트 형식",
             ["ui_diag_exported"] = "진단 내보냄: {0}",
             ["ui_update_check_error"] = "업데이트 확인 중 오류",
-        };
+                ["btn_diagnostics"] = "🩺 진단",
+                ["tooltip_diagnostics"] = "원클릭 읽기 전용 개인정보 보호 진단",
+                ["tooltip_lang_menu"] = "15개 언어에서 선택",
+                ["exp_advanced"] = "고급 설정 및 활동 로그",
+                ["empty_devices_hint"] = "스캔을 클릭하여 네트워크에서 USB 장치를 공유하는 컴퓨터를 찾으세요.",
+                ["diag_ready_title"] = "원클릭 진단 준비 완료",
+                ["diag_ready_summary"] = "마스킹된 보고서가 클립보드에 복사되고 저장되었습니다:\n{0}",
+                ["diag_open_issue"] = "🌐 GitHub 이슈 열기",
+                ["diag_export_zip"] = "📦 전체 ZIP 내보내기",
+                ["diag_close"] = "닫기",
+                ["section_drivers_tools"] = "드라이버, 네트워크 및 고급",
+            };
 
         // German
         translations["de"] = new Dictionary<string, string>
@@ -913,7 +946,18 @@ public partial class LocalizationService
             ["ui_hub_ports_invalid_status"] = "Ungültiges Portformat",
             ["ui_diag_exported"] = "Diagnose exportiert: {0}",
             ["ui_update_check_error"] = "Fehler bei der Update-Suche",
-        };
+                ["btn_diagnostics"] = "🩺 Diagnose",
+                ["tooltip_diagnostics"] = "1-Klick-Diagnose (nur Lesen, datenschutzsicher)",
+                ["tooltip_lang_menu"] = "Aus 15 Sprachen wählen",
+                ["exp_advanced"] = "Erweitert & Aktivitätsprotokoll",
+                ["empty_devices_hint"] = "Klicken Sie auf Scannen, um Computer mit freigegebenen USB-Geräten zu finden.",
+                ["diag_ready_title"] = "1-Klick-Diagnose bereit",
+                ["diag_ready_summary"] = "Anonymisierter Bericht in die Zwischenablage kopiert und gespeichert unter:\n{0}",
+                ["diag_open_issue"] = "🌐 GitHub-Issue öffnen",
+                ["diag_export_zip"] = "📦 Vollständiges ZIP exportieren",
+                ["diag_close"] = "Schließen",
+                ["section_drivers_tools"] = "Treiber, Netzwerk & Erweitert",
+            };
 
         // French
         translations["fr"] = new Dictionary<string, string>
@@ -1140,7 +1184,18 @@ public partial class LocalizationService
             ["ui_hub_ports_invalid_status"] = "Format de port non valide",
             ["ui_diag_exported"] = "Diagnostics exportés : {0}",
             ["ui_update_check_error"] = "Erreur lors de la recherche de mises à jour",
-        };
+                ["btn_diagnostics"] = "🩺 Diagnostic",
+                ["tooltip_diagnostics"] = "Diagnostic 1 clic en lecture seule et anonymisé",
+                ["tooltip_lang_menu"] = "Choisir parmi 15 langues",
+                ["exp_advanced"] = "Options avancées et journal",
+                ["empty_devices_hint"] = "Cliquez sur Analyser pour découvrir les ordinateurs partageant des périphériques USB.",
+                ["diag_ready_title"] = "Diagnostic 1 clic prêt",
+                ["diag_ready_summary"] = "Rapport masqué copié dans le presse-papiers et enregistré dans :\n{0}",
+                ["diag_open_issue"] = "🌐 Ouvrir une issue GitHub",
+                ["diag_export_zip"] = "📦 Exporter le ZIP complet",
+                ["diag_close"] = "Fermer",
+                ["section_drivers_tools"] = "Pilotes, réseau et avancé",
+            };
 
         // Portuguese
         translations["pt"] = new Dictionary<string, string>
@@ -1367,7 +1422,18 @@ public partial class LocalizationService
             ["ui_hub_ports_invalid_status"] = "Formato de porta inválido",
             ["ui_diag_exported"] = "Diagnóstico exportado: {0}",
             ["ui_update_check_error"] = "Erro ao verificar atualizações",
-        };
+                ["btn_diagnostics"] = "🩺 Diagnóstico",
+                ["tooltip_diagnostics"] = "Diagnóstico 1-clique somente leitura e sem dados privados",
+                ["tooltip_lang_menu"] = "Escolher entre 15 idiomas",
+                ["exp_advanced"] = "Opções avançadas e registro",
+                ["empty_devices_hint"] = "Clique em Escanear para descobrir computadores compartilhando dispositivos USB.",
+                ["diag_ready_title"] = "Diagnóstico 1-Clique pronto",
+                ["diag_ready_summary"] = "Relatório mascarado copiado para a área de transferência e salvo em:\n{0}",
+                ["diag_open_issue"] = "🌐 Abrir Issue no GitHub",
+                ["diag_export_zip"] = "📦 Exportar ZIP completo",
+                ["diag_close"] = "Fechar",
+                ["section_drivers_tools"] = "Drivers, rede e avançado",
+            };
 
         // Hindi
         translations["hi"] = new Dictionary<string, string>
@@ -1594,7 +1660,18 @@ public partial class LocalizationService
             ["ui_hub_ports_invalid_status"] = "अमान्य पोर्ट प्रारूप",
             ["ui_diag_exported"] = "डायग्नोस्टिक्स निर्यात किए गए: {0}",
             ["ui_update_check_error"] = "अपडेट जांचने में त्रुटि",
-        };
+                ["btn_diagnostics"] = "🩺 निदान",
+                ["tooltip_diagnostics"] = "1-क्लिक केवल-पठन गोपनीयता-सुरक्षित निदान",
+                ["tooltip_lang_menu"] = "15 भाषाओं में से चुनें",
+                ["exp_advanced"] = "उन्नत विकल्प और गतिविधि लॉग",
+                ["empty_devices_hint"] = "अपने नेटवर्क पर USB डिवाइस साझा करने वाले कंप्यूटर खोजने के लिए स्कैन पर क्लिक करें।",
+                ["diag_ready_title"] = "1-क्लिक निदान तैयार",
+                ["diag_ready_summary"] = "मास्क की गई रिपोर्ट क्लिपबोर्ड पर कॉपी और यहाँ सहेजी गई:\n{0}",
+                ["diag_open_issue"] = "🌐 GitHub Issue खोलें",
+                ["diag_export_zip"] = "📦 पूरा ZIP निर्यात करें",
+                ["diag_close"] = "बंद करें",
+                ["section_drivers_tools"] = "ड्राइवर, नेटवर्क और उन्नत",
+            };
 
         // Arabic (RTL)
         translations["ar"] = new Dictionary<string, string>
@@ -1821,7 +1898,18 @@ public partial class LocalizationService
             ["ui_hub_ports_invalid_status"] = "تنسيق المنافذ غير صالح",
             ["ui_diag_exported"] = "تم تصدير التشخيصات: {0}",
             ["ui_update_check_error"] = "خطأ أثناء التحقق من التحديثات",
-        };
+                ["btn_diagnostics"] = "🩺 التشخيص",
+                ["tooltip_diagnostics"] = "تشخيص بنقرة واحدة للقراءة فقط وبخصوصية كاملة",
+                ["tooltip_lang_menu"] = "اختر من بين 15 لغة",
+                ["exp_advanced"] = "خيارات متقدمة وسجل النشاط",
+                ["empty_devices_hint"] = "انقر على فحص لاكتشاف أجهزة الكمبيوتر التي تشارك أجهزة USB على شبكتك.",
+                ["diag_ready_title"] = "تشخيص النقرة الواحدة جاهز",
+                ["diag_ready_summary"] = "تم نسخ التقرير المخفي إلى الحافظة وحفظه في:\n{0}",
+                ["diag_open_issue"] = "🌐 فتح بلاغ على GitHub",
+                ["diag_export_zip"] = "📦 تصدير ZIP كامل",
+                ["diag_close"] = "إغلاق",
+                ["section_drivers_tools"] = "التعريفات والشبكة والإعدادات المتقدمة",
+            };
 
         // Russian
         translations["ru"] = new Dictionary<string, string>
@@ -2048,7 +2136,18 @@ public partial class LocalizationService
             ["ui_hub_ports_invalid_status"] = "Неверный формат портов",
             ["ui_diag_exported"] = "Диагностика экспортирована: {0}",
             ["ui_update_check_error"] = "Ошибка проверки обновлений",
-        };
+                ["btn_diagnostics"] = "🩺 Диагностика",
+                ["tooltip_diagnostics"] = "Диагностика в 1 клик (только чтение, без личных данных)",
+                ["tooltip_lang_menu"] = "Выбрать из 15 языков",
+                ["exp_advanced"] = "Дополнительно и журнал",
+                ["empty_devices_hint"] = "Нажмите «Сканировать», чтобы найти компьютеры с общими USB-устройствами.",
+                ["diag_ready_title"] = "Диагностика готова",
+                ["diag_ready_summary"] = "Обезличенный отчёт скопирован в буфер и сохранён в:\n{0}",
+                ["diag_open_issue"] = "🌐 Открыть Issue на GitHub",
+                ["diag_export_zip"] = "📦 Экспорт полного ZIP",
+                ["diag_close"] = "Закрыть",
+                ["section_drivers_tools"] = "Драйверы, сеть и дополнительно",
+            };
 
         // Italian
         translations["it"] = new Dictionary<string, string>
@@ -2275,7 +2374,18 @@ public partial class LocalizationService
             ["ui_hub_ports_invalid_status"] = "Formato della porta non valido",
             ["ui_diag_exported"] = "Diagnostica esportata: {0}",
             ["ui_update_check_error"] = "Errore durante il controllo degli aggiornamenti",
-        };
+                ["btn_diagnostics"] = "🩺 Diagnostica",
+                ["tooltip_diagnostics"] = "Diagnostica 1-clic di sola lettura e rispettosa della privacy",
+                ["tooltip_lang_menu"] = "Scegli tra 15 lingue",
+                ["exp_advanced"] = "Avanzate e registro attività",
+                ["empty_devices_hint"] = "Fai clic su Scansiona per scoprire i computer che condividono dispositivi USB.",
+                ["diag_ready_title"] = "Diagnostica 1-Clic pronta",
+                ["diag_ready_summary"] = "Report oscurato copiato negli appunti e salvato in:\n{0}",
+                ["diag_open_issue"] = "🌐 Apri Issue su GitHub",
+                ["diag_export_zip"] = "📦 Esporta ZIP completo",
+                ["diag_close"] = "Chiudi",
+                ["section_drivers_tools"] = "Driver, rete e avanzate",
+            };
 
         // Indonesian
         translations["id"] = new Dictionary<string, string>
@@ -2502,7 +2612,18 @@ public partial class LocalizationService
             ["ui_hub_ports_invalid_status"] = "Format port tidak valid",
             ["ui_diag_exported"] = "Diagnostik diekspor: {0}",
             ["ui_update_check_error"] = "Kesalahan saat memeriksa pembaruan",
-        };
+                ["btn_diagnostics"] = "🩺 Diagnostik",
+                ["tooltip_diagnostics"] = "Diagnostik 1-klik baca-saja yang aman bagi privasi",
+                ["tooltip_lang_menu"] = "Pilih dari 15 bahasa",
+                ["exp_advanced"] = "Lanjutan & Log Aktivitas",
+                ["empty_devices_hint"] = "Klik Pindai untuk menemukan komputer yang berbagi perangkat USB di jaringan Anda.",
+                ["diag_ready_title"] = "Diagnostik 1-Klik Siap",
+                ["diag_ready_summary"] = "Laporan tersamarkan disalin ke clipboard dan disimpan ke:\n{0}",
+                ["diag_open_issue"] = "🌐 Buka Issue GitHub",
+                ["diag_export_zip"] = "📦 Ekspor ZIP Lengkap",
+                ["diag_close"] = "Tutup",
+                ["section_drivers_tools"] = "Driver, Jaringan & Lanjutan",
+            };
 
         // Turkish
         translations["tr"] = new Dictionary<string, string>
@@ -2729,7 +2850,18 @@ public partial class LocalizationService
             ["ui_hub_ports_invalid_status"] = "Geçersiz port biçimi",
             ["ui_diag_exported"] = "Tanılamalar dışa aktarıldı: {0}",
             ["ui_update_check_error"] = "Güncellemeler denetlenirken hata",
-        };
+                ["btn_diagnostics"] = "🩺 Tanılama",
+                ["tooltip_diagnostics"] = "Tek tıkla salt okunur ve gizlilik dostu tanılama",
+                ["tooltip_lang_menu"] = "15 dil arasından seçin",
+                ["exp_advanced"] = "Gelişmiş ve Etkinlik Günlüğü",
+                ["empty_devices_hint"] = "Ağınızdaki USB cihazlarını paylaşan bilgisayarları bulmak için Tara'ya tıklayın.",
+                ["diag_ready_title"] = "Tek Tık Tanılama Hazır",
+                ["diag_ready_summary"] = "Maskelenmiş rapor panoya kopyalandı ve şuraya kaydedildi:\n{0}",
+                ["diag_open_issue"] = "🌐 GitHub Sorunu Aç",
+                ["diag_export_zip"] = "📦 Tam ZIP Dışa Aktar",
+                ["diag_close"] = "Kapat",
+                ["section_drivers_tools"] = "Sürücüler, Ağ ve Gelişmiş",
+            };
 
         // Polish
         translations["pl"] = new Dictionary<string, string>
@@ -2956,6 +3088,17 @@ public partial class LocalizationService
             ["ui_hub_ports_invalid_status"] = "Nieprawidłowy format portów",
             ["ui_diag_exported"] = "Diagnostykę wyeksportowano: {0}",
             ["ui_update_check_error"] = "Błąd podczas sprawdzania aktualizacji",
-        };
+                ["btn_diagnostics"] = "🩺 Diagnostyka",
+                ["tooltip_diagnostics"] = "Diagnostyka 1 kliknięciem tylko do odczytu i bez danych prywatnych",
+                ["tooltip_lang_menu"] = "Wybierz z 15 języków",
+                ["exp_advanced"] = "Zaawansowane i dziennik",
+                ["empty_devices_hint"] = "Kliknij Skanuj, aby znaleźć komputery udostępniające urządzenia USB w sieci.",
+                ["diag_ready_title"] = "Diagnostyka gotowa",
+                ["diag_ready_summary"] = "Zanonimizowany raport skopiowano do schowka i zapisano w:\n{0}",
+                ["diag_open_issue"] = "🌐 Otwórz zgłoszenie GitHub",
+                ["diag_export_zip"] = "📦 Eksportuj pełny ZIP",
+                ["diag_close"] = "Zamknij",
+                ["section_drivers_tools"] = "Sterowniki, sieć i zaawansowane",
+            };
     }
 }

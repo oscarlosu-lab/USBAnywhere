@@ -257,4 +257,178 @@ public static class KernelDiagnosticsService
         await proc.WaitForExitAsync(timeoutCts.Token);
         return (proc.ExitCode, err.Trim());
     }
+
+    public static string MaskSerial(string? serial)
+    {
+        if (string.IsNullOrWhiteSpace(serial))
+            return string.Empty;
+
+        string s = serial.Trim();
+        if (s.Length <= 6)
+            return "****";
+        if (s.Length <= 9)
+            return $"{s[..2]}****{s[^2..]}";
+        return $"{s[..4]}****{s[^4..]}";
+    }
+
+    public static string RedactSensitiveText(string? input)
+    {
+        if (string.IsNullOrEmpty(input))
+            return string.Empty;
+
+        string text = input;
+        text = System.Text.RegularExpressions.Regex.Replace(
+            text,
+            @"[A-Za-z]:\\Users\\[^\\\r\n""']+",
+            @"%USERPROFILE%",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        text = System.Text.RegularExpressions.Regex.Replace(
+            text,
+            @"/(?:home|Users)/[^/\s""']+",
+            "~");
+        text = System.Text.RegularExpressions.Regex.Replace(
+            text,
+            @"\b(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b",
+            "[LAN_IP]");
+        text = System.Text.RegularExpressions.Regex.Replace(
+            text,
+            @"(?i)\b(token|authorization|secret|password|pin)(\s*[:=]\s*)([^\s,;""]+)",
+            "$1$2[REDACTED]");
+        text = System.Text.RegularExpressions.Regex.Replace(
+            text,
+            @"https?://[^\s""']*hook[^\s""']*",
+            "[REDACTED_WEBHOOK]",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return text;
+    }
+
+    public static string BuildRedactedMarkdownReport(
+        string appName,
+        string? appVersion,
+        bool isPortableMode,
+        string? driverStatusText,
+        IReadOnlyList<ConnectedDevice>? connectedDevices,
+        IReadOnlyList<VhciPersistentDevice>? persistentDevices,
+        IEnumerable<string>? recentUiLogs,
+        IEnumerable<string>? extraSummaryLines = null)
+    {
+        string version = string.IsNullOrWhiteSpace(appVersion)
+            ? (typeof(KernelDiagnosticsService).Assembly.GetName().Version?.ToString(3) ?? "unknown")
+            : appVersion;
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"# {appName} Diagnostic Report");
+        sb.AppendLine();
+        sb.AppendLine($"- Generated: `{DateTimeOffset.UtcNow:yyyy-MM-ddTHH:mm:ssZ}`");
+        sb.AppendLine($"- Version: `{version}`");
+        sb.AppendLine($"- Mode: `{(isPortableMode ? "Portable" : "Installed")}`");
+        sb.AppendLine($"- OS: `{Environment.OSVersion}` (`{(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")}`)");
+        sb.AppendLine($"- Runtime: `.NET {Environment.Version}`");
+        sb.AppendLine();
+        sb.AppendLine("## Driver & Virtual Hub");
+        sb.AppendLine($"- Status: `{RedactSensitiveText(driverStatusText ?? "unknown")}`");
+        try
+        {
+            var hub = KernelConfigService.GetVirtualHubPortSettings();
+            sb.AppendLine($"- Virtual Hub Ports: USB 2.0=`{hub.Usb20Ports}`, USB 3.0=`{hub.Usb30Ports}`");
+        }
+        catch
+        {
+            sb.AppendLine("- Virtual Hub Ports: `unavailable`");
+        }
+        sb.AppendLine();
+        sb.AppendLine($"## Connected Devices ({connectedDevices?.Count ?? 0})");
+        if (connectedDevices == null || connectedDevices.Count == 0)
+        {
+            sb.AppendLine("_None_");
+        }
+        else
+        {
+            foreach (var d in connectedDevices)
+            {
+                string masked = MaskSerial(d.Serial);
+                string desc = RedactSensitiveText(d.Description);
+                string server = RedactSensitiveText(d.ServerIP);
+                sb.AppendLine($"- Port `{d.Port}` | `{server}` / `{d.BusId}` | `{d.VendorId}:{d.ProductId}` | Serial: `{(masked.Length > 0 ? masked : "n/a")}` | {desc}");
+            }
+        }
+        sb.AppendLine();
+        sb.AppendLine($"## Kernel Persistent Devices ({persistentDevices?.Count ?? 0})");
+        if (persistentDevices == null || persistentDevices.Count == 0)
+        {
+            sb.AppendLine("_None_");
+        }
+        else
+        {
+            foreach (var p in persistentDevices)
+            {
+                string masked = MaskSerial(p.Serial);
+                string host = RedactSensitiveText(p.Host);
+                sb.AppendLine($"- `{host}:{p.Service}` / `{p.BusId}` | Serial: `{(masked.Length > 0 ? masked : "n/a")}` | Mode=`{p.ReceiveMode}` | Once=`{p.AttachOnce}`");
+            }
+        }
+        if (extraSummaryLines != null)
+        {
+            var cleanLines = extraSummaryLines
+                .Where(l => !string.IsNullOrWhiteSpace(l))
+                .Select(RedactSensitiveText)
+                .ToList();
+            if (cleanLines.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("## Configuration Flags");
+                foreach (var line in cleanLines)
+                    sb.AppendLine($"- {line}");
+            }
+        }
+        sb.AppendLine();
+        sb.AppendLine("## Recent Warnings / Activity");
+        var tail = (recentUiLogs ?? Enumerable.Empty<string>())
+            .Where(l => !string.IsNullOrWhiteSpace(l))
+            .TakeLast(15)
+            .Select(RedactSensitiveText)
+            .ToList();
+        if (tail.Count == 0)
+        {
+            sb.AppendLine("_No recent entries_");
+        }
+        else
+        {
+            sb.AppendLine("```text");
+            foreach (var line in tail)
+                sb.AppendLine(line);
+            sb.AppendLine("```");
+        }
+        return sb.ToString();
+    }
+
+    public static string SaveRedactedMarkdownReport(string markdown, string appFilePrefix = "USBAnywhere", string? diagnosticsDirectory = null)
+    {
+        string dir = !string.IsNullOrWhiteSpace(diagnosticsDirectory)
+            ? diagnosticsDirectory
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "USBAnywhere", "diagnostics");
+        Directory.CreateDirectory(dir);
+        string safePrefix = string.IsNullOrWhiteSpace(appFilePrefix) ? "USBAnywhere" : appFilePrefix.Trim();
+        string path = Path.Combine(dir, $"{safePrefix}_Diag_{DateTime.Now:yyyyMMdd_HHmmss}.md");
+        File.WriteAllText(path, markdown ?? string.Empty, new UTF8Encoding(false));
+        return path;
+    }
+
+    public static string BuildGitHubIssueUrl(string repoSlug, string appName, string version, string markdownReport)
+    {
+        string title = $"[Diagnostics] {appName} v{version}";
+        const string footer = "\n\n_(Full masked report was copied to your clipboard — paste below if truncated.)_";
+        string body = string.IsNullOrWhiteSpace(markdownReport) ? string.Empty : markdownReport;
+        if (body.Length > 950)
+            body = body[..950] + "...";
+        body += footer;
+
+        string url = $"https://github.com/{repoSlug}/issues/new?title={Uri.EscapeDataString(title)}&body={Uri.EscapeDataString(body)}";
+        if (url.Length >= 1900)
+        {
+            string shortBody = footer.TrimStart();
+            url = $"https://github.com/{repoSlug}/issues/new?title={Uri.EscapeDataString(title)}&body={Uri.EscapeDataString(shortBody)}";
+        }
+        return url;
+    }
 }

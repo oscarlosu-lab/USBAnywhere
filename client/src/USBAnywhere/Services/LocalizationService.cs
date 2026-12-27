@@ -275,6 +275,17 @@ public partial class LocalizationService : ILocalizationService
                 ["ui_hub_ports_invalid_status"] = "Formato de puertos inválido",
                 ["ui_diag_exported"] = "Diagnóstico exportado: {0}",
                 ["ui_update_check_error"] = "Error al buscar actualizaciones",
+                ["btn_diagnostics"] = "🩺 Diagnóstico",
+                ["tooltip_diagnostics"] = "Diagnóstico 1-clic de solo lectura y sin datos privados",
+                ["tooltip_lang_menu"] = "Elegir entre 15 idiomas",
+                ["exp_advanced"] = "Opciones avanzadas y registro",
+                ["empty_devices_hint"] = "Haz clic en Escanear para descubrir equipos con dispositivos USB en tu red.",
+                ["diag_ready_title"] = "Diagnóstico 1-Clic listo",
+                ["diag_ready_summary"] = "Informe enmascarado copiado al portapapeles y guardado en:\n{0}",
+                ["diag_open_issue"] = "🌐 Abrir Issue en GitHub",
+                ["diag_export_zip"] = "📦 Exportar ZIP completo",
+                ["diag_close"] = "Cerrar",
+                ["section_drivers_tools"] = "Drivers, red y avanzado",
             },
 
             ["en"] = new Dictionary<string, string>
@@ -532,6 +543,17 @@ public partial class LocalizationService : ILocalizationService
                 ["ui_hub_ports_invalid_status"] = "Invalid port format",
                 ["ui_diag_exported"] = "Diagnostics exported: {0}",
                 ["ui_update_check_error"] = "Error checking updates",
+                ["btn_diagnostics"] = "🩺 Diagnostics",
+                ["tooltip_diagnostics"] = "1-click read-only privacy-safe diagnostics",
+                ["tooltip_lang_menu"] = "Choose from 15 languages",
+                ["exp_advanced"] = "Advanced & Activity Log",
+                ["empty_devices_hint"] = "Click Scan to discover computers sharing USB devices on your network.",
+                ["diag_ready_title"] = "1-Click Diagnostics Ready",
+                ["diag_ready_summary"] = "Masked report copied to clipboard and saved to:\n{0}",
+                ["diag_open_issue"] = "🌐 Open GitHub Issue",
+                ["diag_export_zip"] = "📦 Export Full ZIP",
+                ["diag_close"] = "Close",
+                ["section_drivers_tools"] = "Drivers, Network & Advanced",
             }
         };
 
