@@ -377,28 +377,7 @@ public class DriverService : IDriverService
                 return new OperationResult { Success = false, Error = "Directorio de drivers no detectado." };
             }
 
-            // 1. Install filter driver first if present (unless running Windows To Go / Portable USB OS)
-            var filterInf = Path.Combine(driverDir, "usbip2_filter.inf");
-            if (File.Exists(filterInf))
-            {
-                if (IsPortableOperatingSystem())
-                {
-                    _logger.LogWarning("Detectado Windows To Go / PortableOperatingSystem=1. Se omite usbip2_filter.inf para prevenir BSOD INACCESSIBLE_BOOT_DEVICE.");
-                    progress?.Report("Omitiendo usbip2_filter en Windows To Go (protección de arranque USB)...");
-                }
-                else
-                {
-                    progress?.Report("Instalando filtro de drivers USB/IP (usbip2_filter)...");
-                    _logger.LogInformation("Instalando driver de filtro: {Inf}", filterInf);
-                    var filterRes = await RunProcessAsync(PnputilPath, $"/add-driver \"{filterInf}\" /install");
-                    if (!filterRes.Success && filterRes.Error != "Reinicio requerido")
-                    {
-                        _logger.LogWarning("Aviso en usbip2_filter: {Err}", filterRes.Error);
-                    }
-                }
-            }
-
-            // 2. Install UDE driver using native SetupAPI + newdev.dll to instantiate virtual host controller
+            // 1. Install UDE driver FIRST so a UDE failure never leaves usbip2_filter stranded on local USB ports
             var udeInf = Path.Combine(driverDir, "usbip2_ude.inf");
             if (File.Exists(udeInf))
             {
@@ -426,12 +405,41 @@ public class DriverService : IDriverService
                     {
                         return udeRes;
                     }
+
+                    // pnputil only stages the package; retry native devnode creation so we never falsely report success.
+                    var retryRes = await Task.Run(() => NativeDevnodeInstaller.InstallRootDeviceNode(udeInf, UdeHardwareId));
+                    if (!retryRes.Success)
+                    {
+                        return OperationResult.Fail(
+                            retryRes.ErrorMessage ?? "El paquete UDE se registró pero no se pudo crear el nodo ROOT\\USBIP_WIN2\\UDE.");
+                    }
                 }
             }
             else
             {
                 _logger.LogError("Archivo de controlador requerido no encontrado: {Inf}", udeInf);
                 return OperationResult.Fail("Archivo de controlador usbip2_ude.inf no encontrado.");
+            }
+
+            // 2. Install filter driver second if present (unless running Windows To Go / Portable USB OS)
+            var filterInf = Path.Combine(driverDir, "usbip2_filter.inf");
+            if (File.Exists(filterInf))
+            {
+                if (IsPortableOperatingSystem())
+                {
+                    _logger.LogWarning("Detectado Windows To Go / PortableOperatingSystem=1. Se omite usbip2_filter.inf para prevenir BSOD INACCESSIBLE_BOOT_DEVICE.");
+                    progress?.Report("Omitiendo usbip2_filter en Windows To Go (protección de arranque USB)...");
+                }
+                else
+                {
+                    progress?.Report("Instalando filtro de drivers USB/IP (usbip2_filter)...");
+                    _logger.LogInformation("Instalando driver de filtro: {Inf}", filterInf);
+                    var filterRes = await RunProcessAsync(PnputilPath, $"/add-driver \"{filterInf}\" /install");
+                    if (!filterRes.Success && filterRes.Error != "Reinicio requerido")
+                    {
+                        _logger.LogWarning("Aviso en usbip2_filter: {Err}", filterRes.Error);
+                    }
+                }
             }
 
             _logger.LogInformation("Secuencia de instalación completada exitosamente.");
@@ -518,8 +526,8 @@ public class DriverService : IDriverService
 
         foreach (var block in blocks)
         {
-            if (block.Contains("usbip", StringComparison.OrdinalIgnoreCase) ||
-                block.Contains("vhci", StringComparison.OrdinalIgnoreCase))
+            if (block.Contains("usbip2_ude.inf", StringComparison.OrdinalIgnoreCase) ||
+                block.Contains("usbip2_filter.inf", StringComparison.OrdinalIgnoreCase))
             {
                 var match = Regex.Match(block, @"oem\d+\.inf", RegexOptions.IgnoreCase);
                 if (match.Success && !names.Contains(match.Value))

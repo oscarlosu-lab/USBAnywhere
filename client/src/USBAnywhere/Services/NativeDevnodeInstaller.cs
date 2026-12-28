@@ -125,11 +125,19 @@ public static class NativeDevnodeInstaller
         return false;
     }
 
+    private static readonly object _devnodeLock = new();
+
     /// <summary>
     /// Removes all ROOT-enumerated device nodes matching <paramref name="hardwareId"/>.
     /// Returns Success=true with AffectedNodes=0 when no matching node exists.
     /// </summary>
     public static NativeDevnodeResult RemoveRootDeviceNodes(string hardwareId)
+    {
+        lock (_devnodeLock)
+            return RemoveRootDeviceNodesCore(hardwareId);
+    }
+
+    private static NativeDevnodeResult RemoveRootDeviceNodesCore(string hardwareId)
     {
         if (string.IsNullOrWhiteSpace(hardwareId))
         {
@@ -201,6 +209,12 @@ public static class NativeDevnodeInstaller
     /// </summary>
     public static NativeDevnodeResult InstallRootDeviceNode(string infPath, string hardwareId)
     {
+        lock (_devnodeLock)
+            return InstallRootDeviceNodeCore(infPath, hardwareId);
+    }
+
+    private static NativeDevnodeResult InstallRootDeviceNodeCore(string infPath, string hardwareId)
+    {
         if (string.IsNullOrWhiteSpace(infPath))
             return new NativeDevnodeResult(false, ErrorMessage: "INF path must not be empty.");
 
@@ -222,6 +236,9 @@ public static class NativeDevnodeInstaller
 
         if (!File.Exists(fullInfPath))
             return new NativeDevnodeResult(false, ErrorMessage: $"INF file not found: {fullInfPath}");
+
+        if ((File.GetAttributes(fullInfPath) & FileAttributes.ReparsePoint) != 0)
+            return new NativeDevnodeResult(false, ErrorMessage: "INF file must not be a reparse point or symlink.");
 
         if (!OperatingSystem.IsWindows())
             return new NativeDevnodeResult(false, ErrorMessage: "SetupAPI device installation is only supported on Windows.");

@@ -307,9 +307,23 @@ public partial class App : System.Windows.Application
                 return 0;
             }
 
-            string resolvedInf = !string.IsNullOrWhiteSpace(explicitUdeInfPath)
+            string expectedDriversDir = System.IO.Path.GetFullPath(
+                System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "drivers"));
+            string resolvedInf = System.IO.Path.GetFullPath(!string.IsNullOrWhiteSpace(explicitUdeInfPath)
                 ? explicitUdeInfPath
-                : System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "drivers", "usbip2_ude.inf");
+                : System.IO.Path.Combine(expectedDriversDir, "usbip2_ude.inf"));
+
+            string expectedPrefix = expectedDriversDir.TrimEnd(System.IO.Path.DirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar;
+            bool insideDriversDir = resolvedInf.StartsWith(expectedPrefix, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(System.IO.Path.GetFileName(resolvedInf), "usbip2_ude.inf", StringComparison.OrdinalIgnoreCase);
+            bool hasReparsePoint = (System.IO.Directory.Exists(expectedDriversDir) && (System.IO.File.GetAttributes(expectedDriversDir) & System.IO.FileAttributes.ReparsePoint) != 0)
+                || (System.IO.File.Exists(resolvedInf) && (System.IO.File.GetAttributes(resolvedInf) & System.IO.FileAttributes.ReparsePoint) != 0);
+
+            if (!insideDriversDir || hasReparsePoint)
+            {
+                Console.Error.WriteLine("Refused untrusted or redirected UDE INF path.");
+                return 1;
+            }
 
             NativeDevnodeInstaller.RemoveRootDeviceNodes(DriverService.UdeHardwareId);
             var installRes = NativeDevnodeInstaller.InstallRootDeviceNode(resolvedInf, DriverService.UdeHardwareId);
@@ -325,9 +339,14 @@ public partial class App : System.Windows.Application
             try
             {
                 var pnputil = System.IO.Path.Combine(System.Environment.SystemDirectory, "pnputil.exe");
+                if (!System.IO.File.Exists(pnputil))
+                {
+                    Console.Error.WriteLine("pnputil.exe not found in SystemDirectory.");
+                    return 1;
+                }
                 var psi = new ProcessStartInfo
                 {
-                    FileName = System.IO.File.Exists(pnputil) ? pnputil : "pnputil.exe",
+                    FileName = pnputil,
                     UseShellExecute = false,
                     CreateNoWindow = true
                 };
@@ -337,9 +356,19 @@ public partial class App : System.Windows.Application
                 using var proc = Process.Start(psi);
                 if (proc != null)
                 {
-                    proc.WaitForExit(30000);
+                    if (!proc.WaitForExit(30000))
+                    {
+                        try { proc.Kill(true); } catch { }
+                        Console.Error.WriteLine("pnputil fallback timed out.");
+                        return 1;
+                    }
                     if (proc.ExitCode == 0 || proc.ExitCode == 3010)
-                        return 0;
+                    {
+                        var retryRes = NativeDevnodeInstaller.InstallRootDeviceNode(resolvedInf, DriverService.UdeHardwareId);
+                        if (retryRes.Success)
+                            return 0;
+                        Console.Error.WriteLine($"pnputil staged driver but devnode creation failed: {retryRes.ErrorMessage}");
+                    }
                 }
             }
             catch (Exception ex)

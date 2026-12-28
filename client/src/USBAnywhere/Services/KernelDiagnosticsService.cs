@@ -69,8 +69,8 @@ public static class KernelDiagnosticsService
             sb.AppendLine($"Version: {resolvedVersion}");
             sb.AppendLine($"Mode: {modeLabel}");
             sb.AppendLine($"OS: {Environment.OSVersion} ({(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")})");
-            sb.AppendLine($"Logs Directory: {resolvedLogsDir}");
-            sb.AppendLine($"Driver Status: {driverStatusText ?? "unknown"}");
+            sb.AppendLine($"Logs Directory: {RedactSensitiveText(resolvedLogsDir)}");
+            sb.AppendLine($"Driver Status: {RedactSensitiveText(driverStatusText ?? "unknown")}");
 
             var hub = KernelConfigService.GetVirtualHubPortSettings();
             sb.AppendLine($"Virtual Hub Ports: USB 2.0={hub.Usb20Ports}, USB 3.0={hub.Usb30Ports}");
@@ -79,14 +79,14 @@ public static class KernelDiagnosticsService
             if (connectedDevices != null)
             {
                 foreach (var d in connectedDevices)
-                    sb.AppendLine($"  Port {d.Port}: {d.ServerIP} / {d.BusId} ({d.VendorId}:{d.ProductId}) Serial='{d.Serial}' {d.Description}");
+                    sb.AppendLine($"  Port {d.Port}: {RedactSensitiveText(d.ServerIP)} / {d.BusId} ({d.VendorId}:{d.ProductId}) Serial='{MaskSerial(d.Serial)}' {RedactSensitiveText(d.Description)}");
             }
 
             sb.AppendLine($"Kernel Persistent Devices: {persistentDevices?.Count ?? 0}");
             if (persistentDevices != null)
             {
                 foreach (var p in persistentDevices)
-                    sb.AppendLine($"  {p.Host}:{p.Service} {p.BusId} Serial='{p.Serial}' Mode={p.ReceiveMode} Once={p.AttachOnce}");
+                    sb.AppendLine($"  {RedactSensitiveText(p.Host)}:{p.Service} {p.BusId} Serial='{MaskSerial(p.Serial)}' Mode={p.ReceiveMode} Once={p.AttachOnce}");
             }
 
             if (extraSummaryLines != null)
@@ -95,12 +95,15 @@ public static class KernelDiagnosticsService
                 foreach (string line in extraSummaryLines)
                 {
                     if (!string.IsNullOrWhiteSpace(line))
-                        sb.AppendLine($"  {line}");
+                        sb.AppendLine($"  {RedactSensitiveText(line)}");
                 }
             }
 
             if (recentUiLogs != null)
-                File.WriteAllText(Path.Combine(staging, "ui_activity.log"), string.Join(Environment.NewLine, recentUiLogs), new UTF8Encoding(false));
+            {
+                var redactedUi = recentUiLogs.Select(RedactSensitiveText);
+                File.WriteAllText(Path.Combine(staging, "ui_activity.log"), string.Join(Environment.NewLine, redactedUi), new UTF8Encoding(false));
+            }
 
             var includedLogs = new List<string>();
             var copyWarnings = new List<string>();
@@ -111,12 +114,12 @@ public static class KernelDiagnosticsService
                     string fileName = Path.GetFileName(logFile);
                     try
                     {
-                        CopyFileShared(logFile, Path.Combine(staging, fileName));
+                        CopyFileSharedRedacted(logFile, Path.Combine(staging, fileName));
                         includedLogs.Add(fileName);
                     }
                     catch (Exception ex)
                     {
-                        copyWarnings.Add($"{fileName}: {ex.Message}");
+                        copyWarnings.Add($"{fileName}: {RedactSensitiveText(ex.Message)}");
                     }
                 }
             }
@@ -195,13 +198,6 @@ public static class KernelDiagnosticsService
         return JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
     }
 
-    private static void CopyFileShared(string sourcePath, string destinationPath)
-    {
-        using var src = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        using var dst = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None);
-        src.CopyTo(dst);
-    }
-
     public static async Task<OperationResult> CaptureKernelEtwSnapshotAsync(string outputEtlBasePath, int durationSeconds = 3, CancellationToken ct = default)
     {
         try
@@ -258,6 +254,17 @@ public static class KernelDiagnosticsService
         return (proc.ExitCode, err.Trim());
     }
 
+    private static void CopyFileSharedRedacted(string sourcePath, string destinationPath)
+    {
+        using var src = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var reader = new StreamReader(src, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        using var dst = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None);
+        using var writer = new StreamWriter(dst, new UTF8Encoding(false));
+        string? line;
+        while ((line = reader.ReadLine()) != null)
+            writer.WriteLine(RedactSensitiveText(line));
+    }
+
     public static string MaskSerial(string? serial)
     {
         if (string.IsNullOrWhiteSpace(serial))
@@ -266,9 +273,9 @@ public static class KernelDiagnosticsService
         string s = serial.Trim();
         if (s.Length <= 6)
             return "****";
-        if (s.Length <= 9)
-            return $"{s[..2]}****{s[^2..]}";
-        return $"{s[..4]}****{s[^4..]}";
+        if (s.Length <= 11)
+            return $"****{s[^2..]}";
+        return $"{s[..2]}****{s[^2..]}";
     }
 
     public static string RedactSensitiveText(string? input)
@@ -279,7 +286,7 @@ public static class KernelDiagnosticsService
         string text = input;
         text = System.Text.RegularExpressions.Regex.Replace(
             text,
-            @"[A-Za-z]:\\Users\\[^\\\r\n""']+",
+            @"[A-Za-z]:[\\/]+Users[\\/]+[^\\/\r\n""']+",
             @"%USERPROFILE%",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         text = System.Text.RegularExpressions.Regex.Replace(
@@ -288,17 +295,37 @@ public static class KernelDiagnosticsService
             "~");
         text = System.Text.RegularExpressions.Regex.Replace(
             text,
-            @"\b(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b",
+            @"\\\\[A-Za-z0-9._-]+\\[^\s""']+",
+            "[UNC_PATH]");
+        text = System.Text.RegularExpressions.Regex.Replace(
+            text,
+            @"\b(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3}|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3})\b",
             "[LAN_IP]");
         text = System.Text.RegularExpressions.Regex.Replace(
             text,
-            @"(?i)\b(token|authorization|secret|password|pin)(\s*[:=]\s*)([^\s,;""]+)",
+            @"(?i)\b(?:fe80|fc[0-9a-f]{2}|fd[0-9a-f]{2}):[0-9a-f:]+\b",
+            "[LAN_IP]");
+        text = System.Text.RegularExpressions.Regex.Replace(
+            text,
+            @"(?i)\b(authorization)(\s*[:=]\s*)(?:(?:bearer|basic|token)\s+)?([^\s,;""']+)",
+            "$1$2[REDACTED]");
+        text = System.Text.RegularExpressions.Regex.Replace(
+            text,
+            @"(?i)\b(api[_-]?key|token|secret|password|pin)(\s*[:=]\s*)([^\s,;""']+)",
             "$1$2[REDACTED]");
         text = System.Text.RegularExpressions.Regex.Replace(
             text,
             @"https?://[^\s""']*hook[^\s""']*",
             "[REDACTED_WEBHOOK]",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        text = System.Text.RegularExpressions.Regex.Replace(
+            text,
+            @"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
+            "[EMAIL]");
+        text = System.Text.RegularExpressions.Regex.Replace(
+            text,
+            @"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b",
+            "[MAC]");
         return text;
     }
 
@@ -420,7 +447,15 @@ public static class KernelDiagnosticsService
         const string footer = "\n\n_(Full masked report was copied to your clipboard — paste below if truncated.)_";
         string body = string.IsNullOrWhiteSpace(markdownReport) ? string.Empty : markdownReport;
         if (body.Length > 950)
-            body = body[..950] + "...";
+        {
+            int cut = 950;
+            if (char.IsHighSurrogate(body[cut - 1]))
+                cut--;
+            body = body[..cut];
+            if (CountTripleBackticks(body) % 2 == 1)
+                body += "\n```";
+            body += "...";
+        }
         body += footer;
 
         string url = $"https://github.com/{repoSlug}/issues/new?title={Uri.EscapeDataString(title)}&body={Uri.EscapeDataString(body)}";
@@ -430,5 +465,17 @@ public static class KernelDiagnosticsService
             url = $"https://github.com/{repoSlug}/issues/new?title={Uri.EscapeDataString(title)}&body={Uri.EscapeDataString(shortBody)}";
         }
         return url;
+    }
+
+    private static int CountTripleBackticks(string text)
+    {
+        int count = 0;
+        int idx = 0;
+        while ((idx = text.IndexOf("```", idx, StringComparison.Ordinal)) >= 0)
+        {
+            count++;
+            idx += 3;
+        }
+        return count;
     }
 }
