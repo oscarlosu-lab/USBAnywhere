@@ -34,6 +34,8 @@ public class InputValidatorTests
     [InlineData("3-2")]
     [InlineData("1-2.4")]
     [InlineData("12-1.2.3")]
+    [InlineData("usbip-vudc.0")]
+    [InlineData("usbip-vudc.12")]
     public void BusId_Valid(string id) => Assert.True(InputValidator.IsValidBusId(id));
 
     [Theory]
@@ -43,6 +45,9 @@ public class InputValidatorTests
     [InlineData("-b")]
     [InlineData("1-1;x")]
     [InlineData("abc")]
+    [InlineData("usbip-vudc.")]
+    [InlineData("usbip-vudc.0;whoami")]
+    [InlineData("../usbip-vudc.0")]
     public void BusId_Invalid(string? id) => Assert.False(InputValidator.IsValidBusId(id));
 
     [Theory]

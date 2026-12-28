@@ -19,9 +19,9 @@ public static class InputValidator
         @"^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9\-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)*$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-    // USB bus id, e.g. "3-1", "1-2.4"
+    // USB bus id, e.g. "3-1", "1-2.4", "usbip-vudc.0"
     private static readonly Regex BusIdRegex = new(
-        @"^[0-9]{1,4}(-[0-9]{1,4})*(\.[0-9]{1,4})*$",
+        @"^(?:[0-9]{1,4}(?:-[0-9]{1,4})*(?:\.[0-9]{1,4})*|usbip-vudc\.[0-9]{1,3})$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private static readonly Regex PortRegex = new(
