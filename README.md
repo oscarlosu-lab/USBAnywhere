@@ -390,7 +390,7 @@ If USBAnywhere helped your sim rig, cloud gaming, or 3D printing setup, consider
 
 ## 📜 Project History & Transparency
 
-USBAnywhere started as an independent open-source Windows & Linux USB/IP GUI wrapper around **Vadim Grn's** WHQL-signed [`usbip-win2`](https://github.com/vadimgrn/usbip-win2) drivers and the Linux `usbip` stack, continuing the multi-device workflow pioneered by **OctoWrt**.
+USBAnywhere is an independent 100% native open-source C# (.NET 9) Windows & Linux USB/IP client communicating directly over IOCTL with untouched Microsoft WHQL-signed UDE kernel drivers (`usbip2_ude` / `usbip2_filter`) and the Linux `usbip` stack, continuing the multi-device workflow pioneered by **OctoWrt**.
 
 - **100% Open Source & Auditable**: Every release is built directly from public source via GitHub Actions with verifiable `SHA256SUMS.txt` checksums and documented driver dependencies.
 - **No Hidden Telemetry or Bundled Services**: The client communicates only with the USB/IP servers you configure (plus optional, user-confirmed GitHub Release update checks).
@@ -400,7 +400,7 @@ USBAnywhere started as an independent open-source Windows & Linux USB/IP GUI wra
 
 | Project | Author | Contribution |
 |---------|--------|--------------|
-| [usbip-win2](https://github.com/vadimgrn/usbip-win2) | **Vadim Grn** | Microsoft-signed USB/IP drivers (WHQL certified). Core of the Windows client. |
+| [usbip-win2](https://github.com/vadimgrn/usbip-win2) | **Vadim Grn** | Untouched Microsoft WHQL-signed USB/IP UDE kernel drivers (`usbip2_ude` / `usbip2_filter`). |
 | **Community & Testers** | **[@drowhunter](https://github.com/drowhunter)**, **r/UsbAnywhere**, **@C-Losch**, **@50P15**, **@MaestroLiendre** | Windows `asInvoker` + on-demand UAC elevation feedback, Logitech Unifying/K400 (`046d:c52b`/`c532`) testing, SimRacing/Flight-Sim low-latency validation, and real-world bug reports. |
 | [OctoWrt](https://github.com/ihrapsa/OctoWrt) | **ihrapsa** | Original OpenWrt guide for CrealityBox. Inspiration for embedded device support. |
 | [OctoWrt Fork](https://github.com/shivajiva101/OctoWrt) | **ShivaJiva** | Active OctoWrt maintenance. Updated releases for CrealityBox. |

@@ -1,5 +1,13 @@
 # CHANGELOG - USBAnywhere
 
+## [Unreleased]
+
+### Added & Changed
+- **100% Native C# Windows Client**: Removed third-party user-space CLI/MSI dependencies; `VhciNativeClient` and the native kernel driver installer now communicate directly over IOCTL with untouched Microsoft WHQL-signed UDE kernel drivers (`usbip2_ude` + `usbip2_filter`, x64/ARM64).
+- **Obsidian UX, 15-Language Quick Switcher & Diagnostics**: Refreshed desktop UI styling with an instant `English ↔ System` language toggle across 15 locales and 1-click Zero-Leak diagnostic export.
+- **Linux Gadget BusID Support (`usbip-vudc.<n>`)**: Extended `InputValidator.BusIdRegex` to accept Linux virtual UDC gadget BusIDs with 5 regression unit tests (`422/422` client unit tests).
+- **Linux Uninstaller & Portability Fixes**: Updated `scripts/uninstall-server-linux.sh` for full artifact cleanup, normalized `docker/Dockerfile` to LF, and added explicit UTF-8 encoding in `scripts/tests/test_control_suite.py`.
+
 ## [3.8.0] - 2026-12-26
 
 ### Added & Fixed

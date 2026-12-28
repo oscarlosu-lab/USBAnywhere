@@ -238,7 +238,7 @@ class FakeVhci:
                 lines.append(f"hs  {p:04d} {st:03d} 002 00010004 000003 3-{p + 1}")
             else:
                 lines.append(f"hs  {p:04d} 004 000 00000000 000000 0-0")
-        with open(os.path.join(self.dir, "status"), "w") as f:
+        with open(os.path.join(self.dir, "status"), "w", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
 
     def usbip_port_output(self):
@@ -317,7 +317,7 @@ class TestClientSleepGuard(unittest.TestCase):
         st = mod.read_vhci_status()
         self.assertEqual(st[1], {"status": 6, "local_busid": "3-2"})
         self.assertEqual(st[0]["status"], 4)
-        with open(os.path.join(self.vhci.dir, "status"), "w") as f:
+        with open(os.path.join(self.vhci.dir, "status"), "w", encoding="utf-8") as f:
             f.write("prt sta spd dev socket           local_busid\n"
                     "000 004 000 00000000 0000000000000000 0-0\n"
                     "001 006 002 00010004 ffff8881 3-2\n")
@@ -501,7 +501,7 @@ class TestClientSleepGuard(unittest.TestCase):
         import fcntl
         mod = self.mod
         os.makedirs(mod.CLIENT_RUN_DIR, exist_ok=True)
-        with open(os.path.join(mod.CLIENT_RUN_DIR, "guard.lock"), "w") as lock:
+        with open(os.path.join(mod.CLIENT_RUN_DIR, "guard.lock"), "w", encoding="utf-8") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             g = mod.ClientSleepGuard(log=self.log)
             self.assertFalse(g.run())

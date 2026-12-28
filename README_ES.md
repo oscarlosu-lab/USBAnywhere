@@ -337,7 +337,7 @@ Consulta el archivo [LICENSE](LICENSE) para ver el texto completo de la licencia
 | Componente | Plataforma / Rol | Descripción |
 |---|---|---|
 | **[USBAnywhere Cliente](https://github.com/oscarlosu-lab/USBAnywhere)** | 🖥️ Windows 10/11 (x64 / ARM64) | Conecta dispositivos USB remotos con drivers WHQL y motor WSK |
-| **[USBAnywhere Servidor](https://github.com/oscarlosu-lab/USBAnywhere-Server)** | 🌐 Windows 10/11 (.NET 9.0) | Comparte periféricos USB locales por red con GUI y Auto-Bind |
+| **[USBAnywhere Servidor](https://github.com/oscarlosu-lab/USBAnywhere-Server)** | 🌐 Windows y 🍎 macOS | Servidor USB/IP 100% nativo de escritorio con GUI (Windows) y demonio Swift (macOS) |
 | **[USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android)** | 📱 Android y Android TV | Servidor USB/IP rootless, integración Sunshine y hápticos DualSense |
 | **[ha-neat-scanner (Comunidad HACS)](https://github.com/skyu0221/ha-neat-scanner)** | 🏠 Home Assistant | Integración sin root para escáneres Neat ADF sobre USBAnywhere Android |
 | **[Web Oficial](https://oscarlosu-lab.github.io/USBAnywhere/)** | 🌍 Portal Web | Guías interactivas, documentación y centro de descargas |
@@ -354,7 +354,7 @@ Si USBAnywhere te ha servido para tu simulador, streaming o taller maker sin cab
 
 ## 📜 Historia del Proyecto y Transparencia
 
-USBAnywhere nació como una interfaz gráfica abierta para Windows y Linux sobre los drivers WHQL firmados por Microsoft de [`usbip-win2`](https://github.com/vadimgrn/usbip-win2) (**Vadim Grn**) y la pila USB/IP de Linux, continuando el flujo multidispositivo iniciado por **OctoWrt**.
+USBAnywhere es un cliente USB/IP 100% nativo de código abierto en C# (.NET 9) para Windows y Linux que se comunica directamente por IOCTL con los drivers de kernel UDE (`usbip2_ude` / `usbip2_filter`) firmados WHQL por Microsoft sin modificar y la pila USB/IP de Linux (cero binarios de terceros en espacio de usuario), continuando el flujo multidispositivo iniciado por **OctoWrt**.
 
 - **100% Código Abierto y Auditable**: Cada release se compila directamente desde el código público mediante GitHub Actions con hashes `SHA256SUMS.txt` verificables y dependencias documentadas.
 - **Sin Telemetría Oculta ni Servicios Ocultos**: El cliente solo se comunica con los servidores USB/IP que configuras (más comprobaciones opcionales de actualización en GitHub Releases bajo tu confirmación).
@@ -364,7 +364,7 @@ USBAnywhere nació como una interfaz gráfica abierta para Windows y Linux sobre
 
 | Proyecto | Autor | Contribución |
 |----------|-------|--------------|
-| [usbip-win2](https://github.com/vadimgrn/usbip-win2) | **Vadim Grn** | Drivers USB/IP firmados por Microsoft (WHQL certified). Core del cliente Windows. |
+| [usbip-win2](https://github.com/vadimgrn/usbip-win2) | **Vadim Grn** | Drivers de kernel USB/IP UDE firmados por Microsoft (WHQL) sin modificar (`usbip2_ude` / `usbip2_filter`). |
 | **Comunidad y Testers** | **[@drowhunter](https://github.com/drowhunter)**, **r/UsbAnywhere**, **@C-Losch**, **@50P15**, **@MaestroLiendre** | Feedback de arranque Windows `asInvoker` + elevación UAC bajo demanda, pruebas Logitech Unifying/K400 (`046d:c52b`/`c532`), validación SimRacing/Flight-Sim y reportes en hardware real. |
 | [OctoWrt](https://github.com/ihrapsa/OctoWrt) | **ihrapsa** | Guía original para OpenWrt en CrealityBox. Inspiración para soporte de dispositivos embebidos. |
 | [OctoWrt Fork](https://github.com/shivajiva101/OctoWrt) | **ShivaJiva** | Mantenimiento activo de OctoWrt. Releases actualizados para CrealityBox. |
