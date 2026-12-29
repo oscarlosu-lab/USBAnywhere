@@ -86,8 +86,12 @@ namespace USBAnywhere.Services
             var effectiveCfg = cfg ?? _configService?.Load();
             var paired = effectiveCfg?.PairedServers?.FirstOrDefault(s =>
                 string.Equals(s.Host, bareHost, StringComparison.OrdinalIgnoreCase));
-            if (paired != null && paired.UseTls && !string.IsNullOrWhiteSpace(paired.TlsFingerprint))
+            if (paired != null && (paired.UseTls || paired.UseMutualTls))
             {
+                if (SecureClientIdentity.NormalizeFingerprint(paired.TlsFingerprint) == null)
+                {
+                    throw new InvalidOperationException($"Paired server '{bareHost}' requires TLS/mTLS but has an invalid or missing SHA-256 fingerprint.");
+                }
                 int targetTlsPort = paired.TlsPort > 0 ? paired.TlsPort : 3243;
                 var bridge = _tlsBridges.AddOrUpdate(
                     bareHost,
@@ -702,8 +706,20 @@ namespace USBAnywhere.Services
             return $"{command}\n";
         }
 
+        private bool IsMutualTlsPairedHost(string ip)
+        {
+            var bareHost = InputValidator.TryParseHostAndPort(ip, out var h, out _) ? h : ip.Trim();
+            var cfg = _configService?.Load();
+            var paired = cfg?.PairedServers?.FirstOrDefault(s =>
+                string.Equals(s.Host, bareHost, StringComparison.OrdinalIgnoreCase));
+            return paired?.UseMutualTls == true;
+        }
+
         private async Task<(bool Allowed, bool BoundOnDemand, string? ErrorMessage)> TryDynamicBindAsync(string ip, string busId, CancellationToken ct)
         {
+            if (IsMutualTlsPairedHost(ip))
+                return (true, false, null);
+
             for (int attempt = 0; attempt < 2; attempt++)
             {
                 try
@@ -763,6 +779,9 @@ namespace USBAnywhere.Services
 
         private async Task TryDynamicUnbindAsync(string ip, string busId, CancellationToken ct)
         {
+            if (IsMutualTlsPairedHost(ip))
+                return;
+
             if (!InputValidator.TryParseHostAndPort(ip, out var bareHost, out _) || !InputValidator.IsValidBusId(busId))
                 return;
 
@@ -900,6 +919,9 @@ namespace USBAnywhere.Services
 
         internal async Task<string?> SendControlCommandAsync(string serverIp, string command, int controlPort = 3241, int timeoutMs = 1500, CancellationToken ct = default)
         {
+            if (IsMutualTlsPairedHost(serverIp))
+                return null;
+
             var bareHost = InputValidator.TryParseHostAndPort(serverIp, out var h, out _) ? h : serverIp.Trim();
             if (string.IsNullOrWhiteSpace(bareHost)) return null;
 

@@ -65,7 +65,7 @@ public class KernelDiagnosticsRedactionTests
 
         string md = KernelDiagnosticsService.BuildRedactedMarkdownReport(
             appName: "USBAnywhere",
-            appVersion: "3.8.0",
+            appVersion: "4.0.0",
             isPortableMode: true,
             driverStatusText: "INSTALADO",
             connectedDevices: connected,
@@ -100,7 +100,7 @@ public class KernelDiagnosticsRedactionTests
                 recentUiLogs: new[] { @"UI 192.168.1.47 C:\Users\alice\ui Authorization: Bearer SECRET_JWT" },
                 connectedDevices: connected,
                 logsDirectory: tempRoot,
-                appVersion: "3.8.0");
+                appVersion: "4.0.0");
 
             using var zip = System.IO.Compression.ZipFile.OpenRead(created);
             foreach (string entryName in new[] { "summary.txt", "ui_activity.log", "client.log" })
@@ -123,7 +123,7 @@ public class KernelDiagnosticsRedactionTests
     public void BuildGitHubIssueUrl_IsValidAndBounded()
     {
         string hugeMd = new string('x', 5000);
-        string url = KernelDiagnosticsService.BuildGitHubIssueUrl("oscarlosu-lab/USBAnywhere", "USBAnywhere", "3.8.0", hugeMd);
+        string url = KernelDiagnosticsService.BuildGitHubIssueUrl("oscarlosu-lab/USBAnywhere", "USBAnywhere", "4.0.0", hugeMd);
         Assert.StartsWith("https://github.com/oscarlosu-lab/USBAnywhere/issues/new?", url);
         Assert.True(url.Length < 1900);
     }

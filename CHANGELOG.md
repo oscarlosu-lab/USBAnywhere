@@ -1,11 +1,13 @@
 # CHANGELOG - USBAnywhere
 
-## [Unreleased]
+## [4.0.0] - 2026-12-29
 
 ### Added & Changed
-- **100% Native C# Windows Client**: Removed third-party user-space CLI/MSI dependencies; `VhciNativeClient` and the native kernel driver installer now communicate directly over IOCTL with untouched Microsoft WHQL-signed UDE kernel drivers (`usbip2_ude` + `usbip2_filter`, x64/ARM64).
+- **Unified Ecosystem Version (`v4.0.0`)**: Aligned `USBAnywhere` (Windows/Linux/macOS), `USBAnywhere-Server`, and `USBAnywhere-Android` on `v4.0.0`.
+- **Mutual TLS 1.3 / 1.2 Secure Pairing (`#48`)**: Added per-server mTLS pairing over TCP `3243` with non-exportable Windows CNG ECDSA P-256 keys (Linux PKCS#8 `0600` keypair), Windows 10 `mTLS 1.2` fallback, strict leaf certificate/EKU/pin verification, TLS 1.3 post-handshake alert classification (`TrustFailure` vs `TransientNetwork`), immediate revocation/forget bridge teardown, and 15-language two-tab `PairServerDialog`.
+- **100% Native C# Windows Client**: Removed third-party user-space CLI/MSI dependencies; `VhciNativeClient` and the native kernel driver installer now communicate directly over IOCTL with untouched Microsoft WHQL-signed UDE kernel drivers (`usbip2_ude` + `usbip2_filter`, x64/ARM64), with conditional `NeedsDriverUpdate` checks.
 - **Obsidian UX, 15-Language Quick Switcher & Diagnostics**: Refreshed desktop UI styling with an instant `English ↔ System` language toggle across 15 locales and 1-click Zero-Leak diagnostic export.
-- **Linux Gadget BusID Support (`usbip-vudc.<n>`)**: Extended `InputValidator.BusIdRegex` to accept Linux virtual UDC gadget BusIDs with 5 regression unit tests (`422/422` client unit tests).
+- **Linux Gadget BusID Support (`usbip-vudc.<n>`)**: Extended `InputValidator.BusIdRegex` to accept Linux virtual UDC gadget BusIDs with 5 regression unit tests (`438/438` client unit tests).
 - **Linux Uninstaller & Portability Fixes**: Updated `scripts/uninstall-server-linux.sh` for full artifact cleanup, normalized `docker/Dockerfile` to LF, and added explicit UTF-8 encoding in `scripts/tests/test_control_suite.py`.
 
 ## [3.8.0] - 2026-12-26

@@ -309,6 +309,10 @@ public sealed class TlsTunnelBridge : IDisposable
                 pumpCts.Cancel();
                 try { await Task.WhenAll(t1, t2).ConfigureAwait(false); } catch { }
             }
+            catch (ObjectDisposedException) when (_disposed || ct.IsCancellationRequested)
+            {
+                // Bridge disposed while connection task was shutting down.
+            }
             catch (Exception ex) when (IsTlsAlertOrAuthError(ex))
             {
                 RecordFailure(TlsFailureKind.TrustFailure, ex.Message);
@@ -345,8 +349,6 @@ public sealed class TlsTunnelBridge : IDisposable
                 try { c.Dispose(); } catch { }
             }
         }
-        _cts?.Dispose();
-        _cts = null;
     }
 
     public void Dispose()
@@ -354,5 +356,8 @@ public sealed class TlsTunnelBridge : IDisposable
         if (_disposed) return;
         _disposed = true;
         Stop();
+        _cts?.Dispose();
+        _cts = null;
+        _connLimit.Dispose();
     }
 }

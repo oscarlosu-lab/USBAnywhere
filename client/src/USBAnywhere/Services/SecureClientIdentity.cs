@@ -263,8 +263,16 @@ public static class SecureClientIdentity
             DateTimeOffset.UtcNow.AddMinutes(-5),
             DateTimeOffset.UtcNow.AddYears(3));
         File.WriteAllBytes(certPath, issued.RawData);
-        File.WriteAllBytes(keyPath, createdKey.ExportPkcs8PrivateKey());
-        File.SetUnixFileMode(keyPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        using (var ks = new FileStream(keyPath, new FileStreamOptions
+        {
+            Mode = FileMode.Create,
+            Access = FileAccess.Write,
+            Share = FileShare.None,
+            UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite
+        }))
+        {
+            ks.Write(createdKey.ExportPkcs8PrivateKey());
+        }
 
         var reloadedKey = ECDsa.Create();
         reloadedKey.ImportPkcs8PrivateKey(File.ReadAllBytes(keyPath), out _);

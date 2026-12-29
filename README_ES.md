@@ -2,7 +2,7 @@
 
 🌐 **Idioma / Language:** [English](README.md) | **Español**
 
-**v3.8.0** | [🌍 Web Oficial](https://oscarlosu-lab.github.io/USBAnywhere/) | [📦 Releases y Descargas](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest) | [🌐 USBAnywhere Server (Windows y macOS)](https://github.com/oscarlosu-lab/USBAnywhere-Server) | [📱 USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android) | [💬 Comunidad Reddit](https://www.reddit.com/r/UsbAnywhere/) | [📖 Manual de Usuario](docs/USAGE_ES.md) | [🌐 Conexión VPN](docs/VPN_INTERNET_ES.md)
+**v4.0.0** | [🌍 Web Oficial](https://oscarlosu-lab.github.io/USBAnywhere/) | [📦 Releases y Descargas](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest) | [🌐 USBAnywhere Server (Windows y macOS)](https://github.com/oscarlosu-lab/USBAnywhere-Server) | [📱 USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android) | [💬 Comunidad Reddit](https://www.reddit.com/r/UsbAnywhere/) | [📖 Manual de Usuario](docs/USAGE_ES.md) | [🌐 Conexión VPN](docs/VPN_INTERNET_ES.md)
 
 > **¿Por qué conformarte con 1 dispositivo en la edición gratuita o pagar 49,00 $ por servidor?**
 > **USBAnywhere** conecta **ilimitados** periféricos USB remotos por LAN, Wi-Fi e Internet con **cero licencias**, **drivers certificados WHQL por Microsoft** y **latencia ultrabaja ajustable**.
@@ -59,7 +59,7 @@ Transforma cualquier dispositivo Linux (o PC Windows) en un Hub USB Virtual de a
 
 ## ⚔️ ¿Por qué cambiar de VirtualHere a USBAnywhere?
 
-| Característica | **USBAnywhere v3.8.0** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
+| Característica | **USBAnywhere v4.0.0** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
 | :--- | :---: | :---: | :---: | :---: |
 | **Precio y Licencia** | **100% Gratis y Código Abierto (GPLv3)** | Gratis (1 disp.) · 49+ USD / Serv. | ~15–30+ USD / mes SaaS | +159,00 USD |
 | **Dispositivos Simultáneos (Free)** | **♾️ Ilimitados** | ⚠️ Solo 1 (Edición gratuita) | ❌ Trial 20 min / 1 Conex. | ❌ Trial limitado |
@@ -118,15 +118,15 @@ Conecta tu grabadora láser diodo (GRBL/Ruida) y tu cámara cenital simultáneam
 
 ---
 
-## 🆕 Novedades en v3.8.0
+## 🆕 Novedades en v4.0.0
 
 - 👥 **Multiusuario y Equipos Compartidos (`#44`)**: Apodos de dispositivo en servidor, modo estricto *Solo compartidos*, seguimiento de ocupante con ventana de gracia `CLAIM` de 15 s y flujo interactivo de solicitud de liberación en los 15 idiomas.
 - 🔌 **Puerto TCP USB/IP Personalizado (`#45`)**: Corregida la propagación de puerto en `VhciNativeClient` al conectar/desconectar y soporte completo en UI/CLI (`usbanywhere-ctl policy port <port>`).
 - 🧹 **Correcciones de Lista de Servidores y Linux (`#46`, `#47`)**: Eliminadas entradas de servidores obsoletas, endurecido el descubrimiento de puertos USB en Linux, aviso claro para `NO_INSTANCIADO` y metadato Avahi `platform=linux`.
 - 🔒 **Endurecimiento de Túnel TLS**: Añadido TCP `NoDelay`, keep-alive (`20/5/3`), `AllowRenegotiation = false` y timeout de handshake de 10 s (`ConfigureTunnelSocket`).
-- 🔄 **Submódulos Sincronizados**: Actualizado a `USBAnywhere-Server v3.7.0` (Windows y macOS) y `USBAnywhere-Android v3.6.2`.
+- 🔄 **Submódulos Sincronizados**: Actualizado a `USBAnywhere-Server v3.7.0` (Windows y macOS) y `USBAnywhere-Android v4.0.0`.
 
-## 🆕 Novedades en v3.7.1
+## 🆕 Novedades en v4.0.0
 
 - 🛡️ **Guarda de Protocolo Cero-Alloc y `bInterval` High-Speed (`UsbipWireGuard`)**: Validación estricta de límites de payload/framing y cálculo exponencial de microframes `bInterval` para High-Speed con tests unitarios.
 - 🖥️ **Autoarranque y Notificaciones en Bandeja (15 Idiomas)**: Añadidos interruptores de **Iniciar con Windows** y **Notificaciones de escritorio** en el menú de la bandeja del sistema, traducidos a los 15 idiomas.
@@ -166,7 +166,7 @@ Conecta tu grabadora láser diodo (GRBL/Ruida) y tu cámara cenital simultáneam
 - 🎮 **Servidor Windows y macOS v3.5.4+ Sincronizado**: Añade resolución de nombres OEM de mandos/volantes/HOTAS, guard de baja latencia Pimax/Valve y transporte real `IOUSBHost` en macOS.
 - 🙏 **Créditos**: Gracias al **[post en r/UsbAnywhere sobre el K400](https://www.reddit.com/r/UsbAnywhere/comments/1y9ctvj/fix_for_logitech_k400_connecting_but_not_working/)** y a **[@drowhunter](https://github.com/drowhunter)**!
 
-## 🆕 Novedades en v3.6.2
+## 🆕 Novedades en v4.0.0
 
 - 🌐 **Localización EN/ES Completa (`#27`)**: Corregida la clave duplicada `btn_pair`, localizados `PairServerDialog` y los logs en tiempo de ejecución, y añadidos `[CustomMessages]` al instalador de Windows.
 - 🔍 **Escaneo de Subred CIDR Real (`#28`)**: Lee la máscara real `IPv4Mask` de la interfaz (`/22`, `/23`, `/25`, etc.) para enumerar hosts y enviar probes UDP al broadcast real en lugar de asumir `/24`.
