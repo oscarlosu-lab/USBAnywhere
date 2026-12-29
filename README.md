@@ -131,85 +131,12 @@ Connect your diode laser (GRBL/Ruida) and overhead alignment camera simultaneous
 
 ## 🆕 What's New in v4.0.0
 
-- 👥 **Multi-User & Shared Teams (`#44`)**: Server-side device nicknames, strict Shared-Only mode, occupant tracking with 15 s explicit `CLAIM` grace window, and interactive release-request workflow in all 15 languages.
-- 🔌 **Custom USB/IP TCP Port (`#45`)**: Fixed `VhciNativeClient` custom port handling across attach/detach and synced UI/CLI support (`usbanywhere-ctl policy port <port>`).
-- 🧹 **Stale Server & Linux Enumeration Fixes (`#46`, `#47`)**: Eliminated stale online server entries, hardened Linux USB port discovery, surfaced `NO_INSTANCIADO` as a clear warning, and added Avahi `platform=linux` TXT metadata.
-- 🔒 **TLS Tunnel Hardening**: Added TCP `NoDelay`, keep-alive (`20/5/3`), `AllowRenegotiation = false`, and a 10 s TLS handshake timeout (`ConfigureTunnelSocket`).
-- 🔄 **Synced Ecosystem Submodules**: Updated to `USBAnywhere-Server v3.7.0` (Windows & macOS) and `USBAnywhere-Android v4.0.0`.
+- 🔐 **Mutual TLS 1.3 / 1.2 Secure Pairing (`#48`)**: Per-server pairing over TCP `3243` with non-exportable Windows keys (Windows 10 falls back to TLS 1.2), SHA-256 pinning, instant revoke/forget and 15 languages. Other servers keep working.
+- 🪟 **100% Native Windows Client**: No third-party user-space software; talks directly to the untouched WHQL-signed kernel drivers.
+- 🎨 **Refreshed UI**: One-click `English ↔ System` language toggle (15 languages) and 1-click Zero-Leak diagnostics.
+- 🐧 **Linux Fixes**: Linux virtual gadget bus IDs (`usbip-vudc.<n>`) and a complete uninstaller.
 
-## 🆕 What's New in v4.0.0
-
-- 🛡️ **Zero-Alloc Protocol Guard & High-Speed `bInterval` Helpers (`UsbipWireGuard`)**: Strict payload/framing bounds validation and exponential High-Speed `bInterval` microframe helpers with unit test coverage.
-- 🖥️ **Tray Autostart & Notifications Toggles (15 Languages)**: Added **Start with Windows** and **Desktop notifications** toggles directly in the Windows system tray menu, localized across all 15 supported languages.
-- 🔄 **Synced Server & Android `v3.6.1` Submodules**: Includes `USBAnywhere-Server v3.6.1` (Windows & macOS `.app` bundle, LaunchAgent, `EP0` pause protection, fragmented stream framing) and `USBAnywhere-Android v3.6.1` (fragmented TCP URB framing & HS `bInterval` clamping).
-
-## 🆕 What's New in v3.7.0
-
-- 🐧 **Unified Linux Desktop GUI (`USBAnywhere.Linux`)**: New Avalonia desktop client & server manager for Linux with Polkit privilege elevation, system tray integration, and 15-language i18n.
-- 🔧 **Linux `usbip-host` Driver Restore & Session Cleanup**: Automatically restores original USB drivers on unbind and cleans up stale USB/IP sessions cleanly.
-- 🛡️ **Control Plane Hardening & Tooling Parity**: Added control rate-limiting, idle release, dual-ABI preparation, and `usbanywhere-ctl` parity.
-- 📦 **Unified Release Pipeline & Dependencies**: Updated `Microsoft.Extensions.*` (`10.0.16`) and added `USBAnywhere-Linux-v3.7.0.tar.gz` desktop bundle to release packaging.
-
-## 🆕 What's New in v3.6.8
-
-- 🌐 **15-Language Interface & RTL Support**: Auto-detects system language with a 1-click **English ↔ System** toggle across English, Spanish, Simplified Chinese, Japanese, Korean, German, French, Portuguese, Hindi, Arabic (RTL with proper bracket ordering), Russian, Italian, Indonesian, Turkish, and Polish.
-- 🔄 **VID:PID Favorites & Auto-Reconnect (`#41`)**: Favorites and auto-reconnect now remap changing remote BusIDs automatically by `VID:PID` (`Match by VID:PID` context-menu toggle), keeping Android and multi-hub reconnects stable.
-- 🏷️ **Richer USB Naming (`usb.ids.extra` + Descriptor Fallback)**: Extended vendor/product IDs and live USB string descriptor fallback for unknown devices.
-- 🎨 **Redesigned Docs & Hardware Reports**: Updated website, laser & 3D printer guide, `/releases/latest` installer links (`#34`), and issue hardware report template.
-- 🔄 **Ecosystem Parity**: Synced `USBAnywhere-Server v3.5.8` (Windows & macOS) and `USBAnywhere-Android v3.5.5`.
-
-## 🆕 What's New in v3.6.7
-
-- 🔌 **Smarter CLI targets for Moonlight / Sunshine / Apollo (`CliTargetResolver`, `#10`)**: `--connect` / `--attach` now accept an IP, **hostname / mDNS** (`usbip-host.local`), saved server name or **MAC address** (resolved via the local ARP table), and a BusID **or `VID:PID`** (`045e:02fe`), resolving the active remote BusID automatically. `--disconnect-all` detaches everything for clean stream *Undo* commands.
-- 🖱️ **Right-click disconnect fix (`ConnectedDeviceMatcher`)**: The main device list now matches attached ports reliably when disconnecting from the context menu.
-- 🐧 **Linux server maintenance (`usbanywhere-ctl update`)**: New one-command updater; the installer no longer performs Arch/Manjaro partial upgrades (`pacman -Syu`), the systemd unit recovers cleanly on restart, and Steam Controller / Valve dongles (`28de`) are reset from `hid-steam` before binding.
-- 🔥 **Laser engraver & 3D printer guide**: New LightBurn / GRBL / OctoPrint walkthrough (`docs/laser-3d-printing.html`, EN/ES) plus Scoop and AUR packaging manifests.
-- 🔄 **Ecosystem parity**: Synced `USBAnywhere-Server v3.5.7` (macOS `IOUSBHost` hardening) and `USBAnywhere-Android v3.5.4` (HID/UVC diagnostics, TCP keepAlive).
-
-## 🆕 What's New in v3.6.6
-
-- 🩺 **1-Click Detailed Diagnostic Log Export (`🩺 Export Log`)**: Added a dedicated button in the Activity Log bar (plus `--export-diagnostics` CLI and Linux `usbanywhere-ctl export-logs`) that packages `summary.txt`, `ui_activity.log`, and active portable/installed `.log` files into a `.zip`, opens Explorer with it selected, and offers a shortcut to GitHub Issues.
-- 🔄 **Ecosystem Parity**: Synced `USBAnywhere-Server v3.5.6` and `USBAnywhere-Android v3.5.3` (rootless native `usbfs` Isochronous/`CLEAR_HALT` engine, hub filtering, and remembered USB devices).
-
-## 🆕 What's New in v3.6.4
-
-- ⌨️ **Automatic Logitech Unifying / K400 Fix (`LogitechUnifyingQuirk`)**: Automatically switches virtualized Logitech Unifying receivers (`046d:c52b`, `046d:c532`) out of Linux `hid-logitech-dj` mode into standard Windows HID mode right after attach and kernel-persistent reconnects (scoped strictly to USB/IP VHCI devices so local dongles are never touched).
-- 🎮 **Synced Windows & macOS Server v3.5.4+**: Adds Windows Game Controller OEM name resolution, SimRacing/Flight-Sim icons, Pimax/Valve low-latency guards, and macOS `IOUSBHost` transport hardening.
-- 🙏 **Credits**: Thanks to the **[r/UsbAnywhere K400 fix post](https://www.reddit.com/r/UsbAnywhere/comments/1y9ctvj/fix_for_logitech_k400_connecting_but_not_working/)** and **[@drowhunter](https://github.com/drowhunter)**!
-
-## 🆕 What's New in v4.0.0
-
-- 🌐 **Complete EN/ES Localization (`#27`)**: Fixed duplicate `btn_pair` override, localized `PairServerDialog` and runtime pairing/API logs, and added `[CustomMessages]` to the Windows installer.
-- 🔍 **CIDR-Aware LAN Subnet Scanning (`#28`)**: Uses the interface's actual `IPv4Mask` (`/22`, `/23`, `/25`, etc.) for host enumeration and real subnet broadcast probes instead of assuming `/24`.
-- 🏷️ **Window Title Version**: Displays the current app version dynamically in the Windows Client title bar.
-
-## 🆕 What's New in v3.6.0
-- 🔐 **Zero-Config 6-Digit / `UA2:` Pairing & Pinned TLS 1.3 Tunneling** - One-click pairing (`PairServerDialog` GUI + `--pair` CLI) and automatic SHA-256 certificate-pinned loopback TLS bridging in `UsbipService`.
-- 🎬 **Multi-Provider Streaming Handoff** - Automatic detection and per-device `only-during-stream` attach/detach for **Sunshine, Apollo, Vibeshine, Vibepollo, Parsec, and Steam Remote Play**.
-- 🧩 **Windows Multi-Session Isolation, Local REST API & MCP Server** - WTS session port ownership (`SessionIsolationService`), loopback HTTP control API (`127.0.0.1:13241`), 6-tool stdio MCP (`usbanywhere-mcp.py`), headless `--status` / `--doctor` CLI, and [Home Assistant guide](docs/HOME_ASSISTANT.md).
-- 🔍 **Smart Favorites `[Rev:XXXX]` & Driver `0.9.8.2` Dual-ABI** - Hardware revision disambiguation for dual identical dongles, Linux auto-disable USB autosuspend, pre-bind `--reset`, systemd `usbipd` drop-ins, and 8-frame HiDPI icons.
-
-## 🆕 What's New in v3.5.0
-
-- 📌 **Kernel Boot Persistence & Retry Control (`VhciNativeClient.cs`)** - Save attached devices in the `usbip2_ude` kernel driver to re-attach automatically on Windows boot, or stop active kernel attach retries from the context menu.
-- 🏷️ **Custom USB Serial Numbers & Virtual Hub Ports (`KernelConfigService.cs`)** - Assign persistent custom `Serial` strings per remote device and configure Virtual Hub USB 2.0 / USB 3.0 port capacity (`30` / `30` default).
-- 🩺 **One-Click Diagnostics Bundle (`KernelDiagnosticsService.cs`)** - Export a `.zip` archive with driver status, imported VHCI ports, Virtual Hub configuration, and recent logs.
-- 🔒 **Linux Control API Hardening & UAS Detection (`usbanywhere-ctl` v3.5.0)** - Optional IP allowlist (`allowed_ips`) and constant-time HMAC `control_token` authentication (`policy allow-ip|deny-ip|set-token|clear-token`) on TCP `3241`, plus `uas` external SSD compatibility notices.
-
-## 🆕 What's New in v3.4.1 (USBAnywhere Multiplatform Suite)
-
-- 🔗 **Single-Instance IPC Forwarding (`--connect` / `--attach`)** - Launching `USBAnywhere.exe --connect` or `--attach` forwards the request directly to the already-running instance via named IPC pipe instead of spawning a duplicate window.
-
-- ⚡ **Direct Kernel VHCI IOCTL & Real-Time Push Events (`VhciNativeClient.cs`)** - Communicates directly with the `usbip2_ude` Windows kernel driver via Win32 `DeviceIoControl` and async overlapped `ReadFile` events (eliminating repeated `usbip.exe` process spawns, regex parsing, and per-call SHA-256 checks, with clean CLI fallback and Windows 11 tray icon sizing).
-- ⌨️ **Global Hotkey (`Ctrl+Alt+D`) & Headless CLI Controls** - Instantly release all remote USB peripherals via configurable hotkey, tray `Disconnect All`, or headless CLI flags (`--disconnect-all`, `--disconnect <port>`, `--quit`).
-- 🐧 **Universal Linux Client Mode (`usbanywhere-ctl` v3.4.1)** - Full client support on Linux (SteamOS, Bazzite, Ubuntu, Debian, Mint, Arch, Fedora) via `vhci_hcd` with automatic **On-Demand Dynamic Binding (`TCP 3241` `LIST`/`BIND`/`UNBIND`)** (`scan`, `remote`, `connect`, `disconnect`, `ports` + interactive Dashboard `[9]` / `[0]`).
-- ⌨️ **Android USB Keyboard, String Fallback & Pure HID Enumeration Fix (`UrbSession.kt`)** - Accurate Full/Low/High-Speed deduction (`deduceSpeed`), `URB_SHORT_NOT_OK` clearance, `rawDescriptors` fallback (`0x01`/`0x02`/`0x03`/`0x21`), `bInterval == 0` sanitizer, synthesized `0x22` HID Report Descriptors (Boot Keyboard/Mouse/Gamepad), and benign `SET_IDLE`/`SET_PROTOCOL` completion for Windows UDE clients.
-- 📺 **Android TV / Nvidia Shield D-Pad & Gamepad Navigation (`TvFocus.kt`)** - Full remote-control and gamepad focus navigation across all tabs, switches, and device cards.
-- 🎮 **DualSense Audio Interface De-Authorization & Raspberry Pi `dwc_otg` Diagnostics** - Class-based `udev` rule (`ENV{DEVTYPE}=="usb_interface", ATTRS{idVendor}=="054c", ATTR{bInterfaceClass}=="01", ATTR{authorized}="0"`) preventing `usbip_host` isochronous audio panics across all DualSense (`0ce6`/`0df2`) firmware revisions.
-- ⚡ **1-Click SSH & Plug & Play Server Auto-Setup** - Turn any Raspberry Pi, Debian, or Ubuntu machine into a ready-to-use USB over IP server with automatic On-Demand dynamic export.
-- 🏎️ **Interactive Dual Performance Modes (`⚡ Mode: Zero-Copy` / `🏎️ Mode: Low-Latency`)** - Switch between `zero-copy` (high bandwidth storage/video) and `low-latency` (fast WSK event callbacks for HID/gaming/SimRacing) directly from the status bar.
-- 🛡️ **Certified WHQL Drivers** - Official Microsoft-certified drivers for Windows 10/11 x64 with full Core Isolation (HVCI) support.
-- 📦 **Hybrid Portable & Installer Mode** - ZIP releases store config locally; the hardened Inno Setup installer uses `%AppData%\USBAnywhere` and supports quiet `--minimized` Windows startup.
+> 📜 Full history of previous versions: [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
