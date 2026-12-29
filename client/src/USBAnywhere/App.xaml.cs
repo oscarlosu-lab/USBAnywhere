@@ -211,7 +211,8 @@ public partial class App : System.Windows.Application
             a.Equals("--export-diagnostics", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("--pair", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("--remove-ude-node", StringComparison.OrdinalIgnoreCase) ||
-            a.Equals("--install-ude-driver", StringComparison.OrdinalIgnoreCase));
+            a.Equals("--install-ude-driver", StringComparison.OrdinalIgnoreCase) ||
+            a.Equals("--ensure-ude-driver", StringComparison.OrdinalIgnoreCase));
     }
 
     internal static bool TryParseInstallUdeDriverArg(string[]? args, out string? infPath)
@@ -280,9 +281,11 @@ public partial class App : System.Windows.Application
     private static async Task<int?> TryHandleHeadlessCliAsync(string[] args)
     {
         bool removeUdeNode = args.Any(a => a.Equals("--remove-ude-node", StringComparison.OrdinalIgnoreCase));
+        bool ensureUdeDriver = args.Any(a => a.Equals("--ensure-ude-driver", StringComparison.OrdinalIgnoreCase));
+        bool upgradeOnly = args.Any(a => a.Equals("--upgrade-only", StringComparison.OrdinalIgnoreCase));
         bool installUdeDriver = TryParseInstallUdeDriverArg(args, out string? explicitUdeInfPath);
 
-        if (removeUdeNode || installUdeDriver)
+        if (removeUdeNode || installUdeDriver || ensureUdeDriver)
         {
             if (!Console.IsOutputRedirected)
             {
@@ -309,6 +312,47 @@ public partial class App : System.Windows.Application
 
             string expectedDriversDir = System.IO.Path.GetFullPath(
                 System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "drivers"));
+            if (ensureUdeDriver && !installUdeDriver)
+            {
+                bool dirReparse = System.IO.Directory.Exists(expectedDriversDir)
+                    && (System.IO.File.GetAttributes(expectedDriversDir) & System.IO.FileAttributes.ReparsePoint) != 0;
+                if (dirReparse)
+                {
+                    Console.Error.WriteLine("Refused untrusted or redirected drivers directory.");
+                    return 1;
+                }
+                if (!DriverService.NeedsDriverUpdate(expectedDriversDir, upgradeOnly))
+                    return 0;
+
+                if (!DriverService.IsPortableOperatingSystem())
+                {
+                    string filterInf = System.IO.Path.Combine(expectedDriversDir, "usbip2_filter.inf");
+                    if (System.IO.File.Exists(filterInf))
+                    {
+                        var pnputilFilter = System.IO.Path.Combine(System.Environment.SystemDirectory, "pnputil.exe");
+                        if (System.IO.File.Exists(pnputilFilter))
+                        {
+                            try
+                            {
+                                var psiFilter = new ProcessStartInfo
+                                {
+                                    FileName = pnputilFilter,
+                                    UseShellExecute = false,
+                                    CreateNoWindow = true
+                                };
+                                psiFilter.ArgumentList.Add("/add-driver");
+                                psiFilter.ArgumentList.Add(filterInf);
+                                psiFilter.ArgumentList.Add("/install");
+                                using var pFilter = Process.Start(psiFilter);
+                                if (pFilter != null && !pFilter.WaitForExit(30000))
+                                    try { pFilter.Kill(true); } catch { }
+                            }
+                            catch { }
+                        }
+                    }
+                }
+            }
+
             string resolvedInf = System.IO.Path.GetFullPath(!string.IsNullOrWhiteSpace(explicitUdeInfPath)
                 ? explicitUdeInfPath
                 : System.IO.Path.Combine(expectedDriversDir, "usbip2_ude.inf"));

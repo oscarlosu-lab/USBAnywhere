@@ -147,6 +147,104 @@ public class DriverService : IDriverService
         return false;
     }
 
+    public static string? ResolveServiceImagePath(string? rawImagePath, string windowsDir)
+    {
+        if (string.IsNullOrWhiteSpace(rawImagePath))
+            return null;
+
+        string trimmed = rawImagePath.Trim().Trim('"');
+        if (trimmed.StartsWith(@"\??\", StringComparison.Ordinal))
+            trimmed = trimmed[4..];
+
+        string winRoot = windowsDir.TrimEnd('\\');
+        if (trimmed.StartsWith(@"\SystemRoot\", StringComparison.OrdinalIgnoreCase))
+            return winRoot + @"\" + trimmed[@"\SystemRoot\".Length..];
+
+        if (!Path.IsPathRooted(trimmed))
+            return Path.Combine(winRoot, trimmed);
+
+        return trimmed;
+    }
+
+    public static bool EvaluateNeedsDriverUpdate(
+        bool bundledUdePresent,
+        bool installedUdePresent,
+        bool udeMatches,
+        bool isPortableOs,
+        bool bundledFilterPresent,
+        bool installedFilterPresent,
+        bool filterMatches,
+        bool upgradeOnly)
+    {
+        if (!bundledUdePresent) return false;
+        if (!installedUdePresent) return !upgradeOnly;
+        if (!udeMatches) return true;
+        if (!isPortableOs && bundledFilterPresent && installedFilterPresent && !filterMatches) return true;
+        return false;
+    }
+
+    public static bool NeedsDriverUpdate(string driversDir, bool upgradeOnly = false)
+    {
+        if (!OperatingSystem.IsWindows() || string.IsNullOrWhiteSpace(driversDir) || !Directory.Exists(driversDir))
+            return false;
+
+        string bundledUde = Path.Combine(driversDir, "usbip2_ude.sys");
+        string bundledFilter = Path.Combine(driversDir, "usbip2_filter.sys");
+        bool bundledUdePresent = File.Exists(bundledUde);
+        bool bundledFilterPresent = File.Exists(bundledFilter);
+        if (!bundledUdePresent)
+            return false;
+
+        string windowsDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        string? installedUdePath = TryReadServiceDriverPath("usbip2_ude", windowsDir);
+        bool installedUdePresent = !string.IsNullOrEmpty(installedUdePath) && File.Exists(installedUdePath);
+        bool udeMatches = installedUdePresent && FilesEqualSha256(bundledUde, installedUdePath!);
+
+        string? installedFilterPath = TryReadServiceDriverPath(FilterDriverName, windowsDir);
+        bool installedFilterPresent = !string.IsNullOrEmpty(installedFilterPath) && File.Exists(installedFilterPath);
+        bool filterMatches = installedFilterPresent && bundledFilterPresent && FilesEqualSha256(bundledFilter, installedFilterPath!);
+
+        return EvaluateNeedsDriverUpdate(
+            bundledUdePresent,
+            installedUdePresent,
+            udeMatches,
+            IsPortableOperatingSystem(),
+            bundledFilterPresent,
+            installedFilterPresent,
+            filterMatches,
+            upgradeOnly);
+    }
+
+    private static string? TryReadServiceDriverPath(string serviceName, string windowsDir)
+    {
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey($@"SYSTEM\CurrentControlSet\Services\{serviceName}", writable: false);
+            return ResolveServiceImagePath(key?.GetValue("ImagePath") as string, windowsDir);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static bool FilesEqualSha256(string pathA, string pathB)
+    {
+        try
+        {
+            using var sha = SHA256.Create();
+            using var sa = File.OpenRead(pathA);
+            using var sb = File.OpenRead(pathB);
+            byte[] ha = sha.ComputeHash(sa);
+            byte[] hb = sha.ComputeHash(sb);
+            return CryptographicOperations.FixedTimeEquals(ha, hb);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private void SanitizeUsbFilterBeforeUninstall()
     {
         try
