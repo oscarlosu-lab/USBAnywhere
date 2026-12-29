@@ -1307,7 +1307,7 @@ public partial class MainWindow : Window
 
     private void BtnPair_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new Views.PairServerDialog(_config, txtServerIP.Text, _localization, _currentLanguage) { Owner = this };
+        var dlg = new Views.PairServerDialog(_config, txtServerIP.Text, _localization, _currentLanguage, _usbip) { Owner = this };
         if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.PairedHost))
         {
             txtServerIP.Text = dlg.PairedHost;

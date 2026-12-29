@@ -33,6 +33,9 @@ public interface IUsbipService
         => Task.FromResult(false);
     Task<string> GetReleaseRequestStatusAsync(string serverIp, string requestId, CancellationToken ct = default)
         => Task.FromResult("unknown");
+    Task<bool> ForgetPairedServerAsync(string host, CancellationToken ct = default)
+        => Task.FromResult(false);
+    void ResetMutualTlsBridges() { }
 }
 
 

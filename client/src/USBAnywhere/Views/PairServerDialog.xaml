@@ -1,50 +1,121 @@
 <Window x:Class="USBAnywhere.Views.PairServerDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="🔐 Emparejar Servidor (UA2 / Código 6 dígitos)"
-        Height="320" Width="460"
+        Title="🔐 Emparejar Servidor"
+        Height="520" Width="520"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         Background="{DynamicResource BackgroundDark}">
-    <Grid Margin="16">
+    <Grid Margin="14">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,10">
-            <TextBlock x:Name="lblUa2Token" Text="Token UA2 (opcional, rellena todo automáticamente):" Foreground="{DynamicResource ForegroundSecondary}" FontSize="11"/>
-            <TextBox x:Name="txtUa2Token" Height="28" Margin="0,4,0,0" TextChanged="TxtUa2Token_TextChanged"/>
-        </StackPanel>
+        <TabControl Grid.Row="0" Background="{DynamicResource BackgroundDark}" BorderThickness="0">
+            <!-- Tab 1: Existing UA2 / 6-digit pairing -->
+            <TabItem x:Name="tabLegacyPair" Header="UA2 / 6 dígitos">
+                <Grid Margin="8,12,8,4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-        <Grid Grid.Row="1" Margin="0,0,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2*"/>
-                <ColumnDefinition Width="12"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0">
-                <TextBlock x:Name="lblHost" Text="Host / IP del Servidor:" Foreground="{DynamicResource ForegroundPrimary}" FontSize="11"/>
-                <TextBox x:Name="txtHost" Height="28" Margin="0,4,0,0"/>
-            </StackPanel>
-            <StackPanel Grid.Column="2">
-                <TextBlock x:Name="lblCode" Text="Código (6 dígitos):" Foreground="{DynamicResource ForegroundPrimary}" FontSize="11"/>
-                <TextBox x:Name="txtCode" Height="28" Margin="0,4,0,0" MaxLength="6"/>
-            </StackPanel>
-        </Grid>
+                    <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                        <TextBlock x:Name="lblUa2Token" Text="Token UA2 (opcional, rellena todo automáticamente):" Foreground="{DynamicResource ForegroundSecondary}" FontSize="11"/>
+                        <TextBox x:Name="txtUa2Token" Height="28" Margin="0,4,0,0" TextChanged="TxtUa2Token_TextChanged"/>
+                    </StackPanel>
 
-        <CheckBox Grid.Row="2" x:Name="chkUseTls" Content="Activar Túnel TLS 1.3 con Certificate Pinning (puerto 3243)"
-                  IsChecked="True" Foreground="{DynamicResource ForegroundPrimary}" FontSize="11.5" Margin="0,0,0,10"/>
+                    <Grid Grid.Row="1" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock x:Name="lblHost" Text="Host / IP del Servidor:" Foreground="{DynamicResource ForegroundPrimary}" FontSize="11"/>
+                            <TextBox x:Name="txtHost" Height="28" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock x:Name="lblCode" Text="Código (6 dígitos):" Foreground="{DynamicResource ForegroundPrimary}" FontSize="11"/>
+                            <TextBox x:Name="txtCode" Height="28" Margin="0,4,0,0" MaxLength="6"/>
+                        </StackPanel>
+                    </Grid>
 
-        <TextBlock Grid.Row="3" x:Name="txtPairStatus" Text="" Foreground="{DynamicResource AccentBlue}" FontSize="11" TextWrapping="Wrap"/>
+                    <CheckBox Grid.Row="2" x:Name="chkUseTls" Content="Activar Túnel TLS 1.3 con Certificate Pinning (puerto 3243)"
+                              IsChecked="True" Foreground="{DynamicResource ForegroundPrimary}" FontSize="11.5" Margin="0,0,0,10"/>
 
-        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button x:Name="btnCancel" Content="Cancelar" Style="{StaticResource FlatButton}" Width="85" Height="30" Margin="0,0,8,0" Click="BtnCancel_Click"/>
-            <Button x:Name="btnPairNow" Content="🔐 Emparejar" Style="{StaticResource AccentButton}" Width="115" Height="30" Click="BtnPairNow_Click"/>
+                    <TextBlock Grid.Row="3" x:Name="txtPairStatus" Text="" Foreground="{DynamicResource AccentBlue}" FontSize="11" TextWrapping="Wrap"/>
+
+                    <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="btnPairNow" Content="🔐 Emparejar" Style="{StaticResource AccentButton}" Width="125" Height="30" Click="BtnPairNow_Click"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 2: Mutual TLS 1.3/1.2 (per-server certificate pinning) -->
+            <TabItem x:Name="tabMutualTls" Header="mTLS (Android / Cert)">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="8,10,8,4">
+                        <TextBlock x:Name="txtWin10Notice" Visibility="Collapsed"
+                                   Text="" Foreground="#FFB74D" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+                        <TextBlock x:Name="lblPcPin" Text="Huella SHA-256 de este PC:" Foreground="{DynamicResource ForegroundSecondary}" FontSize="11"/>
+                        <TextBox x:Name="txtPcPin" IsReadOnly="True" FontFamily="Consolas" FontSize="10.5"
+                                 TextWrapping="Wrap" Height="38" Margin="0,3,0,6"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button x:Name="btnCopyPcPin" Content="Copiar SHA-256" Style="{StaticResource FlatButton}" Height="26" Padding="10,0" Margin="0,0,8,0" Click="BtnCopyPcPin_Click"/>
+                            <Button x:Name="btnRotatePcKey" Content="Cambiar clave del PC" Style="{StaticResource FlatButton}" Height="26" Padding="10,0" Click="BtnRotatePcKey_Click"/>
+                        </StackPanel>
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="80"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock x:Name="lblMtlsHost" Text="Host / IP (IPv4 o IPv6):" Foreground="{DynamicResource ForegroundPrimary}" FontSize="11"/>
+                                <TextBox x:Name="txtMtlsHost" Height="26" Margin="0,3,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock x:Name="lblMtlsPort" Text="Puerto TLS:" Foreground="{DynamicResource ForegroundPrimary}" FontSize="11"/>
+                                <TextBox x:Name="txtMtlsPort" Text="3243" Height="26" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock x:Name="lblMtlsName" Text="Nombre (opcional):" Foreground="{DynamicResource ForegroundPrimary}" FontSize="11"/>
+                        <TextBox x:Name="txtMtlsName" Height="26" Margin="0,3,0,8"/>
+
+                        <TextBlock x:Name="lblMtlsServerPin" Text="Huella SHA-256 del teléfono / servidor:" Foreground="{DynamicResource ForegroundPrimary}" FontSize="11"/>
+                        <TextBox x:Name="txtMtlsServerPin" FontFamily="Consolas" FontSize="10.5" Height="28" Margin="0,3,0,8"/>
+
+                        <Button x:Name="btnPairMtls" Content="Probar y emparejar (mTLS)" Style="{StaticResource AccentButton}" Height="30" Click="BtnPairMtls_Click"/>
+                        <TextBlock x:Name="txtMtlsStatus" Text="" Foreground="{DynamicResource AccentBlue}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,8"/>
+
+                        <TextBlock x:Name="lblPairedList" Text="Servidores emparejados:" Foreground="{DynamicResource ForegroundSecondary}" FontSize="11" Margin="0,4,0,4"/>
+                        <ListBox x:Name="lstPairedServers" Height="82" Margin="0,0,0,4">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel LastChildFill="True">
+                                        <Button DockPanel.Dock="Right" Content="Olvidar" Margin="8,0,0,0" Padding="8,1"
+                                                Tag="{Binding Host}" Click="BtnForgetServer_Click"/>
+                                        <TextBlock Text="{Binding Display}" VerticalAlignment="Center" FontSize="11"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button x:Name="btnCancel" Content="Cerrar" Style="{StaticResource FlatButton}" Width="90" Height="30" Click="BtnCancel_Click"/>
         </StackPanel>
     </Grid>
 </Window>

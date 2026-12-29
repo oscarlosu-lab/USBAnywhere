@@ -46,6 +46,7 @@ public class PairedServerEntry
     public int TlsPort { get; set; } = 3243;
     public string TlsFingerprint { get; set; } = string.Empty;
     public bool UseTls { get; set; }
+    public bool UseMutualTls { get; set; }
     public string PairedAtUtc { get; set; } = string.Empty;
 }
 

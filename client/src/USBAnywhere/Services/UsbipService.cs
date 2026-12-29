@@ -88,12 +88,34 @@ namespace USBAnywhere.Services
                 string.Equals(s.Host, bareHost, StringComparison.OrdinalIgnoreCase));
             if (paired != null && paired.UseTls && !string.IsNullOrWhiteSpace(paired.TlsFingerprint))
             {
-                var bridge = _tlsBridges.GetOrAdd(bareHost, _ =>
-                {
-                    var b = new TlsTunnelBridge(bareHost, paired.TlsPort > 0 ? paired.TlsPort : 3243, paired.TlsFingerprint);
-                    b.Start();
-                    return b;
-                });
+                int targetTlsPort = paired.TlsPort > 0 ? paired.TlsPort : 3243;
+                var bridge = _tlsBridges.AddOrUpdate(
+                    bareHost,
+                    _ =>
+                    {
+                        var b = new TlsTunnelBridge(
+                            bareHost,
+                            targetTlsPort,
+                            paired.TlsFingerprint,
+                            paired.UseMutualTls,
+                            paired.UseMutualTls ? () => SecureClientIdentity.GetOrCreateIdentity() : null);
+                        b.Start();
+                        return b;
+                    },
+                    (_, existing) =>
+                    {
+                        if (existing.MatchesConfig(targetTlsPort, paired.TlsFingerprint, paired.UseMutualTls))
+                            return existing;
+                        existing.Dispose();
+                        var b = new TlsTunnelBridge(
+                            bareHost,
+                            targetTlsPort,
+                            paired.TlsFingerprint,
+                            paired.UseMutualTls,
+                            paired.UseMutualTls ? () => SecureClientIdentity.GetOrCreateIdentity() : null);
+                        b.Start();
+                        return b;
+                    });
                 return ("127.0.0.1", bridge.LocalPort.ToString(), true);
             }
 
@@ -101,6 +123,57 @@ namespace USBAnywhere.Services
                 ? explicitPort
                 : (paired != null && InputValidator.IsValidTcpPort(paired.UsbipPort) ? paired.UsbipPort : InputValidator.DefaultUsbipPort);
             return (bareHost, effectivePort.ToString(), false);
+        }
+
+        public async Task<bool> ForgetPairedServerAsync(string host, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(host)) return false;
+            var bareHost = host.Trim();
+            if (InputValidator.TryParseHostAndPort(bareHost, out var parsedHost, out _))
+            {
+                bareHost = parsedHost;
+            }
+
+            bool removed = false;
+            if (_configService != null)
+            {
+                var cfg = _configService.Load();
+                if (cfg.PairedServers != null)
+                {
+                    int before = cfg.PairedServers.Count;
+                    cfg.PairedServers.RemoveAll(s => string.Equals(s.Host, bareHost, StringComparison.OrdinalIgnoreCase));
+                    removed = cfg.PairedServers.Count != before;
+                    if (removed) _configService.Save(cfg);
+                }
+            }
+
+            if (_tlsBridges.TryRemove(bareHost, out var bridge))
+            {
+                bridge.Dispose();
+            }
+
+            foreach (var kv in _portBindings.ToArray())
+            {
+                var boundHost = kv.Value.ServerIP;
+                if (InputValidator.TryParseHostAndPort(boundHost, out var bh, out _)) boundHost = bh;
+                if (string.Equals(boundHost, bareHost, StringComparison.OrdinalIgnoreCase))
+                {
+                    await DetachDeviceAsync(kv.Key.ToString(), ct);
+                }
+            }
+
+            return removed;
+        }
+
+        public void ResetMutualTlsBridges()
+        {
+            foreach (var kv in _tlsBridges.ToArray())
+            {
+                if (kv.Value.RequireMutualTls && _tlsBridges.TryRemove(kv.Key, out var b))
+                {
+                    b.Dispose();
+                }
+            }
         }
 
         public async Task<List<UsbDevice>> ListRemoteDevicesAsync(string ip, CancellationToken ct = default)
@@ -124,12 +197,22 @@ namespace USBAnywhere.Services
 
             try
             {
+                var (queryHost, queryPortStr, usingTls) = ResolveAttachEndpoint(ip, effectiveCfg);
+                int queryPort = int.TryParse(queryPortStr, out var qp) ? qp : effectivePort;
+                if (usingTls && paired?.UseMutualTls == true)
+                {
+                    displayServer = InputValidator.FormatHostPort(bareHost, paired.TlsPort > 0 ? paired.TlsPort : 3243);
+                }
+
                 var protocolDevices = await UsbipProtocolClient.ListExportedDevicesAsync(
-                    bareHost, effectivePort, _usbIds, timeoutMs: 10000, ct: ct, logger: _logger);
+                    queryHost, queryPort, _usbIds, timeoutMs: 10000, ct: ct, logger: _logger);
                 devices.AddRange(protocolDevices);
 
-                // Dynamic Control API (TCP 3241) discovery for unbound/local physical devices
-                await TryQueryDynamicInventoryAsync(bareHost, devices, ct);
+                // Never probe plaintext TCP 3241 for mutual-TLS paired phones.
+                if (paired?.UseMutualTls != true)
+                {
+                    await TryQueryDynamicInventoryAsync(bareHost, devices, ct);
+                }
 
                 foreach (var dev in devices)
                 {
