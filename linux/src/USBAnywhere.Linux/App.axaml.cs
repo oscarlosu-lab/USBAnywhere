@@ -63,6 +63,7 @@ public sealed class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            _viewModel?.Dispose();
             _trayIcon?.Dispose();
             desktop.Shutdown();
         }
@@ -97,6 +98,7 @@ public sealed class App : Application
             quitItem.Click += (_, _) =>
             {
                 _isExiting = true;
+                _viewModel?.Dispose();
                 _trayIcon?.Dispose();
                 _mainWindow?.Close();
                 desktop.Shutdown();

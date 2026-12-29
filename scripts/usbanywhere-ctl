@@ -3042,7 +3042,8 @@ def attach_remote_device(ip, busid, attach_timeout=10.0, verify_timeout=5.0, tcp
         return False, f"could not load vhci_hcd kernel module: {merr or f'exit code {rc}'}"
 
     notes = []
-    bind_resp = send_control_command(ip, f"BIND {busid}", timeout=2.0)
+    is_loopback_bridge = ip in ("127.0.0.1", "::1", "localhost") and target_port != PORT
+    bind_resp = None if is_loopback_bridge else send_control_command(ip, f"BIND {busid}", timeout=2.0)
     if isinstance(bind_resp, dict):
         st = (bind_resp.get("status") or "").upper()
         if st == "DENIED":

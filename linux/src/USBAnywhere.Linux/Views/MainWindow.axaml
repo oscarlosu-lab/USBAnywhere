@@ -152,7 +152,70 @@
         </Grid>
       </TabItem>
 
-      <!-- Tab 4: Settings & Logs -->
+      <!-- Tab 4: Mutual TLS Secure Pairing -->
+      <TabItem Header="{Binding TabMtlsLabel}">
+        <Grid RowDefinitions="Auto,Auto,*" Margin="6">
+          <Border Grid.Row="0" BorderThickness="1" BorderBrush="#33888888" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+            <StackPanel Spacing="6">
+              <TextBlock Text="{Binding MtlsPcPinLabel}" FontWeight="SemiBold" />
+              <Grid ColumnDefinitions="*,Auto,Auto">
+                <TextBox Grid.Column="0" Text="{Binding ClientFingerprint}" IsReadOnly="True" FontFamily="Monospace" Margin="0,0,8,0" />
+                <Button Grid.Column="1" Content="{Binding MtlsCopyLabel}" Click="BtnCopyClientPin_Click" Margin="0,0,6,0" />
+                <Button Grid.Column="2" Content="{Binding MtlsRotateLabel}" Command="{Binding RotateMtlsKeyCommand}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Row="1" BorderThickness="1" BorderBrush="#33888888" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+            <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="2*,1*,2*">
+                <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,8,0">
+                  <TextBlock Text="{Binding MtlsHostLabel}" FontWeight="SemiBold" />
+                  <TextBox Text="{Binding MtlsHostInput}" Watermark="192.0.2.10" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4" Margin="0,0,8,0">
+                  <TextBlock Text="{Binding MtlsPortLabel}" FontWeight="SemiBold" />
+                  <TextBox Text="{Binding MtlsPortInput}" Watermark="3243" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="4">
+                  <TextBlock Text="{Binding MtlsNameLabel}" FontWeight="SemiBold" />
+                  <TextBox Text="{Binding MtlsServerNameInput}" Watermark="Phone / Server" />
+                </StackPanel>
+              </Grid>
+              <StackPanel Spacing="4">
+                <TextBlock Text="{Binding MtlsServerPinLabel}" FontWeight="SemiBold" />
+                <TextBox Text="{Binding MtlsServerPinInput}" FontFamily="Monospace" Watermark="64 hex SHA-256" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Button Content="{Binding MtlsTestPairLabel}" Command="{Binding TestAndPairMtlsCommand}" />
+                <TextBlock Text="{Binding MtlsStatusMessage}" VerticalAlignment="Center" Opacity="0.85" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Row="2" BorderThickness="1" BorderBrush="#33888888" CornerRadius="6" Padding="10">
+            <Grid RowDefinitions="Auto,*,Auto">
+              <TextBlock Grid.Row="0" Text="{Binding MtlsPairedListLabel}" FontWeight="SemiBold" Margin="0,0,0,6" />
+              <ListBox Grid.Row="1" ItemsSource="{Binding PairedServers}" SelectedItem="{Binding SelectedPairedServer}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                      <TextBlock Text="{Binding ServerName}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Host}" FontFamily="Monospace" />
+                      <TextBlock Text="{Binding TlsPort}" FontFamily="Monospace" Opacity="0.8" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                <Button Content="{Binding MtlsForgetLabel}" Command="{Binding ForgetPairedServerCommand}" />
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Grid>
+      </TabItem>
+
+      <!-- Tab 5: Settings & Logs -->
       <TabItem Header="{Binding TabSettingsLabel}">
         <Grid RowDefinitions="Auto,*" Margin="6">
           <Border Grid.Row="0" BorderThickness="1" BorderBrush="#33888888" CornerRadius="6" Padding="10" Margin="0,0,0,10">

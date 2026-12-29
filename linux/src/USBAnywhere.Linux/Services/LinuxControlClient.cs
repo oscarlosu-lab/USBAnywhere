@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
@@ -51,7 +52,7 @@ public sealed record DiagnosticsExportResult(
 /// Unprivileged operations (sysfs scan, remote LIST, usbip port, LAN discovery) run directly;
 /// privileged operations (attach, detach, share, unshare, systemd control, export-logs) use pkexec via LinuxPrivilegeRunner.
 /// </summary>
-public sealed class LinuxControlClient
+public sealed class LinuxControlClient : IDisposable
 {
     private const int ControlPort = 3241;
     private static readonly Regex UsbipPortHeaderRegex = new(@"^Port\s+(\d{2}):\s+<(.+?)>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -61,19 +62,127 @@ public sealed class LinuxControlClient
 
     private readonly ILinuxCommandRunner _runner;
     private readonly IUsbIdsService _usbIds;
+    private readonly IConfigService? _configService;
     private readonly string _ctlPath;
     private readonly Func<bool> _isRootProvider;
+    private readonly ConcurrentDictionary<string, TlsTunnelBridge> _tlsBridges = new(StringComparer.OrdinalIgnoreCase);
 
     public LinuxControlClient(
         ILinuxCommandRunner? runner = null,
         IUsbIdsService? usbIds = null,
         string? ctlPath = null,
-        Func<bool>? isRootProvider = null)
+        Func<bool>? isRootProvider = null,
+        IConfigService? configService = null)
     {
         _runner = runner ?? new LinuxPrivilegeRunner();
         _usbIds = usbIds ?? new UsbIdsService();
+        _configService = configService;
         _ctlPath = string.IsNullOrWhiteSpace(ctlPath) ? LinuxPrivilegeRunner.ResolveCtlPath() : ctlPath;
         _isRootProvider = isRootProvider ?? LinuxPrivilegeRunner.IsCurrentProcessRoot;
+    }
+
+    public (string ConnectHost, int ConnectPort, string DisplayHost, bool UsingTls, bool UsingMutualTls) ResolveEndpoint(string host, AppConfig? cfg = null)
+    {
+        if (!InputValidator.TryParseHostAndPort(host, out var bareHost, out var explicitPort))
+        {
+            throw new ArgumentException("Invalid server host.", nameof(host));
+        }
+
+        var effectiveCfg = cfg ?? _configService?.Load();
+        var paired = effectiveCfg?.PairedServers?.FirstOrDefault(s =>
+            string.Equals(s.Host, bareHost, StringComparison.OrdinalIgnoreCase));
+
+        if (paired != null && (paired.UseTls || paired.UseMutualTls))
+        {
+            if (SecureClientIdentity.NormalizeFingerprint(paired.TlsFingerprint) == null)
+            {
+                throw new InvalidOperationException($"Paired server '{bareHost}' requires TLS/mTLS but has an invalid or missing SHA-256 fingerprint.");
+            }
+
+            int targetTlsPort = paired.TlsPort > 0 ? paired.TlsPort : 3243;
+            var bridge = _tlsBridges.AddOrUpdate(
+                bareHost,
+                _ =>
+                {
+                    var b = new TlsTunnelBridge(
+                        bareHost,
+                        targetTlsPort,
+                        paired.TlsFingerprint,
+                        paired.UseMutualTls,
+                        paired.UseMutualTls ? () => SecureClientIdentity.GetOrCreateIdentity() : null);
+                    b.Start();
+                    return b;
+                },
+                (_, existing) =>
+                {
+                    if (existing.MatchesConfig(targetTlsPort, paired.TlsFingerprint, paired.UseMutualTls))
+                        return existing;
+                    existing.Dispose();
+                    var b = new TlsTunnelBridge(
+                        bareHost,
+                        targetTlsPort,
+                        paired.TlsFingerprint,
+                        paired.UseMutualTls,
+                        paired.UseMutualTls ? () => SecureClientIdentity.GetOrCreateIdentity() : null);
+                    b.Start();
+                    return b;
+                });
+
+            return ("127.0.0.1", bridge.LocalPort, InputValidator.FormatHostPort(bareHost, targetTlsPort), true, paired.UseMutualTls);
+        }
+
+        int effectivePort = explicitPort != InputValidator.DefaultUsbipPort
+            ? explicitPort
+            : (paired != null && InputValidator.IsValidTcpPort(paired.UsbipPort) ? paired.UsbipPort : InputValidator.DefaultUsbipPort);
+        return (bareHost, effectivePort, InputValidator.FormatHostPort(bareHost, effectivePort), false, false);
+    }
+
+    public bool ForgetPairedServer(string host)
+    {
+        if (string.IsNullOrWhiteSpace(host)) return false;
+        var bareHost = InputValidator.TryParseHostAndPort(host.Trim(), out var parsed, out _) ? parsed : host.Trim();
+
+        bool removed = false;
+        if (_configService != null)
+        {
+            var cfg = _configService.Load();
+            if (cfg.PairedServers != null)
+            {
+                int before = cfg.PairedServers.Count;
+                cfg.PairedServers.RemoveAll(s => string.Equals(s.Host, bareHost, StringComparison.OrdinalIgnoreCase));
+                removed = cfg.PairedServers.Count != before;
+                if (removed) _configService.Save(cfg);
+            }
+        }
+
+        if (_tlsBridges.TryRemove(bareHost, out var bridge))
+        {
+            bridge.Dispose();
+        }
+
+        return removed;
+    }
+
+    public void ResetMutualTlsBridges()
+    {
+        foreach (var kv in _tlsBridges.ToArray())
+        {
+            if (kv.Value.RequireMutualTls && _tlsBridges.TryRemove(kv.Key, out var b))
+            {
+                b.Dispose();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        foreach (var kv in _tlsBridges.ToArray())
+        {
+            if (_tlsBridges.TryRemove(kv.Key, out var b))
+            {
+                b.Dispose();
+            }
+        }
     }
 
     public static string ComputeQuirkBadge(string? vid, string? pid, string? description)
@@ -303,39 +412,44 @@ public sealed class LinuxControlClient
     public async Task<List<UsbDevice>> QueryRemoteDevicesAsync(string host, CancellationToken ct = default)
     {
         var rawTarget = host?.Trim() ?? string.Empty;
-        if (!InputValidator.TryParseHostAndPort(rawTarget, out var cleanHost, out var port))
+        if (!InputValidator.TryParseHostAndPort(rawTarget, out _, out _))
         {
             return new List<UsbDevice>();
         }
-        var displayHost = InputValidator.FormatHostPort(cleanHost, port);
 
-        try
+        var (connectHost, connectPort, displayHost, _, usingMutualTls) = ResolveEndpoint(rawTarget);
+
+        // Never probe plaintext TCP 3241 for mutual-TLS paired servers.
+        if (!usingMutualTls)
         {
-            using var tcp = new TcpClient();
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            cts.CancelAfter(3000);
-            await tcp.ConnectAsync(cleanHost, ControlPort, cts.Token);
-            using var stream = tcp.GetStream();
-            var req = Encoding.UTF8.GetBytes("LIST\n");
-            await stream.WriteAsync(req, cts.Token);
-            await stream.FlushAsync(cts.Token);
-
-            using var reader = new StreamReader(stream, Encoding.UTF8);
-            var payload = await reader.ReadToEndAsync(cts.Token);
-            var parsed = ParseControlApiListJson(payload, displayHost, _usbIds);
-            if (parsed.Count > 0)
+            try
             {
-                return parsed;
+                using var tcp = new TcpClient();
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                cts.CancelAfter(3000);
+                await tcp.ConnectAsync(connectHost, ControlPort, cts.Token);
+                using var stream = tcp.GetStream();
+                var req = Encoding.UTF8.GetBytes("LIST\n");
+                await stream.WriteAsync(req, cts.Token);
+                await stream.FlushAsync(cts.Token);
+
+                using var reader = new StreamReader(stream, Encoding.UTF8);
+                var payload = await reader.ReadToEndAsync(cts.Token);
+                var parsed = ParseControlApiListJson(payload, displayHost, _usbIds);
+                if (parsed.Count > 0)
+                {
+                    return parsed;
+                }
+            }
+            catch
+            {
+                // Fall back to standard usbip list -r
             }
         }
-        catch
-        {
-            // Fall back to standard usbip list -r
-        }
 
-        string[] listArgs = port != InputValidator.DefaultUsbipPort
-            ? ["--tcp-port", port.ToString(), "list", "-r", cleanHost]
-            : ["list", "-r", cleanHost];
+        string[] listArgs = connectPort != InputValidator.DefaultUsbipPort
+            ? ["--tcp-port", connectPort.ToString(), "list", "-r", connectHost]
+            : ["list", "-r", connectHost];
         var res = await _runner.RunAsync("usbip", listArgs, 8000, ct);
         if (res.ExitCode == 0 && !string.IsNullOrWhiteSpace(res.StdOut))
         {
@@ -531,7 +645,9 @@ public sealed class LinuxControlClient
             return OperationResult.Fail("Invalid BusID.");
         }
 
-        return await RunElevatedCtlAsync(["connect", cleanHost, cleanBus], ct);
+        var (connectHost, connectPort, _, usingTls, _) = ResolveEndpoint(cleanHost);
+        var targetArg = usingTls ? InputValidator.FormatHostPort(connectHost, connectPort) : cleanHost;
+        return await RunElevatedCtlAsync(["connect", targetArg, cleanBus], ct);
     }
 
     public async Task<OperationResult> DetachAsync(string portOrAll, CancellationToken ct = default)

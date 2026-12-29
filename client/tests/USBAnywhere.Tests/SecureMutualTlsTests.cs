@@ -228,4 +228,77 @@ public class SecureMutualTlsTests
         var afterForget = svc.ResolveAttachEndpoint("192.0.2.10");
         Assert.False(afterForget.UsingTls);
     }
+
+    [Fact]
+    public async Task WindowsCngNonExportableIdentity_CompletesRealLoopbackMutualTls()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        string tempDir = Path.Combine(Path.GetTempPath(), "ua_cng_test_" + Guid.NewGuid().ToString("N"));
+        string keyName = "USBAnywhere.TestCng." + Guid.NewGuid().ToString("N");
+        Directory.CreateDirectory(tempDir);
+
+        using var serverCert = MakeLeaf("USBAnywhere CNG Loopback Server", SecureClientIdentity.ServerAuthOid);
+        string serverPin = SecureClientIdentity.ComputeFingerprint(serverCert);
+
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int tlsPort = ((IPEndPoint)listener.LocalEndpoint).Port;
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+
+        try
+        {
+            using var clientCert = SecureClientIdentity.GetOrCreateIdentity(tempDir, keyName);
+            string clientPin = SecureClientIdentity.ComputeFingerprint(clientCert);
+
+            var serverTask = Task.Run(async () =>
+            {
+                using var tcp = await listener.AcceptTcpClientAsync(cts.Token);
+                using var ssl = new SslStream(
+                    tcp.GetStream(),
+                    false,
+                    (_, cert, _, _) => SecureClientIdentity.VerifyPeerLeafCertificate(
+                        cert as X509Certificate2, clientPin, SecureClientIdentity.ClientAuthOid));
+                await ssl.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+                {
+                    ServerCertificate = serverCert,
+                    ClientCertificateRequired = true,
+                    EnabledSslProtocols = SecureClientIdentity.PreferredClientProtocols,
+                    CertificateRevocationCheckMode = X509RevocationMode.NoCheck
+                }, cts.Token);
+
+                byte[] req = new byte[8];
+                await ssl.ReadExactlyAsync(req, cts.Token);
+                // OP_REP_DEVLIST: version 0x0111, opcode 0x0005, status 0, count 0
+                byte[] rep = { 0x01, 0x11, 0x00, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+                await ssl.WriteAsync(rep, cts.Token);
+                await ssl.FlushAsync(cts.Token);
+            }, cts.Token);
+
+            var result = await TlsTunnelBridge.TestMutualTlsAsync("127.0.0.1", tlsPort, serverPin, clientCert, cts.Token);
+            await serverTask;
+
+            Assert.True(result.Success, $"CNG mTLS test failed: {result.FailureKind} - {result.Message}");
+            Assert.Equal(TlsFailureKind.None, result.FailureKind);
+            Assert.Equal(0, result.DeviceCount);
+        }
+        finally
+        {
+            cts.Cancel();
+            listener.Stop();
+            try
+            {
+                if (CngKey.Exists(keyName))
+                {
+                    using var k = CngKey.Open(keyName);
+                    k.Delete();
+                }
+            }
+            catch { }
+            try { if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true); } catch { }
+        }
+    }
 }

@@ -25,7 +25,7 @@ public sealed class RemoteDeviceItem
         : $"{BusId}  {HardwareId}  {Description}  [{QuirkBadge}]";
 }
 
-public sealed class MainViewModel : INotifyPropertyChanged
+public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 {
     private readonly IConfigService _configService;
     private readonly INetworkScanner _scanner;
@@ -45,6 +45,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _manualHostInput = string.Empty;
     private string _pairingCodeInput = string.Empty;
     private string _generatedPairingSummary = string.Empty;
+    private string _clientFingerprint = string.Empty;
+    private string _mtlsHostInput = string.Empty;
+    private string _mtlsPortInput = "3243";
+    private string _mtlsServerNameInput = string.Empty;
+    private string _mtlsServerPinInput = string.Empty;
+    private string _mtlsStatusMessage = string.Empty;
+    private PairedServerEntry? _selectedPairedServer;
     private bool _isServerRunning;
     private string _serverLanIp = string.Empty;
     private string? _selectedServer;
@@ -62,7 +69,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         _configService = configService ?? new LinuxConfigService();
         _scanner = scanner ?? new NetworkScanner();
-        _ctlClient = ctlClient ?? new LinuxControlClient();
+        _ctlClient = ctlClient ?? new LinuxControlClient(configService: _configService);
         _pairingClient = new PairingClientService(_configService);
         _onThemeChanged = onThemeChanged;
         _localSysfsReader = localSysfsReader;
@@ -78,6 +85,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
         foreach (var fav in _config.Favorites)
         {
             Favorites.Add(fav);
+        }
+        RefreshPairedServers();
+        try
+        {
+            _clientFingerprint = SecureClientIdentity.FormatFingerprint(SecureClientIdentity.GetFingerprint());
+        }
+        catch (Exception ex)
+        {
+            _mtlsStatusMessage = ex.Message;
         }
 
         ScanNetworkCommand = new AsyncRelayCommand(ScanNetworkAsync);
@@ -103,6 +119,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ToggleThemeCommand = new AsyncRelayCommand(ToggleTheme);
         ExportDiagnosticsCommand = new AsyncRelayCommand(ExportDiagnosticsAsync);
         ClearLogsCommand = new AsyncRelayCommand(() => ActivityLogs.Clear());
+
+        RotateMtlsKeyCommand = new AsyncRelayCommand(RotateMtlsKey);
+        TestAndPairMtlsCommand = new AsyncRelayCommand(TestAndPairMtlsAsync);
+        ForgetPairedServerCommand = new AsyncRelayCommand(ForgetSelectedPairedServer);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -112,6 +132,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public ObservableCollection<ConnectedDevice> AttachedPorts { get; } = new();
     public ObservableCollection<LocalUsbDevice> LocalDevices { get; } = new();
     public ObservableCollection<FavoriteDevice> Favorites { get; } = new();
+    public ObservableCollection<PairedServerEntry> PairedServers { get; } = new();
     public ObservableCollection<string> ActivityLogs { get; } = new();
     public IReadOnlyList<LanguageOption> LanguageOptions => LinuxAppLocalization.LanguageOptions;
 
@@ -138,6 +159,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public AsyncRelayCommand ToggleThemeCommand { get; }
     public AsyncRelayCommand ExportDiagnosticsCommand { get; }
     public AsyncRelayCommand ClearLogsCommand { get; }
+    public AsyncRelayCommand RotateMtlsKeyCommand { get; }
+    public AsyncRelayCommand TestAndPairMtlsCommand { get; }
+    public AsyncRelayCommand ForgetPairedServerCommand { get; }
 
     public string CurrentLanguage
     {
@@ -263,6 +287,78 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    public string ClientFingerprint
+    {
+        get => _clientFingerprint;
+        private set
+        {
+            if (_clientFingerprint == value) return;
+            _clientFingerprint = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string MtlsHostInput
+    {
+        get => _mtlsHostInput;
+        set
+        {
+            if (_mtlsHostInput == value) return;
+            _mtlsHostInput = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string MtlsPortInput
+    {
+        get => _mtlsPortInput;
+        set
+        {
+            if (_mtlsPortInput == value) return;
+            _mtlsPortInput = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string MtlsServerNameInput
+    {
+        get => _mtlsServerNameInput;
+        set
+        {
+            if (_mtlsServerNameInput == value) return;
+            _mtlsServerNameInput = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string MtlsServerPinInput
+    {
+        get => _mtlsServerPinInput;
+        set
+        {
+            if (_mtlsServerPinInput == value) return;
+            _mtlsServerPinInput = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string MtlsStatusMessage
+    {
+        get => _mtlsStatusMessage;
+        private set
+        {
+            if (_mtlsStatusMessage == value) return;
+            _mtlsStatusMessage = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public PairedServerEntry? SelectedPairedServer
+    {
+        get => _selectedPairedServer;
+        set { _selectedPairedServer = value; OnPropertyChanged(); }
+    }
+
     public bool IsServerRunning
     {
         get => _isServerRunning;
@@ -369,6 +465,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string MatchVidPidLabel => _loc.GetText("linux_match_vidpid", _currentLanguage);
     public string TrayShowLabel => _loc.GetText("linux_tray_show", _currentLanguage);
     public string TrayQuitLabel => _loc.GetText("linux_tray_quit", _currentLanguage);
+    public string TabMtlsLabel => _loc.GetText("pair_tab_mtls", _currentLanguage);
+    public string MtlsPcPinLabel => _loc.GetText("pair_mtls_pc_pin", _currentLanguage);
+    public string MtlsCopyLabel => _loc.GetText("pair_mtls_copy", _currentLanguage);
+    public string MtlsRotateLabel => _loc.GetText("pair_mtls_rotate", _currentLanguage);
+    public string MtlsHostLabel => _loc.GetText("pair_mtls_host", _currentLanguage);
+    public string MtlsPortLabel => _loc.GetText("pair_mtls_port", _currentLanguage);
+    public string MtlsNameLabel => _loc.GetText("pair_mtls_name", _currentLanguage);
+    public string MtlsServerPinLabel => _loc.GetText("pair_mtls_server_pin", _currentLanguage);
+    public string MtlsTestPairLabel => _loc.GetText("pair_mtls_btn", _currentLanguage);
+    public string MtlsPairedListLabel => _loc.GetText("pair_mtls_list", _currentLanguage);
+    public string MtlsForgetLabel => _loc.GetText("linux_remove_favorite", _currentLanguage);
 
     public async Task InitializeAsync()
     {
@@ -740,6 +847,115 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             IsBusy = false;
         }
+    }
+
+    public void RefreshPairedServers()
+    {
+        _config = _configService.Load();
+        PairedServers.Clear();
+        if (_config.PairedServers != null)
+        {
+            foreach (var entry in _config.PairedServers)
+            {
+                PairedServers.Add(entry);
+            }
+        }
+    }
+
+    public void RotateMtlsKey()
+    {
+        try
+        {
+            using var fresh = SecureClientIdentity.RotateIdentity();
+            ClientFingerprint = SecureClientIdentity.FormatFingerprint(SecureClientIdentity.ComputeFingerprint(fresh));
+            _ctlClient.ResetMutualTlsBridges();
+            MtlsStatusMessage = _loc.GetText("pair_mtls_rotated", _currentLanguage);
+            AppendLog(MtlsStatusMessage);
+        }
+        catch (Exception ex)
+        {
+            MtlsStatusMessage = ex.Message;
+            AppendLog($"mTLS key rotate failed: {ex.Message}");
+        }
+    }
+
+    public async Task TestAndPairMtlsAsync()
+    {
+        var rawHost = MtlsHostInput.Trim();
+        if (!InputValidator.TryParseHostAndPort(rawHost, out var bareHost, out var parsedPort))
+        {
+            MtlsStatusMessage = "Invalid server host.";
+            return;
+        }
+
+        int tlsPort = int.TryParse(MtlsPortInput.Trim(), out var p) && InputValidator.IsValidTcpPort(p)
+            ? p
+            : (parsedPort != InputValidator.DefaultUsbipPort ? parsedPort : 3243);
+
+        var normPin = SecureClientIdentity.NormalizeFingerprint(MtlsServerPinInput);
+        if (normPin == null)
+        {
+            MtlsStatusMessage = _loc.GetText("pair_mtls_err_pin", _currentLanguage);
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            using var clientCert = SecureClientIdentity.GetOrCreateIdentity();
+            var res = await TlsTunnelBridge.TestMutualTlsAsync(bareHost, tlsPort, normPin, clientCert);
+            if (!res.Success)
+            {
+                MtlsStatusMessage = $"[{res.FailureKind}] {res.Message}";
+                AppendLog($"mTLS pair failed for {bareHost}:{tlsPort}: {MtlsStatusMessage}");
+                return;
+            }
+
+            var cfg = _configService.Load();
+            cfg.PairedServers ??= new List<PairedServerEntry>();
+            cfg.PairedServers.RemoveAll(s => string.Equals(s.Host, bareHost, StringComparison.OrdinalIgnoreCase));
+            var serverName = string.IsNullOrWhiteSpace(MtlsServerNameInput) ? bareHost : MtlsServerNameInput.Trim();
+            cfg.PairedServers.Add(new PairedServerEntry
+            {
+                Host = bareHost,
+                ServerName = serverName,
+                TlsPort = tlsPort,
+                TlsFingerprint = normPin,
+                UseTls = true,
+                UseMutualTls = true,
+                PairedAtUtc = DateTime.UtcNow.ToString("O")
+            });
+            _configService.Save(cfg);
+            RefreshPairedServers();
+            MtlsStatusMessage = $"{res.Protocol} OK ({res.DeviceCount})";
+            StatusMessage = $"Paired (mTLS) with {bareHost}:{tlsPort}";
+            AppendLog(StatusMessage);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public void ForgetSelectedPairedServer()
+    {
+        if (SelectedPairedServer == null)
+        {
+            return;
+        }
+
+        var host = SelectedPairedServer.Host;
+        if (_ctlClient.ForgetPairedServer(host))
+        {
+            RefreshPairedServers();
+            MtlsStatusMessage = $"Forgot {host}";
+            AppendLog(MtlsStatusMessage);
+        }
+    }
+
+    public void Dispose()
+    {
+        _ctlClient.Dispose();
     }
 
     private void AppendLog(string message)

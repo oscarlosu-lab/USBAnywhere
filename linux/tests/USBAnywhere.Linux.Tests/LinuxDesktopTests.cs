@@ -275,4 +275,74 @@ public sealed class LinuxDesktopTests : IDisposable
         Assert.Contains(runner.Calls, c => c.FileName == "pkexec" && c.Args.Contains("share") && c.Args.Contains("1-2"));
         Assert.Contains(runner.Calls, c => c.FileName == "pkexec" && c.Args.Contains("start"));
     }
+
+    [Fact]
+    public async Task ControlClient_MutualTlsRoutingFailClosedAndForgetWork()
+    {
+        var runner = new FakeCommandRunner( ) { Handler = (_, args) =>
+            args.Contains("list")
+                ? new CommandExecutionResult(0, "  1-2 : CH340 (1a86:7523)\n", string.Empty, false)
+                : new CommandExecutionResult(0, "ok", string.Empty, false) };
+        var cfgPath = Path.Combine(_tempDir, "mtls_config.json");
+        var cfgSvc = new LinuxConfigService(cfgPath);
+        cfgSvc.Save(new AppConfig
+        {
+            PairedServers =
+            [
+                new PairedServerEntry { Host = "192.0.2.10", ServerName = "Phone", TlsPort = 3243, TlsFingerprint = new string('a', 64), UseTls = true, UseMutualTls = true },
+                new PairedServerEntry { Host = "192.0.2.20", ServerName = "Pi", UsbipPort = 3240, UseTls = false, UseMutualTls = false },
+                new PairedServerEntry { Host = "192.0.2.30", ServerName = "Bad", TlsPort = 3243, TlsFingerprint = "", UseTls = true, UseMutualTls = true }
+            ]
+        });
+
+        using var client = new LinuxControlClient(runner, ctlPath: "/usr/local/bin/usbanywhere-ctl", isRootProvider: () => true, configService: cfgSvc);
+        using var vm = new MainViewModel(cfgSvc, new StubScanner(), client);
+
+        // Paired mTLS host routes through local loopback bridge and preserves real display host.
+        var devs = await client.QueryRemoteDevicesAsync("192.0.2.10");
+        Assert.Single(devs);
+        Assert.Equal("192.0.2.10:3243", devs[0].ServerIP);
+        Assert.Contains(runner.Calls, c => c.FileName == "usbip" && c.Args.Contains("127.0.0.1") && c.Args.Contains("--tcp-port"));
+
+        // Attach routes through loopback bridge port instead of plaintext host.
+        var attach = await client.AttachAsync("192.0.2.10", "1-2");
+        Assert.True(attach.Success);
+        Assert.Contains(runner.Calls, c => c.Args.Count >= 3 && c.Args[0] == "connect" && c.Args[1].StartsWith("127.0.0.1:"));
+
+        // Unpaired host stays plaintext.
+        var epPi = client.ResolveEndpoint("192.0.2.20");
+        Assert.False(epPi.UsingTls);
+        Assert.Equal("192.0.2.20", epPi.ConnectHost);
+
+        // Missing pin fails closed.
+        Assert.Throws<InvalidOperationException>(() => client.ResolveEndpoint("192.0.2.30"));
+
+        // Forget removes only the selected host.
+        vm.RefreshPairedServers();
+        vm.SelectedPairedServer = vm.PairedServers.Single(s => s.Host == "192.0.2.10");
+        vm.ForgetSelectedPairedServer();
+        Assert.DoesNotContain(vm.PairedServers, s => s.Host == "192.0.2.10");
+        Assert.Contains(vm.PairedServers, s => s.Host == "192.0.2.20");
+    }
+
+    [Fact]
+    public void LinuxAppLocalization_MtlsKeysPresentInAll15Languages()
+    {
+        var loc = new LinuxAppLocalization();
+        string[] keys =
+        [
+            "pair_tab_mtls", "pair_mtls_pc_pin", "pair_mtls_copy", "pair_mtls_rotate",
+            "pair_mtls_host", "pair_mtls_port", "pair_mtls_name", "pair_mtls_server_pin",
+            "pair_mtls_btn", "pair_mtls_list", "linux_remove_favorite", "pair_mtls_err_pin"
+        ];
+        foreach (var lang in LocalizationService.SupportedLanguages)
+        {
+            foreach (var key in keys)
+            {
+                var val = loc.GetText(key, lang);
+                Assert.False(string.IsNullOrWhiteSpace(val), $"Missing '{key}' for '{lang}'");
+                Assert.NotEqual(key, val);
+            }
+        }
+    }
 }
