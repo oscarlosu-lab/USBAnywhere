@@ -16,7 +16,7 @@ public static class ConnectedDeviceMatcher
         @"🖥️\s+(\[[0-9a-fA-F:]+\](?::\d+)?|[a-zA-Z0-9\.\-:]+)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-    private static bool HostsEquivalent(string a, string b)
+    internal static bool HostsEquivalent(string a, string b)
     {
         if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
             return true;

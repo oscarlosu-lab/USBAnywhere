@@ -1,5 +1,10 @@
 # CHANGELOG - USBAnywhere
 
+## [Unreleased]
+
+### Fixed
+- **Stream-only favorites reattached after the stream ended (`#49`)**: `ConnectionMonitorService` no longer reconnects `only-during-stream` favorites while no stream is active. Reconnection during a stream, `always` and `manual` favorites, and other devices with the same `VID:PID` are unchanged. Thanks to **[@MoisQT](https://github.com/MoisQT)** for the report, the proposed fix and the test cases.
+
 ## [4.0.0] - 2026-12-29
 
 ### Added & Changed

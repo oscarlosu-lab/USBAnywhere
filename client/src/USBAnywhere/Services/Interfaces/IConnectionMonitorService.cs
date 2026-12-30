@@ -10,6 +10,12 @@ public interface IConnectionMonitorService : IDisposable
     event EventHandler<ConnectionLostEventArgs>? ConnectionLost;
     event EventHandler<ConnectionRestoredEventArgs>? ConnectionRestored;
 
+    /// <summary>
+    /// Reports whether a streaming session is active. While it is not (or when unset),
+    /// "only-during-stream" favorites are not reconnected in the background.
+    /// </summary>
+    Func<bool>? StreamActiveProvider { get; set; }
+
     void Start();
     void Stop();
     void AddDevice(string serverIP, string busId, bool autoReconnect = true, string? receiveMode = null, bool initiallyConnected = true, string? hardwareId = null, bool matchByHardwareId = true);

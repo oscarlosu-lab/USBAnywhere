@@ -22,6 +22,8 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
     public event EventHandler<ConnectionLostEventArgs>? ConnectionLost;
     public event EventHandler<ConnectionRestoredEventArgs>? ConnectionRestored;
 
+    public Func<bool>? StreamActiveProvider { get; set; }
+
     public ConnectionMonitorService(IUsbipService usbip, IFavoritesService favorites)
     {
         _usbip = usbip;
@@ -251,6 +253,41 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
         return (nowUtc - device.LastReconnectAttemptUtc).TotalSeconds >= requiredSeconds;
     }
 
+    /// <summary>
+    /// True when the device belongs to an "only-during-stream" favorite and no stream is active.
+    /// </summary>
+    private async Task<bool> IsWaitingForStreamAsync(MonitoredDevice device)
+    {
+        if (StreamActiveProvider?.Invoke() == true)
+            return false;
+
+        var sameHost = _favorites.GetFavorites()
+            .Where(f => ConnectedDeviceMatcher.HostsEquivalent(f.ServerIP, device.ServerIP))
+            .ToList();
+
+        var exact = sameHost.FirstOrDefault(f =>
+            string.Equals(f.BusId, device.BusId, StringComparison.OrdinalIgnoreCase));
+        if (exact != null)
+            return IsStreamOnly(exact);
+
+        if (string.IsNullOrWhiteSpace(device.HardwareId))
+            return false;
+
+        var moved = sameHost.FirstOrDefault(f => f.MatchByHardwareId && IsStreamOnly(f) &&
+            string.Equals(f.HardwareId, device.HardwareId, StringComparison.OrdinalIgnoreCase));
+        if (moved == null)
+            return false;
+
+        // An identical device still on the favorite's own BusId means this one is not the favorite.
+        var remoteDevices = await _usbip.ListDevicesAsync(device.ServerIP);
+        return !remoteDevices.Any(d =>
+            string.Equals(d.BusId, moved.BusId, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(d.HardwareId, moved.HardwareId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static bool IsStreamOnly(Models.FavoriteDevice favorite) =>
+        string.Equals(favorite.AttachMode, "only-during-stream", StringComparison.OrdinalIgnoreCase);
+
     internal async Task TryReconnect(MonitoredDevice device)
     {
         int attemptNumber;
@@ -266,6 +303,19 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
 
         try
         {
+            if (await IsWaitingForStreamAsync(device))
+            {
+                device.WaitingForStream = true;
+                return;
+            }
+            if (device.WaitingForStream)
+            {
+                // The stream-start handler attaches this favorite itself: give it a head start.
+                device.WaitingForStream = false;
+                lock (_lock) { device.ReconnectAttempts = 4; }
+                return;
+            }
+
             var favs = _favorites.GetFavorites();
             var fav = favs.FirstOrDefault(f =>
                 string.Equals(f.ServerIP, device.ServerIP, StringComparison.OrdinalIgnoreCase) &&
@@ -360,6 +410,16 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
                 }
             }
 
+            if (result.Success && await IsWaitingForStreamAsync(device))
+            {
+                // The stream ended while this attach was in flight.
+                var attached = (await _usbip.GetConnectedDevicesAsync())
+                    .FirstOrDefault(d => ConnectedDeviceMatcher.IsMatch(d, targetIp, targetBusId));
+                if (attached != null)
+                    await _usbip.DisconnectAsync(attached.Port);
+                return;
+            }
+
             if (result.Success)
             {
                 bool fireRestored = false;
@@ -423,4 +483,5 @@ internal class MonitoredDevice
     public DateTime LastCheck { get; set; }
     public DateTime LastReconnectAttemptUtc { get; set; } = DateTime.MinValue;
     public bool IsReconnecting { get; set; }
+    public bool WaitingForStream { get; set; }
 }

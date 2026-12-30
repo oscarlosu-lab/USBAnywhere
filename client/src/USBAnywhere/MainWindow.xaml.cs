@@ -136,6 +136,7 @@ public partial class MainWindow : Window
         // Subscribe to connection events
         _connectionMonitor.ConnectionLost += OnConnectionLost;
         _connectionMonitor.ConnectionRestored += OnConnectionRestored;
+        _connectionMonitor.StreamActiveProvider = () => _streamMonitor.IsStreamActive;
         Microsoft.Win32.SystemEvents.PowerModeChanged += OnSystemPowerModeChanged;
 
         // Load config and apply language + theme
