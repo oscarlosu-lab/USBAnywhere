@@ -60,6 +60,14 @@ Transforma cualquier dispositivo Linux (o PC Windows) en un Hub USB Virtual de a
 
 ---
 
+## 🧭 Enfoque del proyecto
+
+USBAnywhere es una solución de escritorio y red pensada para simplificar el acceso USB sobre IP en entornos Windows, Linux y Android.
+
+El proyecto evoluciona de forma continua combinando mejoras de usabilidad, interoperabilidad y fiabilidad operativa, centrando el esfuerzo técnico en compatibilidad multiplataforma, calidad de lanzamiento, experiencia de usuario y mantenibilidad a largo plazo.
+
+---
+
 ## ⚔️ ¿Por qué cambiar de VirtualHere a USBAnywhere?
 
 | Característica | **USBAnywhere v4.0.0** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
@@ -199,6 +207,15 @@ Despliega un servidor USB/IP Plug & Play en **Unraid, TrueNAS, Synology o Proxmo
 git clone --recursive https://github.com/oscarlosu-lab/USBAnywhere.git && cd USBAnywhere/docker && docker compose up -d
 ```
 
+### 🐧 Modo Cliente Linux (`usbanywhere-ctl` + GUI Avalonia — SteamOS, Bazzite, Ubuntu, Mint, Arch, Fedora)
+El paquete `USBAnywhere-Linux-v4.0.0.tar.gz` incluye tanto la **interfaz gráfica unificada Avalonia** como la utilidad CLI `usbanywhere-ctl` para conectar o desconectar dispositivos USB/IP remotos y emparejar por mTLS 1.3 directamente desde Linux:
+```bash
+tar -xzf USBAnywhere-Linux-v4.0.0.tar.gz
+./USBAnywhere.Linux          # Interfaz gráfica de escritorio (Dark/Light, 15 idiomas)
+./usbanywhere-ctl list 192.0.2.50
+./usbanywhere-ctl attach 192.0.2.50 1-1
+```
+
 ### 🎮 Automatización CLI para Moonlight / Sunshine / Apollo / Playnite
 Automatiza la conexión y liberación de mandos, volantes o dongles en los comandos **Do / Undo** de Sunshine/Apollo (admite IP, hostname/mDNS, dirección MAC, BusID o `VID:PID`):
 ```powershell
@@ -243,6 +260,25 @@ usbipd -D
 Ver [docs/RASPBERRY_PI_SERVER_ES.md](docs/RASPBERRY_PI_SERVER_ES.md) para la guía detallada.
 
 ---
+
+---
+
+## 📚 Documentación y Manuales Técnicos
+
+| Guía | Descripción | Idioma |
+|---|---|---|
+| **[Política de Seguridad](SECURITY_ES.md)** | Defensa Zero-Trust, drivers WHQL y validación Authenticode | [English](SECURITY.md) · [Español](SECURITY_ES.md) |
+| **[Guía Láser e Impresión 3D](docs/LASER_3D_PRINTING_ES.md)** | Láseres LightBurn, cámaras cenitales, GRBL/Ruida e impresoras 3D | [English](docs/LASER_3D_PRINTING_EN.md) · [Español](docs/LASER_3D_PRINTING_ES.md) |
+| **[Manual del Cliente Windows](docs/USAGE_ES.md)** | Navegación de UI, modos de latencia y atajos | [English](docs/USAGE_EN.md) · [Español](docs/USAGE_ES.md) |
+| **[Guía del Servidor de Escritorio](server-windows/README_ES.md)** | Suite de servidor unificada Windows (.NET 9) y macOS (Swift) | [English](server-windows/README.md) · [Español](server-windows/README_ES.md) |
+| **[Manual del Servidor macOS](server-windows/docs/USAGE_MACOS_ES.md)** | Servidor nativo Swift para Apple Silicon M1-M4 e Intel | [English](server-windows/docs/USAGE_MACOS_EN.md) · [Español](server-windows/docs/USAGE_MACOS_ES.md) |
+| **[Raspberry Pi / Linux](docs/RASPBERRY_PI_SERVER_ES.md)** | Instalador en 1 clic, servicio systemd y auto-exportación udev | [English](docs/RASPBERRY_PI_SERVER_EN.md) · [Español](docs/RASPBERRY_PI_SERVER_ES.md) |
+| **[Guía Docker](docker/README_ES.md)** | Despliegue en contenedores privilegiados y Docker Compose | [English](docker/README.md) · [Español](docker/README_ES.md) |
+| **[VPN e Internet](docs/VPN_INTERNET_ES.md)** | Guía remota con Tailscale, ZeroTier y WireGuard | [English](docs/VPN_INTERNET_EN.md) · [Español](docs/VPN_INTERNET_ES.md) |
+| **[Home Assistant y MCP](docs/HOME_ASSISTANT_ES.md)** | API local REST y servidor MCP para automatización | [English](docs/HOME_ASSISTANT.md) · [Español](docs/HOME_ASSISTANT_ES.md) |
+| **[Guía Windows ARM64](docs/README_ARM64.md)** | Instrucciones de firma de pruebas para Snapdragon X Elite / Surface Pro | [English / Español](docs/README_ARM64.md) |
+| **[Política de Firma de Código](CODE_SIGNING_POLICY_ES.md)** | Procedencia, SignPath Foundation y verificación SHA-256 | [English](CODE_SIGNING_POLICY.md) · [Español](CODE_SIGNING_POLICY_ES.md) |
+| **[Guía de Contribución](CONTRIBUTING_ES.md)** | Estándares de Pull Requests, pruebas y reportes | [English](CONTRIBUTING.md) · [Español](CONTRIBUTING_ES.md) |
 
 ---
 

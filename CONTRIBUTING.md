@@ -1,5 +1,7 @@
 # Contributing to USBAnywhere
 
+**🇬🇧 English** | [🇪🇸 Español](CONTRIBUTING_ES.md)
+
 Thank you for helping improve **USBAnywhere**!
 
 ## Before You Start

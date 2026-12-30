@@ -1,5 +1,7 @@
 # Code Signing Policy
 
+**🇬🇧 English** | [🇪🇸 Español](CODE_SIGNING_POLICY_ES.md)
+
 This document outlines the code signing policy for **USBAnywhere**, specifying how official release binaries are built, signed, and cryptographically verified.
 
 ## SignPath Foundation Acknowledgment

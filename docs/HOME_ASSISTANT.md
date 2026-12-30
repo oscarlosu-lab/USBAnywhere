@@ -1,5 +1,7 @@
 # Home Assistant, Stream Deck & AI Automation Guide
 
+**🇬🇧 English** | [🇪🇸 Español](HOME_ASSISTANT_ES.md)
+
 USBAnywhere exposes two local automation interfaces without requiring cloud relays:
 
 1. **Loopback Local Control REST API** (`127.0.0.1:13241`) on the Windows Client.

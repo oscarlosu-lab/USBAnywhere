@@ -63,7 +63,13 @@ Debería mostrar `(attached)` junto al dispositivo.
 
 ## 🔄 Hacer Persistente (Autostart)
 
-### Opción 1: Crear servicio systemd
+### Opción 1: Auto-Instalador en 1-Click (Recomendado)
+Ejecuta el instalador oficial de una línea para configurar automáticamente el servicio `systemd` y la exportación automática `udev` en caliente:
+```bash
+curl -fsSL https://raw.githubusercontent.com/oscarlosu-lab/USBAnywhere/main/scripts/install-server.sh | sudo bash
+```
+
+### Opción 2: Crear servicio systemd
 
 ```bash
 sudo nano /etc/systemd/system/usbipd.service
@@ -93,7 +99,7 @@ sudo systemctl enable usbipd
 sudo systemctl start usbipd
 ```
 
-### Opción 2: Añadir a rc.local
+### Opción 3: Añadir a rc.local
 
 ```bash
 sudo nano /etc/rc.local

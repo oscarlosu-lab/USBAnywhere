@@ -41,6 +41,14 @@ Transforma cualquier dispositivo Linux (o PC Windows) en un Hub USB Virtual de a
 
 ---
 
+## 🧭 Enfoque del proyecto
+
+USBAnywhere es una solución de escritorio y red pensada para simplificar el acceso USB sobre IP en entornos Windows, Linux y Android.
+
+El proyecto evoluciona de forma continua combinando mejoras de usabilidad, interoperabilidad y fiabilidad operativa, centrando el esfuerzo técnico en compatibilidad multiplataforma, calidad de lanzamiento, experiencia de usuario y mantenibilidad a largo plazo.
+
+---
+
 ## ⚔️ ¿Por qué cambiar de VirtualHere a USBAnywhere?
 
 | Característica | **USBAnywhere v4.0.0** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
@@ -189,6 +197,15 @@ Despliega un servidor USB/IP Plug & Play en **Unraid, TrueNAS, Synology o Proxmo
 git clone --recursive https://github.com/oscarlosu-lab/USBAnywhere.git && cd USBAnywhere/docker && docker compose up -d
 ```
 
+### 🐧 Modo Cliente Linux (`usbanywhere-ctl` + GUI Avalonia — SteamOS, Bazzite, Ubuntu, Mint, Arch, Fedora)
+El paquete `USBAnywhere-Linux-v4.0.0.tar.gz` incluye tanto la **interfaz gráfica unificada Avalonia** como la utilidad CLI `usbanywhere-ctl`:
+```bash
+tar -xzf USBAnywhere-Linux-v4.0.0.tar.gz
+./USBAnywhere.Linux
+./usbanywhere-ctl list 192.0.2.50
+./usbanywhere-ctl attach 192.0.2.50 1-1
+```
+
 ### 🎮 Automatización CLI para Moonlight / Sunshine / Playnite
 Conecta automáticamente tu mando, volante o auriculares al iniciar un juego en streaming:
 ```powershell
@@ -226,6 +243,12 @@ usbipd -D
 Ver [docs/RASPBERRY_PI_SERVER_ES.md](docs/RASPBERRY_PI_SERVER_ES.md) para la guía detallada.
 
 ---
+
+---
+
+## 📚 Documentación y Manuales Técnicos
+
+Consulta la documentación completa bilingüe (EN/ES) en la raíz del repositorio: [SECURITY_ES.md](../../SECURITY_ES.md), [USAGE_ES.md](../../docs/USAGE_ES.md), [LASER_3D_PRINTING_ES.md](../../docs/LASER_3D_PRINTING_ES.md), [RASPBERRY_PI_SERVER_ES.md](../../docs/RASPBERRY_PI_SERVER_ES.md), [VPN_INTERNET_ES.md](../../docs/VPN_INTERNET_ES.md), [HOME_ASSISTANT_ES.md](../../docs/HOME_ASSISTANT_ES.md), [CODE_SIGNING_POLICY_ES.md](../../CODE_SIGNING_POLICY_ES.md) y [CONTRIBUTING_ES.md](../../CONTRIBUTING_ES.md).
 
 ---
 

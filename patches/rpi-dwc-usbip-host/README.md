@@ -1,5 +1,7 @@
 # Experimental `usbip-host` Kernel Patches for Raspberry Pi (`dwc_otg` / `dwc2` + DualSense)
 
+**🇬🇧 English** | [🇪🇸 Español](README_ES.md)
+
 **Credit & Attribution:** Diagnostic patches contributed by [@Fumanchooo](https://github.com/Fumanchooo) in [USBAnywhere#9](https://github.com/oscarlosu-lab/USBAnywhere/issues/9), tested on Raspberry Pi Zero 2 W (`6.18.60+rpt-rpi-v8`, ARM64) with Sony DualSense (`054c:0ce6`, firmware `0x0110002a`).
 
 ## Included Patches
