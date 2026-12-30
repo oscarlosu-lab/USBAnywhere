@@ -356,6 +356,42 @@ class TestClientSleepGuard(unittest.TestCase):
         self.assertIn("3", err)
         self.assertEqual(sorted(e["port"] for e in entries), ["0", "3"])
 
+    def test_vhci_port_is_not_replaced_by_remote_tcp_port(self):
+        mod = self.mod
+        out = ("Port 02: <Port in Use> at Full Speed(12Mbps)\n"
+               "       unknown vendor : unknown product (3537:1040)\n"
+               "       3-3 -> usbip://10.0.0.5:13240/1-1\n")
+        entry = mod.parse_client_ports(out)[0]
+        self.assertEqual((entry["port"], entry["tcp_port"]), ("2", 13240))
+        self.assertTrue(mod._same_remote(entry, "10.0.0.5", "1-1", 13240))
+        self.assertFalse(mod._same_remote(entry, "10.0.0.5", "1-1", 3240))
+        self.assertTrue(mod._same_remote(entry, "10.0.0.5", "1-1"))
+
+    def test_disconnect_detaches_only_the_requested_vhci_port(self):
+        mod = self.mod
+        self.vhci.ports[1] = ("10.0.0.5", "1-1")
+        self.vhci.ports[2] = ("10.0.0.5", "1-2")
+        self.vhci.write()
+        with mock.patch("builtins.print"):
+            self.assertTrue(mod.disconnect_remote_device("2"))
+        detached = [c for c in self.vhci.calls if c[1:2] == ["detach"]]
+        self.assertEqual([c[-1] for c in detached], ["2"])
+        self.assertEqual(self.vhci.ports[1], ("10.0.0.5", "1-1"))
+        self.assertIsNone(self.vhci.ports[2])
+
+    def test_already_attached_through_custom_tcp_port_reports_vhci_port(self):
+        mod = self.mod
+        self.vhci.ports[1] = ("10.0.0.5", "1-1")
+        self.vhci.write()
+        custom = self.vhci.usbip_port_output().replace(":3240/", ":13240/")
+        with mock.patch.object(self.vhci, "usbip_port_output", return_value=custom):
+            entries, err = mod.read_client_ports()
+            self.assertIsNone(err)
+            self.assertEqual([(e["port"], e["tcp_port"]) for e in entries], [("1", 13240)])
+            self.assertEqual(mod.attach_remote_device("10.0.0.5", "1-1", tcp_port=13240),
+                             (True, "already attached on port 1"))
+        self.assertEqual(self.vhci.attach_calls(), [])
+
     def test_signal_parsing_checks_logind_sender(self):
         mod = self.mod
         g = mod.ClientSleepGuard(log=self.log)

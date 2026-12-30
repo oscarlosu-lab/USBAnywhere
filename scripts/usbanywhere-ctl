@@ -2986,7 +2986,7 @@ def _is_loopback_ip(ip):
 def _same_remote(entry, ip, busid, port=None):
     if entry.get("ip", "").lower() != ip.lower() or entry.get("busid", "") != busid:
         return False
-    entry_port = entry.get("port")
+    entry_port = entry.get("tcp_port")
     if port is not None and entry_port is not None:
         return int(entry_port) == int(port)
     return True
@@ -3119,7 +3119,7 @@ def connect_remote_device(server_ip, busid):
     return ok
 
 def parse_client_ports(port_output):
-    """Parse 'usbip port' output into list of dicts: [{'port': '00', 'ip': '...', 'busid': '...', 'desc': '...'}]."""
+    """Parse 'usbip port' output into list of dicts: [{'port': '0', 'tcp_port': 3240, 'ip': '...', 'busid': '...', 'desc': '...'}]."""
     entries = []
     cur = None
     for line in (port_output or "").splitlines():
@@ -3127,13 +3127,13 @@ def parse_client_ports(port_output):
         if m_port:
             if cur:
                 entries.append(cur)
-            cur = {"port": str(int(m_port.group(1))), "ip": "", "busid": "", "desc": line.strip()}
+            cur = {"port": str(int(m_port.group(1))), "tcp_port": None, "ip": "", "busid": "", "desc": line.strip()}
             continue
         if cur:
             m_url = re.search(r"usbip://([a-zA-Z0-9.\-_]+):(\d+)/(\d+-[\d.]+)", line)
             if m_url:
                 cur["ip"] = m_url.group(1)
-                cur["port"] = int(m_url.group(2))
+                cur["tcp_port"] = int(m_url.group(2))  # remote TCP port; "port" stays the vhci port
                 cur["busid"] = m_url.group(3)
             else:
                 m_bus = re.search(r"busid\s+(\d+-[\d.]+)", line, re.IGNORECASE)
