@@ -35,11 +35,11 @@ public class KernelFeaturesTests
     [Fact]
     public void BuildPluginPayload_WritesSerialAtExpectedAbiOffsets()
     {
-        byte[] p981 = VhciNativeClient.BuildPluginPayload("192.168.1.50", "2-1", wskEvents: true, serial: "SER981", abi: VhciAbiVersion.V0981);
+        byte[] p981 = VhciNativeClient.BuildPluginPayload("192.0.2.50", "2-1", wskEvents: true, serial: "SER981", abi: VhciAbiVersion.V0981);
         Assert.Equal("SER981", Encoding.ASCII.GetString(p981, 0x450, 6));
         Assert.Equal(1, p981[0x460]);
 
-        byte[] p982 = VhciNativeClient.BuildPluginPayload("192.168.1.50", "2-1", wskEvents: false, serial: "SER982", abi: VhciAbiVersion.V0982);
+        byte[] p982 = VhciNativeClient.BuildPluginPayload("192.0.2.50", "2-1", wskEvents: false, serial: "SER982", abi: VhciAbiVersion.V0982);
         Assert.Equal("SER982", Encoding.ASCII.GetString(p982, 0x44D, 6));
         Assert.Equal(0, p982[0x45D]);
     }
@@ -51,7 +51,7 @@ public class KernelFeaturesTests
     {
         var input = new[]
         {
-            new VhciPersistentDevice("192.168.1.50", "3240", "2-1", "CAM001", "low-latency", AttachOnce: false),
+            new VhciPersistentDevice("192.0.2.50", "3240", "2-1", "CAM001", "low-latency", AttachOnce: false),
             new VhciPersistentDevice("10.0.0.5", "3240", "1-3", "", "zero-copy", AttachOnce: false)
         };
         byte[] raw = VhciNativeClient.BuildPersistentMultiSz(input, abi);
@@ -63,7 +63,7 @@ public class KernelFeaturesTests
         }
         var parsed = VhciNativeClient.ParsePersistentMultiSz(raw);
         Assert.Equal(2, parsed.Count);
-        Assert.Equal("192.168.1.50", parsed[0].Host);
+        Assert.Equal("192.0.2.50", parsed[0].Host);
         Assert.Equal("2-1", parsed[0].BusId);
         Assert.Equal("CAM001", parsed[0].Serial);
         Assert.Equal("low-latency", parsed[0].ReceiveMode);

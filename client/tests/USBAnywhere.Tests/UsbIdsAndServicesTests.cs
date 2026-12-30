@@ -84,7 +84,7 @@ public class UsbIdsAndServicesTests
         var now = new DateTime(2026, 11, 11, 12, 0, 0, DateTimeKind.Utc);
         var dev = new MonitoredDevice
         {
-            ServerIP = "192.168.1.50",
+            ServerIP = "192.0.2.50",
             BusId = "1-1.3",
             AutoReconnect = true,
             IsConnected = false,
@@ -141,7 +141,7 @@ public class UsbIdsAndServicesTests
             var favorites = new FavoritesService(cfg, new StubUsbipService());
 
             var res = favorites.AddFavorite(
-                "192.168.1.50",
+                "192.0.2.50",
                 "1-1",
                 "Sony Interactive Entertainment DualSense Edge Wireless Controller",
                 autoConnect: true,
@@ -183,8 +183,8 @@ public class UsbIdsAndServicesTests
     {
         using var monitor = new ConnectionMonitorService(new StubUsbipService(), new StubFavoritesService());
 
-        monitor.AddDevice("192.168.1.50", "1-1", autoReconnect: true, receiveMode: "low-latency", initiallyConnected: false);
-        var monitored = monitor.GetMonitoredDevice("192.168.1.50", "1-1");
+        monitor.AddDevice("192.0.2.50", "1-1", autoReconnect: true, receiveMode: "low-latency", initiallyConnected: false);
+        var monitored = monitor.GetMonitoredDevice("192.0.2.50", "1-1");
 
         Assert.NotNull(monitored);
         Assert.False(monitored.IsConnected);
@@ -222,13 +222,13 @@ public class UsbIdsAndServicesTests
         Assert.Equal(8u, System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(plugout.AsSpan(0, 4)));
         Assert.Equal(3, System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(plugout.AsSpan(4, 4)));
 
-        var p981 = VhciNativeClient.BuildPluginPayload("192.168.1.50", "1-1.3", wskEvents: true, abi: VhciAbiVersion.V0981);
+        var p981 = VhciNativeClient.BuildPluginPayload("192.0.2.50", "1-1.3", wskEvents: true, abi: VhciAbiVersion.V0981);
         Assert.Equal(1124, p981.Length);
         Assert.Equal(1124u, System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(p981.AsSpan(0, 4)));
         Assert.Equal((byte)1, p981[0x460]);
         Assert.StartsWith("1-1.3\0", System.Text.Encoding.ASCII.GetString(p981, 0x00C, 32));
         Assert.StartsWith("3240\0", System.Text.Encoding.ASCII.GetString(p981, 0x02C, 32));
-        Assert.StartsWith("192.168.1.50\0", System.Text.Encoding.ASCII.GetString(p981, 0x04C, 32));
+        Assert.StartsWith("192.0.2.50\0", System.Text.Encoding.ASCII.GetString(p981, 0x04C, 32));
 
         var p982 = VhciNativeClient.BuildPluginPayload("10.0.0.5", "2-1", wskEvents: false, serial: "ABC123", abi: VhciAbiVersion.V0982);
         Assert.Equal(1120, p982.Length);
@@ -254,7 +254,7 @@ public class UsbIdsAndServicesTests
         System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(rec.Slice(0, 4), 2);
         System.Text.Encoding.ASCII.GetBytes("1-1.3\0").CopyTo(rec.Slice(0x008));
         System.Text.Encoding.ASCII.GetBytes("3240\0").CopyTo(rec.Slice(0x028));
-        System.Text.Encoding.ASCII.GetBytes("192.168.1.99\0").CopyTo(rec.Slice(0x048));
+        System.Text.Encoding.ASCII.GetBytes("192.0.2.99\0").CopyTo(rec.Slice(0x048));
 
         if (abi == VhciAbiVersion.V0981)
         {
@@ -279,7 +279,7 @@ public class UsbIdsAndServicesTests
         var dev = Assert.Single(devices);
         Assert.Equal(2, dev.Port);
         Assert.Equal("1-1.3", dev.BusId);
-        Assert.Equal("192.168.1.99", dev.ServerIP);
+        Assert.Equal("192.0.2.99", dev.ServerIP);
         Assert.Equal("046d", dev.VendorId);
         Assert.Equal("c52b", dev.ProductId);
         Assert.Contains("Unifying Receiver", dev.Description);
@@ -305,7 +305,7 @@ public class UsbIdsAndServicesTests
         Assert.Equal(VhciDeviceState.Plugged, evt.State);
         Assert.Equal(42u, evt.SourceId);
         Assert.Equal(abi == VhciAbiVersion.V0981 ? "low-latency" : "zero-copy", evt.ReceiveMode);
-        Assert.Equal("192.168.1.99", evt.Device.ServerIP);
+        Assert.Equal("192.0.2.99", evt.Device.ServerIP);
         Assert.Equal("1-1.3", evt.Device.BusId);
     }
 
@@ -361,18 +361,18 @@ public class UsbIdsAndServicesTests
             var favSvc = new FavoritesService(
                 cfg,
                 usbip,
-                (host, _) => Task.FromResult(new[] { System.Net.IPAddress.Parse("192.168.1.99") }));
+                (host, _) => Task.FromResult(new[] { System.Net.IPAddress.Parse("192.0.2.99") }));
 
-            favSvc.AddFavorite("192.168.1.50", "1-2", "Logitech Wheel", true, "low-latency", "046d:c266", serverHostname: "simrig.local");
+            favSvc.AddFavorite("192.0.2.50", "1-2", "Logitech Wheel", true, "low-latency", "046d:c266", serverHostname: "simrig.local");
             var fav = favSvc.GetFavorites().Single();
 
             var (ip, busId, changed) = await favSvc.ResolveFavoriteTargetAsync(fav);
             Assert.True(changed);
-            Assert.Equal("192.168.1.99", ip);
+            Assert.Equal("192.0.2.99", ip);
             Assert.Equal("1-4", busId);
 
             var persisted = favSvc.GetFavorites().Single();
-            Assert.Equal("192.168.1.99", persisted.ServerIP);
+            Assert.Equal("192.0.2.99", persisted.ServerIP);
             Assert.Equal("1-4", persisted.BusId);
         }
         finally
@@ -391,7 +391,7 @@ public class UsbIdsAndServicesTests
             var cfg = new ConfigService(new StubEnvironmentService(tmp), new StubLoggerService());
             var usbip = new AmbiguousMockUsbipService();
             var favSvc = new FavoritesService(cfg, usbip);
-            favSvc.AddFavorite("192.168.1.99", "1-9", "Generic Dongle", true, "low-latency", "1234:5678");
+            favSvc.AddFavorite("192.0.2.99", "1-9", "Generic Dongle", true, "low-latency", "1234:5678");
             var fav = favSvc.GetFavorites().Single();
 
             var (ip, busId, changed) = await favSvc.ResolveFavoriteTargetAsync(fav);
@@ -415,7 +415,7 @@ public class UsbIdsAndServicesTests
             isDoctor: true,
             version: "3.5.0",
             driver: new DriverStatus { Installed = true, Status = "OK" },
-            connected: new List<ConnectedDevice> { new() { Port = 0, ServerIP = "192.168.1.10", BusId = "1-1" } },
+            connected: new List<ConnectedDevice> { new() { Port = 0, ServerIP = "192.0.2.10", BusId = "1-1" } },
             favoritesCount: 2,
             autoDetachOnSleep: true,
             isPortableOs: false);
@@ -430,7 +430,7 @@ public class UsbIdsAndServicesTests
     {
         public Task<List<UsbDevice>> ListRemoteDevicesAsync(string ip, CancellationToken ct = default)
         {
-            if (ip == "192.168.1.99")
+            if (ip == "192.0.2.99")
             {
                 return Task.FromResult(new List<UsbDevice>
                 {

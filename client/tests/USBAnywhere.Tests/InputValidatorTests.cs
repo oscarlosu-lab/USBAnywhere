@@ -6,7 +6,7 @@ namespace USBAnywhere.Tests;
 public class InputValidatorTests
 {
     [Theory]
-    [InlineData("192.168.1.10")]
+    [InlineData("192.0.2.10")]
     [InlineData("10.0.0.1")]
     [InlineData("::1")]
     [InlineData("raspberrypi")]

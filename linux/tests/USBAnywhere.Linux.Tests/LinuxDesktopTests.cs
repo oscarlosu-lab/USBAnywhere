@@ -80,7 +80,7 @@ public sealed class LinuxDesktopTests : IDisposable
     public void BuildCommandSpec_RejectsControlCharacterInjection()
     {
         Assert.Throws<ArgumentException>(() =>
-            LinuxPrivilegeRunner.BuildCommandSpec("/usr/local/bin/usbanywhere-ctl", ["connect", "192.168.1.10\nrm -rf /", "1-1"], true, false));
+            LinuxPrivilegeRunner.BuildCommandSpec("/usr/local/bin/usbanywhere-ctl", ["connect", "192.0.2.10\nrm -rf /", "1-1"], true, false));
         Assert.Throws<ArgumentException>(() =>
             LinuxPrivilegeRunner.BuildCommandSpec("/usr/local/bin/usbanywhere-ctl", ["share", "1-1\0"], true, false));
     }

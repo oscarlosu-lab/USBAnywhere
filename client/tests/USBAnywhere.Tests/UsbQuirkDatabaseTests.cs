@@ -82,7 +82,7 @@ public class UsbQuirkDatabaseTests
     {
         var initialFav = new FavoriteDevice
         {
-            ServerIP = "192.168.1.41",
+            ServerIP = "192.0.2.41",
             BusId = "1-1",
             Description = "Laser CH340",
             HardwareId = "1a86:7523",
@@ -96,15 +96,15 @@ public class UsbQuirkDatabaseTests
 
         var remoteList = new List<UsbDevice>
         {
-            new() { ServerIP = "192.168.1.41", BusId = "1-1", HardwareId = "1a86:7523", Serial = "LASER-A", Description = "Laser CH340" },
-            new() { ServerIP = "192.168.1.41", BusId = "1-3", HardwareId = "1a86:7523", Serial = "LASER-B", Description = "Laser CH340" }
+            new() { ServerIP = "192.0.2.41", BusId = "1-1", HardwareId = "1a86:7523", Serial = "LASER-A", Description = "Laser CH340" },
+            new() { ServerIP = "192.0.2.41", BusId = "1-3", HardwareId = "1a86:7523", Serial = "LASER-B", Description = "Laser CH340" }
         };
 
         var fakeUsbip = new StubUsbipService(remoteList);
         var svc = new FavoritesService(fakeConfig, fakeUsbip);
 
         var (ip, busId, changed) = await svc.ResolveFavoriteTargetAsync(initialFav);
-        Assert.Equal("192.168.1.41", ip);
+        Assert.Equal("192.0.2.41", ip);
         Assert.Equal("1-3", busId);
         Assert.True(changed);
         Assert.Equal("1-3", fakeConfig.Load().Favorites[0].BusId);
@@ -137,7 +137,7 @@ public class UsbQuirkDatabaseTests
                 {
                     Port = 1,
                     BusId = "1-1",
-                    ServerIP = "192.168.1.41",
+                    ServerIP = "192.0.2.41",
                     VendorId = "046d",
                     ProductId = "c52b",
                     Serial = "SECRET-SERIAL-999",
@@ -161,7 +161,7 @@ public class UsbQuirkDatabaseTests
 
             using var reader = new StreamReader(fpEntry!.Open());
             string json = reader.ReadToEnd();
-            Assert.DoesNotContain("192.168.1.41", json, StringComparison.Ordinal);
+            Assert.DoesNotContain("192.0.2.41", json, StringComparison.Ordinal);
             Assert.DoesNotContain("SECRET-SERIAL-999", json, StringComparison.Ordinal);
 
             using var doc = JsonDocument.Parse(json);

@@ -23,13 +23,13 @@ public class KernelDiagnosticsRedactionTests
     [Fact]
     public void RedactSensitiveText_StripsPathsLanIpsTokensAndWebhooks()
     {
-        string raw = @"Log from C:\Users\alice\AppData\Roaming\app and C:/Users/carol/tmp and /home/bob/data at 192.168.1.47 / 10.0.0.5 / fe80::1 Authorization: Bearer SECRET_JWT token=SECRET123 api_key=KEY456 user@example.com AA:BB:CC:DD:EE:FF webhook=https://hooks.example.com/abc";
+        string raw = @"Log from C:\Users\alice\AppData\Roaming\app and C:/Users/carol/tmp and /home/bob/data at 192.168.0.47 / 10.0.0.5 / fe80::1 Authorization: Bearer SECRET_JWT token=SECRET123 api_key=KEY456 user@example.com AA:BB:CC:DD:EE:FF webhook=https://hooks.example.com/abc";
         string clean = KernelDiagnosticsService.RedactSensitiveText(raw);
 
         Assert.DoesNotContain("alice", clean);
         Assert.DoesNotContain("carol", clean);
         Assert.DoesNotContain("bob", clean);
-        Assert.DoesNotContain("192.168.1.47", clean);
+        Assert.DoesNotContain("192.168.0.47", clean);
         Assert.DoesNotContain("10.0.0.5", clean);
         Assert.DoesNotContain("fe80::1", clean);
         Assert.DoesNotContain("SECRET_JWT", clean);
@@ -54,7 +54,7 @@ public class KernelDiagnosticsRedactionTests
             new()
             {
                 Port = 1,
-                ServerIP = "192.168.1.50",
+                ServerIP = "192.168.0.50",
                 BusId = "1-2",
                 VendorId = "046d",
                 ProductId = "c52b",
@@ -70,13 +70,13 @@ public class KernelDiagnosticsRedactionTests
             driverStatusText: "INSTALADO",
             connectedDevices: connected,
             persistentDevices: null,
-            recentUiLogs: new[] { "Error contacting 192.168.1.50 token=XYZ999" });
+            recentUiLogs: new[] { "Error contacting 192.168.0.50 token=XYZ999" });
 
         Assert.Contains("# USBAnywhere Diagnostic Report", md);
         Assert.Contains("## Connected Devices (1)", md);
         Assert.Contains("****10", md);
         Assert.DoesNotContain("SN9876543210", md);
-        Assert.DoesNotContain("192.168.1.50", md);
+        Assert.DoesNotContain("192.168.0.50", md);
         Assert.DoesNotContain("alice", md);
         Assert.DoesNotContain("XYZ999", md);
     }
@@ -90,14 +90,14 @@ public class KernelDiagnosticsRedactionTests
         string outZip = System.IO.Path.Combine(tempRoot, "diag.zip");
         try
         {
-            System.IO.File.WriteAllText(logFile, @"Connecting 192.168.1.47 C:\Users\alice\logs Authorization: Bearer SECRET_JWT");
+            System.IO.File.WriteAllText(logFile, @"Connecting 192.168.0.47 C:\Users\alice\logs Authorization: Bearer SECRET_JWT");
             var connected = new List<ConnectedDevice>
             {
-                new() { Port = 1, ServerIP = "192.168.1.47", BusId = "1-2", VendorId = "046d", ProductId = "c52b", Serial = "SN9876543210", Description = "Test Device" }
+                new() { Port = 1, ServerIP = "192.168.0.47", BusId = "1-2", VendorId = "046d", ProductId = "c52b", Serial = "SN9876543210", Description = "Test Device" }
             };
             string created = KernelDiagnosticsService.ExportDiagnosticBundle(
                 outputZipPath: outZip,
-                recentUiLogs: new[] { @"UI 192.168.1.47 C:\Users\alice\ui Authorization: Bearer SECRET_JWT" },
+                recentUiLogs: new[] { @"UI 192.168.0.47 C:\Users\alice\ui Authorization: Bearer SECRET_JWT" },
                 connectedDevices: connected,
                 logsDirectory: tempRoot,
                 appVersion: "4.0.0");
@@ -107,7 +107,7 @@ public class KernelDiagnosticsRedactionTests
             {
                 using var sr = new System.IO.StreamReader(zip.GetEntry(entryName)!.Open());
                 string content = sr.ReadToEnd();
-                Assert.DoesNotContain("192.168.1.47", content);
+                Assert.DoesNotContain("192.168.0.47", content);
                 Assert.DoesNotContain("alice", content);
                 Assert.DoesNotContain("SN9876543210", content);
                 Assert.DoesNotContain("SECRET_JWT", content);

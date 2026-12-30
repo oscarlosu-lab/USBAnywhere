@@ -30,30 +30,30 @@ public class Issue27And28Tests
     public void NetworkScanner_CidrSlash22_EnumeratesFull1022Hosts()
     {
         var cidr = NetworkScanner.BuildCidrFromInterface(
-            IPAddress.Parse("192.168.3.42"),
+            IPAddress.Parse("192.168.7.42"),
             IPAddress.Parse("255.255.252.0"));
 
-        Assert.Equal("192.168.3.42/22", cidr);
-        Assert.Equal("192.168.0.0/22", NetworkScanner.FormatCidrDisplay(cidr));
+        Assert.Equal("192.168.7.42/22", cidr);
+        Assert.Equal("192.168.4.0/22", NetworkScanner.FormatCidrDisplay(cidr));
 
         var hosts = NetworkScanner.EnumerateCandidateHosts(cidr);
         Assert.Equal(1022, hosts.Count);
-        Assert.Contains("192.168.0.100", hosts);
-        Assert.Contains("192.168.0.255", hosts);
-        Assert.Contains("192.168.1.0", hosts);
-        Assert.Contains("192.168.3.10", hosts);
-        Assert.DoesNotContain("192.168.0.0", hosts);
-        Assert.DoesNotContain("192.168.3.255", hosts);
+        Assert.Contains("192.168.4.100", hosts);
+        Assert.Contains("192.168.4.255", hosts);
+        Assert.Contains("192.168.5.0", hosts);
+        Assert.Contains("192.168.7.10", hosts);
+        Assert.DoesNotContain("192.168.4.0", hosts);
+        Assert.DoesNotContain("192.168.7.255", hosts);
     }
 
     [Fact]
     public void NetworkScanner_LegacyThreeOctetAndSmallSubnets_WorkCorrectly()
     {
-        Assert.Equal("192.168.1.0/24", NetworkScanner.FormatCidrDisplay("192.168.1"));
-        var legacyHosts = NetworkScanner.EnumerateCandidateHosts("192.168.1");
+        Assert.Equal("192.0.2.0/24", NetworkScanner.FormatCidrDisplay("192.0.2"));
+        var legacyHosts = NetworkScanner.EnumerateCandidateHosts("192.0.2");
         Assert.Equal(254, legacyHosts.Count);
-        Assert.Equal("192.168.1.1", legacyHosts[0]);
-        Assert.Equal("192.168.1.254", legacyHosts[^1]);
+        Assert.Equal("192.0.2.1", legacyHosts[0]);
+        Assert.Equal("192.0.2.254", legacyHosts[^1]);
 
         var slash25 = NetworkScanner.EnumerateCandidateHosts("10.0.5.200/25");
         Assert.Equal(126, slash25.Count);

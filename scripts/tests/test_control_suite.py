@@ -71,11 +71,11 @@ class TestControlSuite(unittest.TestCase):
 
     def test_sudo_rerun_uses_explicit_subcommand(self):
         mod = _load_ctl_module()
-        cmd = mod.build_sudo_command("connect", "192.168.1.2", "1-1")
+        cmd = mod.build_sudo_command("connect", "192.0.2.2", "1-1")
         self.assertEqual(cmd[0], "sudo")
         self.assertEqual(cmd[1], sys.executable)
         self.assertEqual(os.path.realpath(cmd[2]), os.path.realpath(SCRIPT_PATH))
-        self.assertEqual(cmd[3:], ["connect", "192.168.1.2", "1-1"])
+        self.assertEqual(cmd[3:], ["connect", "192.0.2.2", "1-1"])
 
     def test_rerun_with_sudo_has_no_timeout_and_handles_ctrl_c(self):
         mod = _load_ctl_module()
@@ -92,7 +92,7 @@ class TestControlSuite(unittest.TestCase):
     def test_privileged_actions_rerun_with_their_own_arguments(self):
         mod = _load_ctl_module()
         cases = [
-            (lambda: mod.connect_remote_device(" 192.168.1.2 ", "1-1"), ("connect", "192.168.1.2", "1-1")),
+            (lambda: mod.connect_remote_device(" 192.0.2.2 ", "1-1"), ("connect", "192.0.2.2", "1-1")),
             (lambda: mod.disconnect_remote_device("3"), ("disconnect", "3")),
             (lambda: mod.unshare_device("1-2"), ("unshare", "1-2")),
             (lambda: mod.start_service(), ("start",)),
@@ -119,15 +119,15 @@ class TestControlSuite(unittest.TestCase):
              mock.patch.object(mod, "run_cmd_result", side_effect=fake_result), \
              mock.patch.object(mod, "send_control_command", return_value=None), \
              mock.patch.object(mod.shutil, "which", return_value="/usr/sbin/usbip"):
-            self.assertFalse(mod.connect_remote_device("192.168.1.2", "1-1"))
+            self.assertFalse(mod.connect_remote_device("192.0.2.2", "1-1"))
 
     def test_choose_item_by_number_text_and_cancel(self):
         mod = _load_ctl_module()
-        items = ["192.168.1.2", "192.168.1.3"]
+        items = ["192.0.2.2", "192.0.2.3"]
         with mock.patch("builtins.input", side_effect=["2"]):
-            self.assertEqual(mod.choose_item("server", items, mod.is_valid_host, "an IP"), "192.168.1.3")
+            self.assertEqual(mod.choose_item("server", items, mod.is_valid_host, "an IP"), "192.0.2.3")
         with mock.patch("builtins.input", side_effect=["9", "1"]):
-            self.assertEqual(mod.choose_item("server", items, mod.is_valid_host, "an IP"), "192.168.1.2")
+            self.assertEqual(mod.choose_item("server", items, mod.is_valid_host, "an IP"), "192.0.2.2")
         with mock.patch("builtins.input", side_effect=["10.0.0.5"]):
             self.assertEqual(mod.choose_item("server", items, mod.is_valid_host, "an IP"), "10.0.0.5")
         for answer in (["q"], [""], KeyboardInterrupt, EOFError):
@@ -149,10 +149,10 @@ class TestControlSuite(unittest.TestCase):
              mock.patch.object(mod.os, "system"), \
              mock.patch.object(mod, "get_service_status", return_value={
                  "os": "Linux", "service_manager": "systemd", "running": False, "port_active": False}), \
-             mock.patch.object(mod, "get_lan_ip", return_value="192.168.1.10"), \
+             mock.patch.object(mod, "get_lan_ip", return_value="192.0.2.10"), \
              mock.patch.object(mod, "list_devices", return_value=[]), \
              mock.patch.object(mod, "get_attached_ports", return_value=([], None)), \
-             mock.patch.object(mod, "scan_network_servers", return_value=[("192.168.1.2", "host")]), \
+             mock.patch.object(mod, "scan_network_servers", return_value=[("192.0.2.2", "host")]), \
              mock.patch.object(mod, "list_remote_devices") as list_remote, \
              mock.patch.object(mod, "connect_remote_device") as connect:
             mod.render_dashboard("both")
@@ -166,7 +166,7 @@ class TestControlSuite(unittest.TestCase):
              mock.patch.object(mod.os, "system"), \
              mock.patch.object(mod, "get_service_status", return_value={
                  "os": "Linux", "service_manager": "systemd", "running": False, "port_active": False}), \
-             mock.patch.object(mod, "get_lan_ip", return_value="192.168.1.10"), \
+             mock.patch.object(mod, "get_lan_ip", return_value="192.0.2.10"), \
              mock.patch.object(mod, "list_devices", return_value=["  1-1    : Mouse (046d:c077)"]), \
              mock.patch.object(mod, "get_attached_ports", return_value=([], None)), \
              mock.patch.object(mod, "share_device") as share, \
@@ -371,20 +371,20 @@ class TestClientSleepGuard(unittest.TestCase):
 
     def test_suspend_detaches_verifies_and_records_state(self):
         mod = self.mod
-        self.vhci.ports[0] = ("192.168.1.50", "1-1.4")
+        self.vhci.ports[0] = ("192.0.2.50", "1-1.4")
         self.vhci.write()
         g = mod.ClientSleepGuard(log=self.log)
         with mock.patch.object(g, "release_inhibitor") as rel:
             g.on_prepare_sleep()
         rel.assert_called_once()
         self.assertIsNone(self.vhci.ports[0])
-        self.assertEqual(mod.load_client_state(), [{"ip": "192.168.1.50", "busid": "1-1.4"}])
+        self.assertEqual(mod.load_client_state(), [{"ip": "192.0.2.50", "busid": "1-1.4"}])
         self.assertTrue(any("Ready for sleep" in m for _, m in self.logs), self.logs)
-        mod.send_control_command.assert_any_call("192.168.1.50", "UNBIND 1-1.4", timeout=mock.ANY)
+        mod.send_control_command.assert_any_call("192.0.2.50", "UNBIND 1-1.4", timeout=mock.ANY)
 
     def test_suspend_reports_port_not_released(self):
         mod = self.mod
-        self.vhci.ports[1] = ("192.168.1.50", "1-1.4")
+        self.vhci.ports[1] = ("192.0.2.50", "1-1.4")
         self.vhci.stuck = {1}
         self.vhci.write()
         with mock.patch.object(mod, "GUARD_SLEEP_BUDGET", 0.8):
@@ -397,7 +397,7 @@ class TestClientSleepGuard(unittest.TestCase):
 
     def test_aborted_suspend_restores_and_skips_duplicates(self):
         mod = self.mod
-        self.vhci.ports[0] = ("192.168.1.50", "1-1.4")
+        self.vhci.ports[0] = ("192.0.2.50", "1-1.4")
         self.vhci.write()
         g = mod.ClientSleepGuard(log=self.log)
         with mock.patch.object(g, "release_inhibitor"), mock.patch.object(g, "take_inhibitor") as take:
@@ -406,17 +406,17 @@ class TestClientSleepGuard(unittest.TestCase):
             g.restore_thread.join(10)
         take.assert_called_once()
         self.assertEqual(mod.load_client_state(), [])
-        self.assertEqual(self.vhci.ports[0], ("192.168.1.50", "1-1.4"))
-        self.assertTrue(any("Restored 192.168.1.50/1-1.4" in m for _, m in self.logs), self.logs)
+        self.assertEqual(self.vhci.ports[0], ("192.0.2.50", "1-1.4"))
+        self.assertTrue(any("Restored 192.0.2.50/1-1.4" in m for _, m in self.logs), self.logs)
         # A second restore with the device already attached does not attach it twice
-        mod.save_client_state([{"ip": "192.168.1.50", "busid": "1-1.4"}])
+        mod.save_client_state([{"ip": "192.0.2.50", "busid": "1-1.4"}])
         g.restore_loop(mod.threading.Event())
         self.assertEqual(len(self.vhci.attach_calls()), 1)
         self.assertEqual(mod.load_client_state(), [])
 
     def test_restore_waits_for_server_and_forces_rebind(self):
         mod = self.mod
-        mod.save_client_state([{"ip": "192.168.1.50", "busid": "1-1.4"}])
+        mod.save_client_state([{"ip": "192.0.2.50", "busid": "1-1.4"}])
         reach = iter([False, False, True, True, True])
         results = iter([(False, "attach failed: busy"), (True, "verified on vhci port 0")])
         g = mod.ClientSleepGuard(log=self.log)
@@ -425,12 +425,12 @@ class TestClientSleepGuard(unittest.TestCase):
              mock.patch.object(mod, "GUARD_FORCE_REBIND_AFTER", 0), \
              mock.patch.object(g, "force_rebind") as rebind:
             g.restore_loop(mod.threading.Event(), max_delay=0.01)
-        rebind.assert_called_once_with("192.168.1.50", "1-1.4")
+        rebind.assert_called_once_with("192.0.2.50", "1-1.4")
         self.assertEqual(mod.load_client_state(), [])
 
     def test_restore_gives_up_and_logs(self):
         mod = self.mod
-        mod.save_client_state([{"ip": "192.168.1.50", "busid": "1-1.4"}])
+        mod.save_client_state([{"ip": "192.0.2.50", "busid": "1-1.4"}])
         g = mod.ClientSleepGuard(log=self.log)
         with mock.patch.object(mod, "tcp_reachable", return_value=False):
             g.restore_loop(mod.threading.Event(), window=0.05, max_delay=0.01)
@@ -439,16 +439,16 @@ class TestClientSleepGuard(unittest.TestCase):
 
     def test_manual_disconnect_cancels_pending_restore(self):
         mod = self.mod
-        mod.save_client_state([{"ip": "192.168.1.50", "busid": "1-1.4"}, {"ip": "192.168.1.50", "busid": "1-2"}])
+        mod.save_client_state([{"ip": "192.0.2.50", "busid": "1-1.4"}, {"ip": "192.0.2.50", "busid": "1-2"}])
         with mock.patch("builtins.print"):
             self.assertTrue(mod.disconnect_remote_device("1-1.4"))
-        self.assertEqual(mod.load_client_state(), [{"ip": "192.168.1.50", "busid": "1-2"}])
+        self.assertEqual(mod.load_client_state(), [{"ip": "192.0.2.50", "busid": "1-2"}])
 
     def test_connect_verifies_and_rejects_duplicate(self):
         mod = self.mod
         with mock.patch("builtins.print"):
-            self.assertTrue(mod.connect_remote_device("192.168.1.50", "1-1.4"))
-            self.assertTrue(mod.connect_remote_device("192.168.1.50", "1-1.4"))
+            self.assertTrue(mod.connect_remote_device("192.0.2.50", "1-1.4"))
+            self.assertTrue(mod.connect_remote_device("192.0.2.50", "1-1.4"))
         self.assertEqual(len(self.vhci.attach_calls()), 1)
 
     def test_connect_fails_when_port_never_appears(self):
@@ -462,7 +462,7 @@ class TestClientSleepGuard(unittest.TestCase):
             return real(cmd, timeout)
 
         with mock.patch.object(mod, "run_bounded", side_effect=no_port):
-            ok, msg = mod.attach_remote_device("192.168.1.50", "1-1.4", verify_timeout=0.3)
+            ok, msg = mod.attach_remote_device("192.0.2.50", "1-1.4", verify_timeout=0.3)
         self.assertFalse(ok)
         self.assertIn("no vhci port", msg)
 
@@ -533,7 +533,7 @@ class TestClientSleepGuard(unittest.TestCase):
              mock.patch.object(mod, "DashboardGuard", return_value=temp), \
              mock.patch.object(mod, "get_service_status", return_value={
                  "os": "Linux", "service_manager": "systemd", "running": False, "port_active": False}), \
-             mock.patch.object(mod, "get_lan_ip", return_value="192.168.1.10"), \
+             mock.patch.object(mod, "get_lan_ip", return_value="192.0.2.10"), \
              mock.patch.object(mod, "get_attached_ports", return_value=([], None)), \
              mock.patch.object(mod, "run_cmd", return_value="inactive"), \
              mock.patch.object(mod, "SYSTEMD_UNIT_DIR", self.tmp.name), \
