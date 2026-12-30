@@ -6,12 +6,14 @@ public sealed class AsyncRelayCommand : ICommand
 {
     private readonly Func<Task> _executeAsync;
     private readonly Func<bool>? _canExecute;
+    private readonly Action<Exception>? _onError;
     private int _isRunning;
 
-    public AsyncRelayCommand(Func<Task> executeAsync, Func<bool>? canExecute = null)
+    public AsyncRelayCommand(Func<Task> executeAsync, Func<bool>? canExecute = null, Action<Exception>? onError = null)
     {
         _executeAsync = executeAsync ?? throw new ArgumentNullException(nameof(executeAsync));
         _canExecute = canExecute;
+        _onError = onError;
     }
 
     public AsyncRelayCommand(Action execute, Func<bool>? canExecute = null)
@@ -30,7 +32,14 @@ public sealed class AsyncRelayCommand : ICommand
 
     public async void Execute(object? parameter)
     {
-        await ExecuteAsync();
+        try
+        {
+            await ExecuteAsync();
+        }
+        catch (Exception ex)
+        {
+            _onError?.Invoke(ex);
+        }
     }
 
     public async Task ExecuteAsync()

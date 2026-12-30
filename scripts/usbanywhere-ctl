@@ -2974,8 +2974,22 @@ def save_client_state(devices):
     except Exception:
         return False
 
-def _same_remote(entry, ip, busid):
-    return entry.get("ip", "").lower() == ip.lower() and entry.get("busid", "") == busid
+def _is_loopback_ip(ip):
+    raw = (ip or "").strip().strip("[]")
+    if raw.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(raw).is_loopback
+    except ValueError:
+        return False
+
+def _same_remote(entry, ip, busid, port=None):
+    if entry.get("ip", "").lower() != ip.lower() or entry.get("busid", "") != busid:
+        return False
+    entry_port = entry.get("port")
+    if port is not None and entry_port is not None:
+        return int(entry_port) == int(port)
+    return True
 
 def detach_client_ports(entries, deadline):
     """
@@ -3027,7 +3041,7 @@ def attach_remote_device(ip, busid, attach_timeout=10.0, verify_timeout=5.0, tcp
     if err:
         return False, f"cannot check attached ports: {err}"
     for e in entries:
-        if _same_remote(e, ip, busid):
+        if _same_remote(e, ip, busid, target_port):
             if e.get("state") == VHCI_ST_ERROR:
                 detach_client_ports([e], time.monotonic() + 3)
                 break
@@ -3042,7 +3056,7 @@ def attach_remote_device(ip, busid, attach_timeout=10.0, verify_timeout=5.0, tcp
         return False, f"could not load vhci_hcd kernel module: {merr or f'exit code {rc}'}"
 
     notes = []
-    is_loopback_bridge = ip in ("127.0.0.1", "::1", "localhost") and target_port != PORT
+    is_loopback_bridge = _is_loopback_ip(ip) and int(target_port) != PORT
     bind_resp = None if is_loopback_bridge else send_control_command(ip, f"BIND {busid}", timeout=2.0)
     if isinstance(bind_resp, dict):
         st = (bind_resp.get("status") or "").upper()
@@ -3067,7 +3081,7 @@ def attach_remote_device(ip, busid, attach_timeout=10.0, verify_timeout=5.0, tcp
     deadline = time.monotonic() + verify_timeout
     while True:
         entries, err = read_client_ports()
-        match = [e for e in entries if _same_remote(e, ip, busid) and e.get("state") == VHCI_ST_USED]
+        match = [e for e in entries if _same_remote(e, ip, busid, target_port) and e.get("state") == VHCI_ST_USED]
         if match:
             notes.append(f"verified on vhci port {match[0]['port']}")
             return True, "; ".join(notes)
@@ -3116,10 +3130,11 @@ def parse_client_ports(port_output):
             cur = {"port": str(int(m_port.group(1))), "ip": "", "busid": "", "desc": line.strip()}
             continue
         if cur:
-            m_url = re.search(r"usbip://([a-zA-Z0-9.\-_]+):\d+/(\d+-[\d.]+)", line)
+            m_url = re.search(r"usbip://([a-zA-Z0-9.\-_]+):(\d+)/(\d+-[\d.]+)", line)
             if m_url:
                 cur["ip"] = m_url.group(1)
-                cur["busid"] = m_url.group(2)
+                cur["port"] = int(m_url.group(2))
+                cur["busid"] = m_url.group(3)
             else:
                 m_bus = re.search(r"busid\s+(\d+-[\d.]+)", line, re.IGNORECASE)
                 if m_bus and not cur["busid"]:
@@ -3181,7 +3196,7 @@ def _disconnect_locked(target):
         if int(tgt) in _occupied_ports(status):
             matched = [{"port": tgt_port, "ip": "", "busid": "", "desc": ""}]
     for e in matched:
-        keep = [d for d in keep if not _same_remote(e, d["ip"], d["busid"])]
+        keep = [d for d in keep if not _same_remote(e, d["ip"], d["busid"], d.get("port"))]
     if len(keep) != len(pending):
         save_client_state(keep)
         for d in pending:

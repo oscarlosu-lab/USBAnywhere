@@ -557,6 +557,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             StatusMessage = $"{host}: {RemoteDevices.Count} remote device(s)";
             AppendLog(StatusMessage);
         }
+        catch (Exception ex)
+        {
+            StatusMessage = ex.Message;
+            AppendLog($"Query error for {host}: {ex.Message}");
+        }
         finally
         {
             IsBusy = false;
@@ -583,6 +588,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             AppendLog(StatusMessage);
             await RefreshAttachedPortsAsync();
         }
+        catch (Exception ex)
+        {
+            StatusMessage = ex.Message;
+            AppendLog($"Attach error for {busId} ({host}): {ex.Message}");
+        }
         finally
         {
             IsBusy = false;
@@ -604,6 +614,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             StatusMessage = res.Success ? $"Disconnected port {port}" : (res.Error ?? "Detach failed");
             AppendLog(StatusMessage);
             await RefreshAttachedPortsAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = ex.Message;
+            AppendLog($"Operation error: {ex.Message}");
         }
         finally
         {
@@ -930,6 +945,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             MtlsStatusMessage = $"{res.Protocol} OK ({res.DeviceCount})";
             StatusMessage = $"Paired (mTLS) with {bareHost}:{tlsPort}";
             AppendLog(StatusMessage);
+        }
+        catch (Exception ex)
+        {
+            MtlsStatusMessage = ex.Message;
+            StatusMessage = ex.Message;
+            AppendLog($"mTLS pair error for {bareHost}:{tlsPort}: {ex.Message}");
         }
         finally
         {

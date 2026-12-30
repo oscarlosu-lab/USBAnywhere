@@ -129,6 +129,36 @@ public static class SecureClientIdentity
         return chain.Build(cert) && chain.ChainElements.Count == 1;
     }
 
+
+    /// <summary>
+    /// Verifies structural and public-key integrity of the PC's own stored leaf certificate
+    /// WITHOUT checking wall-clock validity dates, preventing silent key rotation on clock skew or expiry.
+    /// </summary>
+    internal static bool VerifyStoredOwnLeaf(X509Certificate2? leaf, ECDsa? privateKey)
+    {
+        if (leaf == null || privateKey == null) return false;
+        if (!leaf.SubjectName.RawData.AsSpan().SequenceEqual(leaf.IssuerName.RawData)) return false;
+        if (!string.Equals(leaf.SignatureAlgorithm.Value, EcdsaWithSha256Oid, StringComparison.Ordinal)) return false;
+
+        using var leafPub = leaf.GetECDsaPublicKey();
+        if (leafPub == null) return false;
+        var leafParams = leafPub.ExportParameters(false);
+        var keyParams = privateKey.ExportParameters(false);
+        if (!string.Equals(leafParams.Curve.Oid?.Value, NistP256Oid, StringComparison.Ordinal)) return false;
+        if (!string.Equals(keyParams.Curve.Oid?.Value, NistP256Oid, StringComparison.Ordinal)) return false;
+        if (leafParams.Q.X == null || leafParams.Q.Y == null || keyParams.Q.X == null || keyParams.Q.Y == null) return false;
+        if (!CryptographicOperations.FixedTimeEquals(leafParams.Q.X, keyParams.Q.X)) return false;
+        if (!CryptographicOperations.FixedTimeEquals(leafParams.Q.Y, keyParams.Q.Y)) return false;
+
+        if (leaf.Extensions.OfType<X509BasicConstraintsExtension>().Any(e => e.CertificateAuthority)) return false;
+        var ku = leaf.Extensions.OfType<X509KeyUsageExtension>().SingleOrDefault();
+        if (ku != null && !ku.KeyUsages.HasFlag(X509KeyUsageFlags.DigitalSignature)) return false;
+        var eku = leaf.Extensions.OfType<X509EnhancedKeyUsageExtension>().SingleOrDefault()?.EnhancedKeyUsages;
+        if (eku == null || eku.Count != 1 || !string.Equals(eku[0].Value, ClientAuthOid, StringComparison.Ordinal)) return false;
+
+        return true;
+    }
+
     public static X509Certificate2 GetOrCreateIdentity(string? storageDir = null, string? keyName = null)
     {
         lock (Sync)
@@ -178,25 +208,14 @@ public static class SecureClientIdentity
 
         if (!forceRotate && File.Exists(certPath) && CngKey.Exists(keyName))
         {
-            try
-            {
-                using var existingKey = CngKey.Open(keyName);
-                if (existingKey.ExportPolicy != CngExportPolicies.None)
-                    throw new AuthenticationException("Unexpected client key export policy.");
-                using var leaf = X509CertificateLoader.LoadCertificateFromFile(certPath);
-                var pin = ComputeFingerprint(leaf);
-                if (VerifyPeerLeafCertificate(leaf, pin, ClientAuthOid))
-                {
-                    var ecdsa = new ECDsaCng(existingKey);
-                    return leaf.CopyWithPrivateKey(ecdsa);
-                }
-            }
-            catch
-            {
-                // Regenerate cleanly if stored leaf/key pair is corrupted or expired.
-                DeleteKeyIfExists(keyName);
-                if (File.Exists(certPath)) File.Delete(certPath);
-            }
+            using var existingKey = CngKey.Open(keyName);
+            if (existingKey.ExportPolicy != CngExportPolicies.None)
+                throw new AuthenticationException("Unexpected client key export policy.");
+            using var leaf = X509CertificateLoader.LoadCertificateFromFile(certPath);
+            using var ecdsa = new ECDsaCng(existingKey);
+            if (!VerifyStoredOwnLeaf(leaf, ecdsa))
+                throw new CryptographicException("Stored client certificate does not match CNG key; rotate explicitly to re-pair.");
+            return leaf.CopyWithPrivateKey(ecdsa);
         }
 
         DeleteKeyIfExists(keyName);
@@ -218,7 +237,7 @@ public static class SecureClientIdentity
         }
 
         using var reopenedKey = CngKey.Open(keyName);
-        var reopenedSigner = new ECDsaCng(reopenedKey);
+        using var reopenedSigner = new ECDsaCng(reopenedKey);
         using var publicLeaf = X509CertificateLoader.LoadCertificateFromFile(certPath);
         return publicLeaf.CopyWithPrivateKey(reopenedSigner);
     }
@@ -237,22 +256,12 @@ public static class SecureClientIdentity
 
         if (!forceRotate && File.Exists(certPath) && File.Exists(keyPath))
         {
-            try
-            {
-                using var leaf = X509CertificateLoader.LoadCertificateFromFile(certPath);
-                var pin = ComputeFingerprint(leaf);
-                if (VerifyPeerLeafCertificate(leaf, pin, ClientAuthOid))
-                {
-                    var key = ECDsa.Create();
-                    key.ImportPkcs8PrivateKey(File.ReadAllBytes(keyPath), out _);
-                    return leaf.CopyWithPrivateKey(key);
-                }
-            }
-            catch
-            {
-                if (File.Exists(keyPath)) File.Delete(keyPath);
-                if (File.Exists(certPath)) File.Delete(certPath);
-            }
+            using var leaf = X509CertificateLoader.LoadCertificateFromFile(certPath);
+            using var key = ECDsa.Create();
+            key.ImportPkcs8PrivateKey(File.ReadAllBytes(keyPath), out _);
+            if (!VerifyStoredOwnLeaf(leaf, key))
+                throw new CryptographicException("Stored client certificate does not match private key; rotate explicitly to re-pair.");
+            return leaf.CopyWithPrivateKey(key);
         }
 
         using var createdKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -274,7 +283,7 @@ public static class SecureClientIdentity
             ks.Write(createdKey.ExportPkcs8PrivateKey());
         }
 
-        var reloadedKey = ECDsa.Create();
+        using var reloadedKey = ECDsa.Create();
         reloadedKey.ImportPkcs8PrivateKey(File.ReadAllBytes(keyPath), out _);
         using var publicLeaf = X509CertificateLoader.LoadCertificateFromFile(certPath);
         return publicLeaf.CopyWithPrivateKey(reloadedKey);

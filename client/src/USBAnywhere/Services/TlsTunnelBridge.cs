@@ -183,8 +183,9 @@ public sealed class TlsTunnelBridge : IDisposable
             await ReadExactlyAsync(ssl, hdr, hsCts.Token).ConfigureAwait(false);
             int version = (hdr[0] << 8) | hdr[1];
             int opCode = (hdr[2] << 8) | hdr[3];
+            int status = (hdr[4] << 24) | (hdr[5] << 16) | (hdr[6] << 8) | hdr[7];
             int devCount = (hdr[8] << 24) | (hdr[9] << 16) | (hdr[10] << 8) | hdr[11];
-            if (version != 0x0111 || opCode != 0x0005 || devCount < 0)
+            if (version != 0x0111 || opCode != 0x0005 || status != 0 || devCount < 0)
                 return (false, TlsFailureKind.TrustFailure, ssl.SslProtocol.ToString(), 0, "Unexpected USB/IP response over mTLS.");
 
             return (true, TlsFailureKind.None, ssl.SslProtocol.ToString(), devCount, $"{ssl.SslProtocol} OK ({devCount} device(s))");

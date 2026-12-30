@@ -417,10 +417,10 @@ public sealed class LinuxControlClient : IDisposable
             return new List<UsbDevice>();
         }
 
-        var (connectHost, connectPort, displayHost, _, usingMutualTls) = ResolveEndpoint(rawTarget);
+        var (connectHost, connectPort, displayHost, usingTls, _) = ResolveEndpoint(rawTarget);
 
-        // Never probe plaintext TCP 3241 for mutual-TLS paired servers.
-        if (!usingMutualTls)
+        // Never probe plaintext TCP 3241 on loopback bridges (TLS-only or mutual-TLS paired servers).
+        if (!usingTls)
         {
             try
             {

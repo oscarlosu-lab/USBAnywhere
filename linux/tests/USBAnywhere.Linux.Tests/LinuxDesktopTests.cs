@@ -345,4 +345,33 @@ public sealed class LinuxDesktopTests : IDisposable
             }
         }
     }
+
+    [Fact]
+    public async Task ControlClient_TlsOnlyServerDoesNotProbeLoopbackControlPort()
+    {
+        var tmpDir = Path.Combine(Path.GetTempPath(), $"usb-linux-tls-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmpDir);
+        try
+        {
+            var cfgSvc = new LinuxConfigService(Path.Combine(tmpDir, "config.json"));
+            var cfg = cfgSvc.Load();
+            cfg.PairedServers.Add(new PairedServerEntry
+            {
+                Host = "192.0.2.55",
+                ServerName = "tls-only",
+                TlsPort = 3243,
+                TlsFingerprint = "invalid-pin",
+                UseTls = true,
+                UseMutualTls = false
+            });
+            cfgSvc.Save(cfg);
+
+            using var client = new LinuxControlClient(new FakeCommandRunner(), configService: cfgSvc);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => client.QueryRemoteDevicesAsync("192.0.2.55"));
+        }
+        finally
+        {
+            Directory.Delete(tmpDir, true);
+        }
+    }
 }

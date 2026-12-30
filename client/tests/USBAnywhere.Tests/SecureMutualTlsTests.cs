@@ -301,4 +301,21 @@ public class SecureMutualTlsTests
             try { if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true); } catch { }
         }
     }
+
+    [Fact]
+    public void StoredOwnLeaf_NotSilentlyRotated_OnClockSkewOrExpiry()
+    {
+        using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        using var otherKey = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        using var futureCert = SecureClientIdentity.IssueSelfSignedLeaf(
+            key, "Clock Skew PC", SecureClientIdentity.ClientAuthOid,
+            DateTimeOffset.UtcNow.AddDays(30), DateTimeOffset.UtcNow.AddYears(1));
+        using var expiredCert = SecureClientIdentity.IssueSelfSignedLeaf(
+            key, "Expired PC", SecureClientIdentity.ClientAuthOid,
+            DateTimeOffset.UtcNow.AddYears(-2), DateTimeOffset.UtcNow.AddDays(-1));
+
+        Assert.True(SecureClientIdentity.VerifyStoredOwnLeaf(futureCert, key));
+        Assert.True(SecureClientIdentity.VerifyStoredOwnLeaf(expiredCert, key));
+        Assert.False(SecureClientIdentity.VerifyStoredOwnLeaf(futureCert, otherKey));
+    }
 }

@@ -201,18 +201,18 @@ git clone --recursive https://github.com/oscarlosu-lab/USBAnywhere.git && cd USB
 Connect remote USB devices from any USBAnywhere server (Android, Raspberry Pi, Linux, Windows, macOS) directly to a **Linux client** using `usbanywhere-ctl` (with full On-Demand Dynamic Binding `TCP 3241` + `vhci_hcd` support):
 ```bash
 sudo usbanywhere-ctl scan                  # Discover USBAnywhere servers on LAN & Tailscale/VPN
-sudo usbanywhere-ctl remote 192.168.1.50   # List exported + On-Demand USB devices on a remote server
-sudo usbanywhere-ctl connect 192.168.1.50 1-1.4   # Dynamically bind & attach a remote USB device
+sudo usbanywhere-ctl remote 192.0.2.50   # List exported + On-Demand USB devices on a remote server
+sudo usbanywhere-ctl connect 192.0.2.50 1-1.4   # Dynamically bind & attach a remote USB device
 sudo usbanywhere-ctl ports                 # List currently attached virtual USB client ports
 sudo usbanywhere-ctl disconnect all        # Detach client port(s) & release back to remote host
-sudo usbanywhere-ctl policy allow-ip 192.168.1.50  # Restrict TCP 3241 control access by IP (optional)
+sudo usbanywhere-ctl policy allow-ip 192.0.2.50  # Restrict TCP 3241 control access by IP (optional)
 sudo usbanywhere-ctl policy set-token <secret>     # Require HMAC token for TCP 3241 commands (optional)
 ```
 
 ### 🎮 Moonlight / Sunshine / Playnite CLI Automation
 Automate controller, wheel, or headset attachment when starting a game stream:
 ```powershell
-USBAnywhere.exe --minimized --connect 192.168.1.50 1-1.4
+USBAnywhere.exe --minimized --connect 192.0.2.50 1-1.4
 ```
 
 ### 🌐 Internet Connection (VPN)
