@@ -9,6 +9,7 @@
 - **Obsidian UX, 15-Language Quick Switcher & Diagnostics**: Refreshed desktop UI styling with an instant `English ↔ System` language toggle across 15 locales and 1-click Zero-Leak diagnostic export.
 - **Linux Gadget BusID Support (`usbip-vudc.<n>`)**: Extended `InputValidator.BusIdRegex` to accept Linux virtual UDC gadget BusIDs with 5 regression unit tests (`438/438` client unit tests).
 - **Linux Uninstaller & Portability Fixes**: Updated `scripts/uninstall-server-linux.sh` for full artifact cleanup, normalized `docker/Dockerfile` to LF, and added explicit UTF-8 encoding in `scripts/tests/test_control_suite.py`.
+- **Simplified Chinese (`zh-CN`) Localization Polish (`#35`)**: Refined terminology for *detach* (`断开`), *certificate pinning* (`证书锁定（Certificate Pinning）`), *rotate key* (`轮换`), *driver not instantiated* (`尚未创建设备实例`), and *in use by* (`正被 {0} 使用（{1}）`). Thanks to **[@chinalaunchkit](https://github.com/chinalaunchkit)** for the native review.
 - **Community Credits**: Thanks to **[@Syntax-Read3r](https://github.com/Syntax-Read3r)** for inspiring the mutual TLS secure pairing workflow (`#48`), **[@DaydreamerPP](https://github.com/DaydreamerPP)** for inspiring the Android persistent USB `device_filter.xml` support (FTDI/Digilent, ASIX AX88179, Xilinx Platform Cable II), **[@drxenonbloom](https://github.com/drxenonbloom)** (`#44`, `#45`), and **[@zer0ish](https://github.com/zer0ish)** (`#41`).
 
 ## [3.8.0] - 2026-12-26
