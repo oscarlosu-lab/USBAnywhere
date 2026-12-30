@@ -44,7 +44,7 @@ usbanywhere-ctl update --check
 sudo usbanywhere-ctl update
 ```
 
-### Step 2 — Connect From Windows Client (`v3.6.6+`)
+### Step 2 — Connect From Windows Client (`v4.0.0+`)
 1. Open **USBAnywhere** (`USBAnywhere.exe`) on your Windows PC.
 2. Click **`🔍 Scan`** (or enter your Raspberry Pi IP, e.g. `198.51.100.50`, or Tailscale IP).
 3. Double-click your **Laser Serial Port** (`CH340` / `CP2102` / `FTDI`) and your **Overhead UVC Camera**.

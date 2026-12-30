@@ -40,12 +40,12 @@ Transform any Linux device (or Windows PC) into a high-performance Virtual USB H
   <img src="https://img.youtube.com/vi/byy_o7lmflQ/maxresdefault.jpg" width="78%" alt="Wireless LightBurn Laser & USB Camera over WiFi/LAN — FREE VirtualHere Alternative (USBAnywhere)">
 </a>
 
-▶️ **[Watch 60s Live Hardware Demo on YouTube (`youtu.be/byy_o7lmflQ`)](https://youtu.be/byy_o7lmflQ)** — real `USBAnywhere v3.6.6` attaching a CH340 GRBL diode laser (`COM6`) and a 5MP UVC alignment camera (`2592x1944 @ 15 fps`) from a Raspberry Pi over LAN into `LightBurn Pro 2.1.04`.
+▶️ **[Watch 60s Live Hardware Demo on YouTube (`youtu.be/byy_o7lmflQ`)](https://youtu.be/byy_o7lmflQ)** — real `USBAnywhere v4.0.0` attaching a CH340 GRBL diode laser (`COM6`) and a 5MP UVC alignment camera (`2592x1944 @ 15 fps`) from a Raspberry Pi over LAN into `LightBurn Pro 2.1.04`.
 
 ### 📦 Package Managers
 - **Scoop (Windows Portable):** [`packaging/scoop/usbanywhere.json`](packaging/scoop/usbanywhere.json)
 - **Arch Linux (AUR):** [`packaging/aur/PKGBUILD`](packaging/aur/PKGBUILD)
-- **WinGet (`microsoft/winget-pkgs`):** Manifest submitted for `OscarLosu.USBAnywhere` (`v3.6.6`)
+- **WinGet (`microsoft/winget-pkgs`):** Manifest submitted for `OscarLosu.USBAnywhere` (`v4.0.0`)
 
 ---
 
@@ -325,6 +325,23 @@ USBAnywhere is an independent 100% native open-source C# (.NET 9) Windows & Linu
 - **100% Open Source & Auditable**: Every release is built directly from public source via GitHub Actions with verifiable `SHA256SUMS.txt` checksums and documented driver dependencies.
 - **No Hidden Telemetry or Bundled Services**: The client communicates only with the USB/IP servers you configure (plus optional, user-confirmed GitHub Release update checks).
 - **Clear Attribution**: All upstream driver authors, community testers, and contributors are explicitly credited below.
+
+
+## 📸 Screenshots (v4.0.0)
+
+| Windows Client (Dark) | Windows Client (Light) |
+|---|---|
+| ![USBAnywhere v4.0.0 Windows Dark](docs/assets/captures/capture_01_mainwindow_dark.png) | ![USBAnywhere v4.0.0 Windows Light](docs/assets/captures/capture_04_mainwindow_light.png) |
+
+| mTLS 1.3 Mutual Pairing (Port 3243) | Linux Desktop GUI (Avalonia) |
+|---|---|
+| ![USBAnywhere v4.0.0 mTLS Pairing](docs/assets/captures/capture_05_mtls_pairing.png) | ![USBAnywhere v4.0.0 Linux GUI](docs/assets/captures/capture_06_linux_gui.png) |
+
+| SSH Linux / Raspberry Pi Wizard | VPN Peer Discovery (Tailscale / ZeroTier) |
+|---|---|
+| ![USBAnywhere v4.0.0 SSH Setup](docs/assets/captures/capture_02_ssh_dialog.png) | ![USBAnywhere v4.0.0 VPN Peers](docs/assets/captures/capture_03_vpn_dialog.png) |
+
+> **Key highlights in v4.0.0**: Mutual TLS 1.3/1.2 pairing, unified Linux desktop GUI (Avalonia), native WHQL `usbip2_ude` drivers, 15 languages with 1-click EN↔System switch, and 1-click redacted diagnostics.
 
 ## 🙏 Credits
 

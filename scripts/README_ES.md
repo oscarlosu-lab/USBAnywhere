@@ -26,7 +26,7 @@ Panel interactivo con interfaz TUI para terminal y herramienta de gestión CLI s
 - **Política de Seguridad (`TCP 3241` y drop-in `bind_address`)**: `sudo usbanywhere-ctl policy show|allow|deny|protect-hid|allow-ip|deny-ip|set-token|clear-token`
 - **Parche DualSense para SBCs**: `sudo usbanywhere-ctl fix-dualsense enable|disable|status`
 
-### 2. `usbanywhere-mcp.py` — Servidor MCP JSON-RPC 2.0 por stdio (`v3.6.0`)
+### 2. `usbanywhere-mcp.py` — Servidor MCP JSON-RPC 2.0 por stdio (`v4.0.0`)
 Servidor Model Context Protocol en librería estándar de Python con 6 herramientas (`list_devices`, `status`, `share_device`, `unshare_device`, `connect_device`, `disconnect_port`) y aislamiento estricto de `stdout`.
 
 ### 2. `install-server-mac.sh` — Instalador 1-Click para macOS

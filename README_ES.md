@@ -37,15 +37,15 @@ Transforma cualquier dispositivo Linux (o PC Windows) en un Hub USB Virtual de a
 ## 🎥 Demo Real en 60s (LightBurn Pro + Láser GRBL + Cámara USB 5MP)
 
 <a href="https://youtu.be/byy_o7lmflQ">
-  <img src="https://img.youtube.com/vi/byy_o7lmflQ/maxresdefault.jpg" width="78%" alt="Demo real en directo: USBAnywhere v3.6.6 con LightBurn Pro, láser GRBL y cámara USB 5MP por LAN">
+  <img src="https://img.youtube.com/vi/byy_o7lmflQ/maxresdefault.jpg" width="78%" alt="Demo real en directo: USBAnywhere v4.0.0 con LightBurn Pro, láser GRBL y cámara USB 5MP por LAN">
 </a>
 
-▶️ **[Ver Demo Real en Directo en YouTube (`youtu.be/byy_o7lmflQ`)](https://youtu.be/byy_o7lmflQ)** — captura real de `USBAnywhere v3.6.6` conectando un láser diodo GRBL CH340 (`COM6`) y una cámara UVC 5MP (`2592x1944 @ 15 fps`) desde una Raspberry Pi por LAN en `LightBurn Pro 2.1.04`.
+▶️ **[Ver Demo Real en Directo en YouTube (`youtu.be/byy_o7lmflQ`)](https://youtu.be/byy_o7lmflQ)** — captura real de `USBAnywhere v4.0.0` conectando un láser diodo GRBL CH340 (`COM6`) y una cámara UVC 5MP (`2592x1944 @ 15 fps`) desde una Raspberry Pi por LAN en `LightBurn Pro 2.1.04`.
 
 ### 📦 Gestores de Paquetes
 - **Scoop (Windows Portable):** [`packaging/scoop/usbanywhere.json`](packaging/scoop/usbanywhere.json)
 - **Arch Linux (AUR):** [`packaging/aur/PKGBUILD`](packaging/aur/PKGBUILD)
-- **WinGet (`microsoft/winget-pkgs`):** Manifiesto enviado para `OscarLosu.USBAnywhere` (`v3.6.6`)
+- **WinGet (`microsoft/winget-pkgs`):** Manifiesto enviado para `OscarLosu.USBAnywhere` (`v4.0.0`)
 
 ---
 
@@ -289,6 +289,23 @@ USBAnywhere es un cliente USB/IP 100% nativo de código abierto en C# (.NET 9) p
 - **100% Código Abierto y Auditable**: Cada release se compila directamente desde el código público mediante GitHub Actions con hashes `SHA256SUMS.txt` verificables y dependencias documentadas.
 - **Sin Telemetría Oculta ni Servicios Ocultos**: El cliente solo se comunica con los servidores USB/IP que configuras (más comprobaciones opcionales de actualización en GitHub Releases bajo tu confirmación).
 - **Atribución Clara**: Todos los autores upstream, testers de la comunidad y colaboradores aparecen acreditados explícitamente abajo.
+
+
+## 📸 Capturas Reales (v4.0.0)
+
+| Windows Cliente (Oscuro) | Windows Cliente (Claro) |
+|---|---|
+| ![USBAnywhere v4.0.0 Windows Dark](docs/assets/captures/capture_01_mainwindow_dark.png) | ![USBAnywhere v4.0.0 Windows Light](docs/assets/captures/capture_04_mainwindow_light.png) |
+
+| Emparejamiento mTLS 1.3 (Puerto 3243) | Cliente/Servidor Linux (Avalonia GUI) |
+|---|---|
+| ![USBAnywhere v4.0.0 mTLS Pairing](docs/assets/captures/capture_05_mtls_pairing.png) | ![USBAnywhere v4.0.0 Linux GUI](docs/assets/captures/capture_06_linux_gui.png) |
+
+| Asistente SSH Linux / Raspberry Pi | Red VPN (Tailscale / ZeroTier) |
+|---|---|
+| ![USBAnywhere v4.0.0 SSH Setup](docs/assets/captures/capture_02_ssh_dialog.png) | ![USBAnywhere v4.0.0 VPN Peers](docs/assets/captures/capture_03_vpn_dialog.png) |
+
+> **Novedades clave en v4.0.0**: Emparejamiento mutuo TLS 1.3/1.2, interfaz gráfica unificada para Linux (Avalonia), drivers nativos WHQL `usbip2_ude`, 15 idiomas con cambio rápido EN↔Sistema y diagnóstico en 1 clic sin fugas de red.
 
 ## 🙏 Créditos
 

@@ -1,4 +1,4 @@
-# 📖 Manual de Usuario de USBAnywhere v3.6.8
+# 📖 Manual de Usuario de USBAnywhere v4.0.0
 
 🌐 **Idioma / Language:** [English](USAGE_EN.md) | **Español**
 
@@ -143,8 +143,8 @@ El cliente USBAnywhere se conecta de forma transparente a cualquier servidor USB
 | ⏹️ Desconectar | Libera el dispositivo USB conectado |
 | ⭐ Añadir a Favoritos | Guarda el dispositivo para reconexión rápida (con desambiguación `[Rev:XXXX]`) |
 | ❌ Quitar de Favoritos | Elimina el dispositivo de la lista de favoritos |
-| 🔍 Coincidir por VID:PID | Activa el remapeo automático de BusID por `VID:PID` cuando cambia el puerto en Android o hubs USB (`v3.6.8`, activado por defecto) |
-| 🎬 Modo de conexión | Elige `always`, `only-during-stream` (auto-conexión durante stream) o `manual` (`v3.6.0`) |
+| 🔍 Coincidir por VID:PID | Activa el remapeo automático de BusID por `VID:PID` cuando cambia el puerto en Android o hubs USB (`v4.0.0`, activado por defecto) |
+| 🎬 Modo de conexión | Elige `always`, `only-during-stream` (auto-conexión durante stream) o `manual` (`v4.0.0`) |
 | 🗑️ Quitar servidor | Elimina el servidor del árbol |
 | 📋 Propiedades | Muestra información detallada (`VID:PID`, fabricante, producto, puerto local) |
 | ✏️ Renombrar | Asigna un nombre personalizado persistente al dispositivo (`VID:PID`) |
@@ -183,7 +183,7 @@ Al cerrar la aplicación, apagar el PC (`AutoDetachOnExit: true`) o desinstalar 
   - **Do (Conectar):** `USBAnywhere.exe --minimized --connect <ip|hostname|mac> <busid|vid:pid>` (o `--attach`), p. ej. `--connect usbip-host.local 045e:02fe` (resuelve automáticamente el BusID remoto por `VID:PID`).
   - **Undo (Desconectar):** `USBAnywhere.exe --disconnect-all` (o `--disconnect <puerto>` / `--quit`).
 - **Nota USB Audio en Android TV / Nvidia Shield:** Concede el permiso USB Host en el diálogo de TV; tras suspensión profunda Android TV puede cortar la alimentación OTG (usa Auto-Share o reconecta al despertar), y el modo isócrono `usbfs` sin root tiene límites de ancho de banda/Audio HAL en dongles UAC2 de alta tasa.
-- **Menú Contextual de Kernel y Diagnóstico (`v3.5.0`):** Clic derecho en el árbol de dispositivos para abrir `🏷️ Número de serie USB...`, `📌 Persistencia Kernel (Boot)`, `🛑 Detener reintentos de kernel`, `⚙️ Puertos Hub Virtual...` y `🩺 Exportar diagnóstico...`.
+- **Menú Contextual de Kernel y Diagnóstico (`v4.0.0`):** Clic derecho en el árbol de dispositivos para abrir `🏷️ Número de serie USB...`, `📌 Persistencia Kernel (Boot)`, `🛑 Detener reintentos de kernel`, `⚙️ Puertos Hub Virtual...` y `🩺 Exportar diagnóstico...`.
 - **Eventos Kernel en Tiempo Real:** El cliente escucha eventos de estado del driver `usbip2_ude` vía `DeviceIoControl` / `ReadFile` asíncrono para reflejar conexiones y desconexiones al instante sin lanzar subprocesos periódicos.
 
 ## 🔧 Barra de Estado y Ciclo de Vida de Drivers
@@ -198,14 +198,14 @@ Al cerrar la aplicación, apagar el PC (`AutoDetachOnExit: true`) o desinstalar 
 - **Desinstalar**: Desconecta primero los dispositivos USB/IP activos, elimina el nodo virtual UDE y limpia los paquetes del `DriverStore` de forma segura en dos fases sin afectar a tus concentradores USB 3.0 físicos ni a otros adaptadores virtuales (como Parsec).
 - **Driver temporal** (casilla, desactivada por defecto): instala los drivers al abrir USBAnywhere si no hay ninguno presente (`FALTANTE`) y, al cerrarlo, desconecta los dispositivos y los desinstala. Nunca borra paquetes ya presentes en el `DriverStore` y persiste la propiedad para recuperarse tras un cierre inesperado en el siguiente arranque.
 
-## 🛡️ Persistencia en Arranque, Seriales USB, Puertos del Hub y Diagnóstico (`v3.5.0`)
+## 🛡️ Persistencia en Arranque, Seriales USB, Puertos del Hub y Diagnóstico (`v4.0.0`)
 
 - **Persistencia en Kernel al Arrancar**: Guarda dispositivos USB en la configuración del driver `usbip2_ude` para reconectarlos automáticamente al iniciar Windows.
 - **Números de Serie USB Personalizados**: Asigna un `Serial` personalizado por dispositivo para mantener estables puertos COM, mandos o dongles de licencia.
 - **Capacidad de Puertos del Hub Virtual**: Configura el número de puertos USB 2.0 y USB 3.0 del hub virtual (`30` / `30` por defecto).
-- **Paquete de Diagnóstico en 1 Clic (`v3.6.6`)**: Pulsa **`🩺 Exportar log`** en la cabecera del panel de Log (o ejecuta `USBAnywhere.exe --export-diagnostics`) para guardar un `.zip` con el estado del driver, puertos VHCI importados, configuración del hub y los `.log` detallados (modo portable e instalado), abrirlo en el Explorador y abrir GitHub Issues opcionalmente. En Linux/macOS ejecuta `usbanywhere-ctl export-logs`.
+- **Paquete de Diagnóstico en 1 Clic (`v4.0.0`)**: Pulsa **`🩺 Exportar log`** en la cabecera del panel de Log (o ejecuta `USBAnywhere.exe --export-diagnostics`) para guardar un `.zip` con el estado del driver, puertos VHCI importados, configuración del hub y los `.log` detallados (modo portable e instalado), abrirlo en el Explorador y abrir GitHub Issues opcionalmente. En Linux/macOS ejecuta `usbanywhere-ctl export-logs`.
 
-## 🔐 Emparejamiento, TLS 1.3 Pinning, Handoff de Streaming y Automatización (`v3.6.0`)
+## 🔐 Emparejamiento, TLS 1.3 Pinning, Handoff de Streaming y Automatización (`v4.0.0`)
 
 - **Emparejamiento 6 Dígitos / `UA2:` y Túnel TLS 1.3 (`TCP 3243`)**: Pulsa **🔐 Emparejar** (o ejecuta `USBAnywhere.exe --pair <host> <código>`) para vincular servidores Windows, macOS, Linux o Android mediante códigos de 6 dígitos o tokens QR `UA2:`. Una vez emparejado, `UsbipService` abre automáticamente un puente loopback TLS 1.2/1.3 con pinning SHA-256 sobre `TCP 3243`.
 - **Handoff Multi-Proveedor (`only-during-stream`)**: Detecta **Sunshine, Apollo, Vibeshine, Vibepollo, Parsec y Steam Remote Play** y conecta/desconecta automáticamente los favoritos configurados con `only-during-stream`.
@@ -223,7 +223,7 @@ Al cerrar la aplicación, apagar el PC (`AutoDetachOnExit: true`) o desinstalar 
 - **[VPN_INTERNET_ES.md](VPN_INTERNET_ES.md)** - Conexión remota por Internet (Tailscale / ZeroTier / WireGuard)
 - **[CHANGELOG.md](../CHANGELOG.md)** - Historial completo de versiones
 
-## Mantenimiento del Servidor Linux (`v3.6.8`)
+## Mantenimiento del Servidor Linux (`v4.0.0`)
 
 - **Actualizar en un comando**: `sudo usbanywhere-ctl update` busca en GitHub una versión más nueva del servidor, verifica el script de instalación y lo aplica tras confirmar `[y/N]` (`--check` solo informa; `--force` reinstala servicios y reglas).
 - **Arch / Manjaro**: El instalador ya no hace actualizaciones parciales (`pacman -Sy`); usa una actualización completa (`pacman -Syu`) para evitar romper librerías del sistema.
@@ -237,3 +237,20 @@ Para oficinas o laboratorios compartidos (por ejemplo, dongles USB de licencia u
 - **Modo estricto solo compartidos**: activa **Exponer solo dispositivos compartidos explícitamente** en **Ajustes** del servidor Windows, o ejecuta `usbanywhere-ctl policy only-shared on` en Linux (`off` para reactivar el enlace bajo demanda). Los clientes solo verán los dispositivos compartidos manualmente y se bloqueará el `BIND` bajo demanda sobre el resto de puertos.
 - **Alias compartidos en el servidor**: haz clic derecho en un dispositivo del servidor Windows → **Establecer alias...**, o ejecuta `usbanywhere-ctl policy nickname <vid:pid:serial|bus:busid|vid:pid> "<Etiqueta>"` en Linux (`--clear` para eliminar). Se indexan por `VID:PID:Serial` cuando el dispositivo tiene serie USB real (con fallback a `bus:<busid>` / `VID:PID`) y se envían automáticamente a todos los clientes.
 - **Visibilidad de ocupación y Solicitar liberación**: los dispositivos usados por otro puesto muestran un candado con el nombre del equipo y el tiempo de sesión. Haz clic derecho → **Solicitar liberación** (o intenta conectar y confirma) para enviar un aviso al equipo que lo tiene conectado y que pueda cederlo en un clic.
+
+## 📸 Capturas Reales (v4.0.0)
+
+| Windows Cliente (Oscuro) | Windows Cliente (Claro) |
+|---|---|
+| ![USBAnywhere v4.0.0 Windows Dark](assets/captures/capture_01_mainwindow_dark.png) | ![USBAnywhere v4.0.0 Windows Light](assets/captures/capture_04_mainwindow_light.png) |
+
+| Emparejamiento mTLS 1.3 (Puerto 3243) | Cliente/Servidor Linux (Avalonia GUI) |
+|---|---|
+| ![USBAnywhere v4.0.0 mTLS Pairing](assets/captures/capture_05_mtls_pairing.png) | ![USBAnywhere v4.0.0 Linux GUI](assets/captures/capture_06_linux_gui.png) |
+
+| Asistente SSH Linux / Raspberry Pi | Red VPN (Tailscale / ZeroTier) |
+|---|---|
+| ![USBAnywhere v4.0.0 SSH Setup](assets/captures/capture_02_ssh_dialog.png) | ![USBAnywhere v4.0.0 VPN Peers](assets/captures/capture_03_vpn_dialog.png) |
+
+> **Novedades clave en v4.0.0**: Emparejamiento mutuo TLS 1.3/1.2, interfaz gráfica unificada para Linux (Avalonia), drivers nativos WHQL `usbip2_ude`, 15 idiomas con cambio rápido EN↔Sistema y diagnóstico en 1 clic sin fugas de red.
+

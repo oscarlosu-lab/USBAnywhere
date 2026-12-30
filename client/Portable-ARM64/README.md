@@ -2,7 +2,7 @@
 
 🌐 **Language / Idioma:** **English** | [Español](README_ES.md)
 
-**v3.6.5** | [🌍 Official Website](https://oscarlosu-lab.github.io/USBAnywhere/) | [📦 Releases & Downloads](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest) | [🌐 USBAnywhere Server (Windows & macOS)](https://github.com/oscarlosu-lab/USBAnywhere-Server) | [📱 USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android) | [💬 Reddit Community](https://www.reddit.com/r/UsbAnywhere/) | [📖 User Manual](docs/USAGE_EN.md) | [🌐 VPN Connection](docs/VPN_INTERNET_EN.md)
+**v4.0.0** | [🌍 Official Website](https://oscarlosu-lab.github.io/USBAnywhere/) | [📦 Releases & Downloads](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest) | [🌐 USBAnywhere Server (Windows & macOS)](https://github.com/oscarlosu-lab/USBAnywhere-Server) | [📱 USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android) | [💬 Reddit Community](https://www.reddit.com/r/UsbAnywhere/) | [📖 User Manual](docs/USAGE_EN.md) | [🌐 VPN Connection](docs/VPN_INTERNET_EN.md)
 
 > **Why pay $49.00 per server and be restricted to a single USB device?**
 > **USBAnywhere** connects **unlimited** remote USB peripherals over LAN, Wi-Fi, and Internet with **zero licensing fees**, **Microsoft WHQL-certified drivers**, and **tunable ultra-low latency**.
@@ -51,7 +51,7 @@ The project continues to evolve through a mix of usability, interoperability, an
 
 ## ⚔️ Why Switch from VirtualHere to USBAnywhere?
 
-| Feature | **USBAnywhere v3.6.5** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
+| Feature | **USBAnywhere v4.0.0** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
 | :--- | :---: | :---: | :---: | :---: |
 | **Price & License** | **100% Free & Open Source (GPLv3)** | $49.00 USD / Server | ~$15–$30+ / mo SaaS | $159.00+ USD |
 | **Simultaneous Devices (Free)** | **♾️ Unlimited** | ⚠️ 1 Device Only | ❌ 20-min Trial / 1 Conn | ❌ Trial Expired |
@@ -101,32 +101,32 @@ Connect your diode laser (GRBL/Ruida) and overhead alignment camera simultaneous
 
 ---
 
-## 🆕 What's New in v3.6.5
+## 🆕 What's New in v4.0.0
 
 - 🌐 **Complete EN/ES Localization (`#27`)**: Fixed duplicate `btn_pair` override, localized `PairServerDialog` and runtime pairing/API logs, and added `[CustomMessages]` to the Windows installer.
 - 🔍 **CIDR-Aware LAN Subnet Scanning (`#28`)**: Uses the interface's actual `IPv4Mask` (`/22`, `/23`, `/25`, etc.) for host enumeration and real subnet broadcast probes instead of assuming `/24`.
 - 🏷️ **Window Title Version**: Displays the current app version dynamically in the Windows Client title bar.
 
-## 🆕 What's New in v3.6.0
+## 🆕 What's New in v4.0.0
 - 🔐 **Zero-Config 6-Digit / `UA2:` Pairing & Pinned TLS 1.3 Tunneling** - One-click pairing (`PairServerDialog` GUI + `--pair` CLI) and automatic SHA-256 certificate-pinned loopback TLS bridging in `UsbipService`.
 - 🎬 **Multi-Provider Streaming Handoff** - Automatic detection and per-device `only-during-stream` attach/detach for **Sunshine, Apollo, Vibeshine, Vibepollo, Parsec, and Steam Remote Play**.
 - 🧩 **Windows Multi-Session Isolation, Local REST API & MCP Server** - WTS session port ownership (`SessionIsolationService`), loopback HTTP control API (`127.0.0.1:13241`), 6-tool stdio MCP (`usbanywhere-mcp.py`), headless `--status` / `--doctor` CLI, and [Home Assistant guide](docs/HOME_ASSISTANT.md).
 - 🔍 **Smart Favorites `[Rev:XXXX]` & Driver `0.9.8.2` Dual-ABI** - Hardware revision disambiguation for dual identical dongles, Linux auto-disable USB autosuspend, pre-bind `--reset`, systemd `usbipd` drop-ins, and 8-frame HiDPI icons.
 
-## 🆕 What's New in v3.5.0
+## 🆕 What's New in v4.0.0
 
 - 📌 **Kernel Boot Persistence & Retry Control (`VhciNativeClient.cs`)** - Save attached devices in the `usbip2_ude` kernel driver to re-attach automatically on Windows boot, or stop active kernel attach retries from the context menu.
 - 🏷️ **Custom USB Serial Numbers & Virtual Hub Ports (`KernelConfigService.cs`)** - Assign persistent custom `Serial` strings per remote device and configure Virtual Hub USB 2.0 / USB 3.0 port capacity (`30` / `30` default).
 - 🩺 **One-Click Diagnostics Bundle (`KernelDiagnosticsService.cs`)** - Export a `.zip` archive with driver status, imported VHCI ports, Virtual Hub configuration, and recent logs.
-- 🔒 **Linux Control API Hardening & UAS Detection (`usbanywhere-ctl` v3.5.0)** - Optional IP allowlist (`allowed_ips`) and constant-time HMAC `control_token` authentication (`policy allow-ip|deny-ip|set-token|clear-token`) on TCP `3241`, plus `uas` external SSD compatibility notices.
+- 🔒 **Linux Control API Hardening & UAS Detection (`usbanywhere-ctl` v4.0.0)** - Optional IP allowlist (`allowed_ips`) and constant-time HMAC `control_token` authentication (`policy allow-ip|deny-ip|set-token|clear-token`) on TCP `3241`, plus `uas` external SSD compatibility notices.
 
-## 🆕 What's New in v3.4.1 (USBAnywhere Multiplatform Suite)
+## 🆕 What's New in v4.0.0 (USBAnywhere Multiplatform Suite)
 
 - 🔗 **Single-Instance IPC Forwarding (`--connect` / `--attach`)** - Launching `USBAnywhere.exe --connect` or `--attach` forwards the request directly to the already-running instance via named IPC pipe instead of spawning a duplicate window.
 
 - ⚡ **Direct Kernel VHCI IOCTL & Real-Time Push Events (`VhciNativeClient.cs`)** - Communicates directly with the `usbip2_ude` Windows kernel driver via Win32 `DeviceIoControl` and async overlapped `ReadFile` events (eliminating third-party CLI executables, regex parsing, and per-call SHA-256 checks, with Windows 11 tray icon sizing).
 - ⌨️ **Global Hotkey (`Ctrl+Alt+D`) & Headless CLI Controls** - Instantly release all remote USB peripherals via configurable hotkey, tray `Disconnect All`, or headless CLI flags (`--disconnect-all`, `--disconnect <port>`, `--quit`).
-- 🐧 **Universal Linux Client Mode (`usbanywhere-ctl` v3.4.1)** - Full client support on Linux (SteamOS, Bazzite, Ubuntu, Debian, Mint, Arch, Fedora) via `vhci_hcd` with automatic **On-Demand Dynamic Binding (`TCP 3241` `LIST`/`BIND`/`UNBIND`)** (`scan`, `remote`, `connect`, `disconnect`, `ports` + interactive Dashboard `[9]` / `[0]`).
+- 🐧 **Universal Linux Client Mode (`usbanywhere-ctl` v4.0.0)** - Full client support on Linux (SteamOS, Bazzite, Ubuntu, Debian, Mint, Arch, Fedora) via `vhci_hcd` with automatic **On-Demand Dynamic Binding (`TCP 3241` `LIST`/`BIND`/`UNBIND`)** (`scan`, `remote`, `connect`, `disconnect`, `ports` + interactive Dashboard `[9]` / `[0]`).
 - ⌨️ **Android USB Keyboard, String Fallback & Pure HID Enumeration Fix (`UrbSession.kt`)** - Accurate Full/Low/High-Speed deduction (`deduceSpeed`), `URB_SHORT_NOT_OK` clearance, `rawDescriptors` fallback (`0x01`/`0x02`/`0x03`/`0x21`), `bInterval == 0` sanitizer, synthesized `0x22` HID Report Descriptors (Boot Keyboard/Mouse/Gamepad), and benign `SET_IDLE`/`SET_PROTOCOL` completion for Windows UDE clients.
 - 📺 **Android TV / Nvidia Shield D-Pad & Gamepad Navigation (`TvFocus.kt`)** - Full remote-control and gamepad focus navigation across all tabs, switches, and device cards.
 - 🎮 **DualSense Audio Interface De-Authorization & Raspberry Pi `dwc_otg` Diagnostics** - Class-based `udev` rule (`ENV{DEVTYPE}=="usb_interface", ATTRS{idVendor}=="054c", ATTR{bInterfaceClass}=="01", ATTR{authorized}="0"`) preventing `usbip_host` isochronous audio panics across all DualSense (`0ce6`/`0df2`) firmware revisions.
@@ -155,16 +155,16 @@ Connect your diode laser (GRBL/Ruida) and overhead alignment camera simultaneous
 ## 📦 Installation
 
 ### Option 1: Portable (No installation required)
-1. Download from [USBAnywhere Releases (v3.6.5)](https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v3.6.5):
-   - **Windows x64**: `USBAnywhere-v3.6.5-x64.zip`
-   - **Windows ARM64**: `USBAnywhere-v3.6.5-arm64.zip` (Surface Pro X, Snapdragon X Elite, etc.)
+1. Download from [USBAnywhere Releases (v4.0.0)](https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v4.0.0):
+   - **Windows x64**: `USBAnywhere-v4.0.0-x64.zip`
+   - **Windows ARM64**: `USBAnywhere-v4.0.0-arm64.zip` (Surface Pro X, Snapdragon X Elite, etc.)
    - **Linux Client & Server Suite**: Run [`scripts/install-server.sh`](scripts/install-server.sh) (see 1-line installer below)
 2. Extract the ZIP to any folder
 3. Run `USBAnywhere.exe` as Administrator
 4. Done!
 
 ### Option 2: Installer (x64 Recommended)
-1. Download `USBAnywhere_Setup_v3.6.5.exe` from [USBAnywhere Releases (v3.6.5)](https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v3.6.5)
+1. Download `USBAnywhere_Setup_v3.6.5.exe` from [USBAnywhere Releases (v4.0.0)](https://github.com/oscarlosu-lab/USBAnywhere/releases/tag/v4.0.0)
 2. Run the installer as Administrator
 3. Follow the installation wizard
 

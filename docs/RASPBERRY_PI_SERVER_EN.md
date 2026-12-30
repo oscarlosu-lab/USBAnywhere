@@ -221,7 +221,7 @@ sudo usbanywhere-ctl policy show
 
 - **UAS External SSDs**: External drives using the `uas` (USB Attached SCSI) driver trigger a compatibility warning before binding; standard `usb-storage` mode is recommended if a drive fails to enumerate remotely.
 
-## 🔐 Pairing, TLS 1.3, `bind_address` & MCP (`v3.6.0`)
+## 🔐 Pairing, TLS 1.3, `bind_address` & MCP (`v4.0.0`)
 
 ```bash
 # Generate single-use 6-digit / UA2: pairing token (syncs with dynamic-daemon)
@@ -259,5 +259,5 @@ You can also trigger this from the interactive TUI (`usbanywhere-ctl`) by pressi
 
 - The `bus-id` (e.g., `1-1.4`) may change if you reconnect the device
 - Some USB devices are not compatible with USB/IP
-- **Logitech Unifying Receivers (`046d:c52b`, `046d:c532`, K400 / K400 Plus)**: Starting in Windows client `v3.6.6`, the client automatically switches the receiver out of Linux `hid-logitech-dj` mode to standard HID upon attach, so you do **not** need to blacklist `hid_logitech_dj` on the Raspberry Pi.
+- **Logitech Unifying Receivers (`046d:c52b`, `046d:c532`, K400 / K400 Plus)**: Starting in Windows client `v4.0.0`, the client automatically switches the receiver out of Linux `hid-logitech-dj` mode to standard HID upon attach, so you do **not** need to blacklist `hid_logitech_dj` on the Raspberry Pi.
 - The server must be on the same network as the Windows client

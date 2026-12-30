@@ -26,7 +26,7 @@ Interactive Terminal User Interface (TUI) dashboard and CLI management tool with
 - **Security Policy (`TCP 3241` & `bind_address` drop-in)**: `sudo usbanywhere-ctl policy show|allow|deny|protect-hid|allow-ip|deny-ip|set-token|clear-token`
 - **DualSense SBC Fix**: `sudo usbanywhere-ctl fix-dualsense enable|disable|status`
 
-### 2. `usbanywhere-mcp.py` — Stdio JSON-RPC 2.0 MCP Server (`v3.6.0`)
+### 2. `usbanywhere-mcp.py` — Stdio JSON-RPC 2.0 MCP Server (`v4.0.0`)
 Pure-stdlib Model Context Protocol server exposing 6 USB/IP management tools (`list_devices`, `status`, `share_device`, `unshare_device`, `connect_device`, `disconnect_port`) with isolated `stdout` so control logs never corrupt JSON-RPC framing.
 
 ### 2. `install-server-mac.sh` — 1-Click macOS Server Installer

@@ -44,7 +44,7 @@ usbanywhere-ctl update --check
 sudo usbanywhere-ctl update
 ```
 
-### Paso 2 — Conectar desde el Cliente Windows (`v3.6.6+`)
+### Paso 2 — Conectar desde el Cliente Windows (`v4.0.0+`)
 1. Abre **USBAnywhere** (`USBAnywhere.exe`) en tu PC Windows.
 2. Pulsa **`🔍 Escanear`** (o introduce la IP de tu Raspberry Pi, ej. `198.51.100.50`, o tu IP de Tailscale).
 3. Haz doble clic en el **puerto serie del láser** (`CH340` / `CP2102` / `FTDI`) y en la **cámara UVC cenital**.

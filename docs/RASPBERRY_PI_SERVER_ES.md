@@ -214,7 +214,7 @@ sudo usbanywhere-ctl policy show
 
 - **Discos SSD Externos UAS**: Las unidades que usan el driver `uas` (USB Attached SCSI) muestran un aviso de compatibilidad antes de vincularse; si un disco falla al enumerarse en remoto, se recomienda modo `usb-storage`.
 
-## 🔐 Emparejamiento, TLS 1.3, `bind_address` y MCP (`v3.6.0`)
+## 🔐 Emparejamiento, TLS 1.3, `bind_address` y MCP (`v4.0.0`)
 
 ```bash
 # Generar código de 6 dígitos / token UA2: (sincronizado con dynamic-daemon)
@@ -252,5 +252,5 @@ También puedes lanzarlo desde la interfaz interactiva (`usbanywhere-ctl`) pulsa
 
 - El `bus-id` (ej: `1-1.4`) puede cambiar si reconectas el dispositivo
 - Algunos dispositivos USB no son compatibles con USB/IP
-- **Receptores Logitech Unifying (`046d:c52b`, `046d:c532`, K400 / K400 Plus)**: Desde el cliente Windows `v3.6.6`, el cliente cambia automáticamente el receptor desde el modo Linux `hid-logitech-dj` a HID estándar al conectar, por lo que **no** necesitas hacer blacklist de `hid_logitech_dj` en la Raspberry Pi.
+- **Receptores Logitech Unifying (`046d:c52b`, `046d:c532`, K400 / K400 Plus)**: Desde el cliente Windows `v4.0.0`, el cliente cambia automáticamente el receptor desde el modo Linux `hid-logitech-dj` a HID estándar al conectar, por lo que **no** necesitas hacer blacklist de `hid_logitech_dj` en la Raspberry Pi.
 - El servidor debe estar en la misma red que el cliente Windows
