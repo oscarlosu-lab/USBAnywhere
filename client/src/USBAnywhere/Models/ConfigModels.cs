@@ -17,6 +17,10 @@ public class AppConfig
     public string? LastSubnet { get; set; }
     public bool AutoScanOnStart { get; set; } = true;
     public bool AutoConnectFavorites { get; set; } = true;
+    public bool AutoCheckUpdates { get; set; } = true;
+    public string SkippedUpdateVersion { get; set; } = string.Empty;
+    public DateTime? UpdateSnoozeUntilUtc { get; set; }
+    public DateTime? LastUpdateCheckUtc { get; set; }
     public bool MinimizeToTray { get; set; } = true;
     public bool StartMinimized { get; set; } = false;
     public bool StartWithWindows { get; set; } = false;

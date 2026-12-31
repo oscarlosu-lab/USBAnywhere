@@ -35,6 +35,11 @@ public sealed class LinuxAppLocalization
     {
         ["en"] = new()
         {
+            ["update_banner_title"] = "New version v{0} available",
+            ["update_btn_now"] = "Update now",
+            ["update_btn_postpone"] = "Remind later (24h)",
+            ["update_btn_skip"] = "Skip this version",
+            ["chk_auto_check_updates"] = "Check for updates automatically",
             ["linux_app_subtitle"] = "Unified Linux Client & Server",
             ["linux_tab_client"] = "Client",
             ["linux_tab_server"] = "Server",
@@ -81,6 +86,11 @@ public sealed class LinuxAppLocalization
         },
         ["es"] = new()
         {
+            ["update_banner_title"] = "Nueva versión v{0} disponible",
+            ["update_btn_now"] = "Actualizar ahora",
+            ["update_btn_postpone"] = "Posponer (24 h)",
+            ["update_btn_skip"] = "No actualizar esta versión",
+            ["chk_auto_check_updates"] = "Buscar actualizaciones automáticamente",
             ["linux_app_subtitle"] = "Cliente y Servidor Linux Unificado",
             ["linux_tab_client"] = "Cliente",
             ["linux_tab_server"] = "Servidor",
@@ -127,6 +137,11 @@ public sealed class LinuxAppLocalization
         },
         ["zh-CN"] = new()
         {
+            ["update_banner_title"] = "发现新版本 v{0}",
+            ["update_btn_now"] = "立即更新",
+            ["update_btn_postpone"] = "稍后提醒 (24h)",
+            ["update_btn_skip"] = "跳过此版本",
+            ["chk_auto_check_updates"] = "自动检查更新",
             ["linux_app_subtitle"] = "Linux 统一客户端与服务端",
             ["linux_tab_client"] = "客户端",
             ["linux_tab_server"] = "服务端",
@@ -173,6 +188,11 @@ public sealed class LinuxAppLocalization
         },
         ["ja"] = new()
         {
+            ["update_banner_title"] = "新しいバージョン v{0} が利用可能です",
+            ["update_btn_now"] = "今すぐ更新",
+            ["update_btn_postpone"] = "あとで通知 (24h)",
+            ["update_btn_skip"] = "このバージョンをスキップ",
+            ["chk_auto_check_updates"] = "自動的に更新を確認",
             ["linux_app_subtitle"] = "Linux 統合クライアント & サーバー",
             ["linux_tab_client"] = "クライアント",
             ["linux_tab_server"] = "サーバー",
@@ -219,6 +239,11 @@ public sealed class LinuxAppLocalization
         },
         ["ko"] = new()
         {
+            ["update_banner_title"] = "새 버전 v{0} 사용 가능",
+            ["update_btn_now"] = "지금 업데이트",
+            ["update_btn_postpone"] = "나중에 알림 (24h)",
+            ["update_btn_skip"] = "이 버전 건너뛰기",
+            ["chk_auto_check_updates"] = "자동으로 업데이트 확인",
             ["linux_app_subtitle"] = "통합 Linux 클라이언트 및 서버",
             ["linux_tab_client"] = "클라이언트",
             ["linux_tab_server"] = "서버",
@@ -265,6 +290,11 @@ public sealed class LinuxAppLocalization
         },
         ["de"] = new()
         {
+            ["update_banner_title"] = "Neue Version v{0} verfügbar",
+            ["update_btn_now"] = "Jetzt aktualisieren",
+            ["update_btn_postpone"] = "Später erinnern (24h)",
+            ["update_btn_skip"] = "Diese Version überspringen",
+            ["chk_auto_check_updates"] = "Automatisch nach Updates suchen",
             ["linux_app_subtitle"] = "Einheitlicher Linux-Client & -Server",
             ["linux_tab_client"] = "Client",
             ["linux_tab_server"] = "Server",
@@ -311,6 +341,11 @@ public sealed class LinuxAppLocalization
         },
         ["fr"] = new()
         {
+            ["update_banner_title"] = "Nouvelle version v{0} disponible",
+            ["update_btn_now"] = "Mettre à jour",
+            ["update_btn_postpone"] = "Plus tard (24h)",
+            ["update_btn_skip"] = "Ignorer cette version",
+            ["chk_auto_check_updates"] = "Rechercher les mises à jour automatiquement",
             ["linux_app_subtitle"] = "Client et Serveur Linux Unifiés",
             ["linux_tab_client"] = "Client",
             ["linux_tab_server"] = "Serveur",
@@ -357,6 +392,11 @@ public sealed class LinuxAppLocalization
         },
         ["pt"] = new()
         {
+            ["update_banner_title"] = "Nova versão v{0} disponível",
+            ["update_btn_now"] = "Atualizar agora",
+            ["update_btn_postpone"] = "Lembrar depois (24h)",
+            ["update_btn_skip"] = "Ignorar esta versão",
+            ["chk_auto_check_updates"] = "Verificar atualizações automaticamente",
             ["linux_app_subtitle"] = "Cliente e Servidor Linux Unificados",
             ["linux_tab_client"] = "Cliente",
             ["linux_tab_server"] = "Servidor",
@@ -403,6 +443,11 @@ public sealed class LinuxAppLocalization
         },
         ["hi"] = new()
         {
+            ["update_banner_title"] = "नया संस्करण v{0} उपलब्ध है",
+            ["update_btn_now"] = "अभी अपडेट करें",
+            ["update_btn_postpone"] = "बाद में याद दिलाएं (24h)",
+            ["update_btn_skip"] = "यह संस्करण छोड़ें",
+            ["chk_auto_check_updates"] = "स्वतः अपडेट जांचें",
             ["linux_app_subtitle"] = "एकीकृत Linux क्लाइंट और सर्वर",
             ["linux_tab_client"] = "क्लाइंट",
             ["linux_tab_server"] = "सर्वर",
@@ -449,6 +494,11 @@ public sealed class LinuxAppLocalization
         },
         ["ar"] = new()
         {
+            ["update_banner_title"] = "يتوفر الإصدار الجديد v{0}",
+            ["update_btn_now"] = "التحديث الآن",
+            ["update_btn_postpone"] = "لاحقًا (24 ساعة)",
+            ["update_btn_skip"] = "تخطي هذا الإصدار",
+            ["chk_auto_check_updates"] = "التحقق من التحديثات تلقائيًا",
             ["linux_app_subtitle"] = "عميل وخادم Linux موحد",
             ["linux_tab_client"] = "العميل",
             ["linux_tab_server"] = "الخادم",
@@ -495,6 +545,11 @@ public sealed class LinuxAppLocalization
         },
         ["ru"] = new()
         {
+            ["update_banner_title"] = "Доступна новая версия v{0}",
+            ["update_btn_now"] = "Обновить сейчас",
+            ["update_btn_postpone"] = "Напомнить позже (24ч)",
+            ["update_btn_skip"] = "Пропустить эту версию",
+            ["chk_auto_check_updates"] = "Автоматически проверять обновления",
             ["linux_app_subtitle"] = "Единый клиент и сервер для Linux",
             ["linux_tab_client"] = "Клиент",
             ["linux_tab_server"] = "Сервер",
@@ -541,6 +596,11 @@ public sealed class LinuxAppLocalization
         },
         ["it"] = new()
         {
+            ["update_banner_title"] = "Nuova versione v{0} disponibile",
+            ["update_btn_now"] = "Aggiorna ora",
+            ["update_btn_postpone"] = "Ricorda più tardi (24h)",
+            ["update_btn_skip"] = "Salta questa versione",
+            ["chk_auto_check_updates"] = "Controlla automaticamente gli aggiornamenti",
             ["linux_app_subtitle"] = "Client e Server Linux Unificati",
             ["linux_tab_client"] = "Client",
             ["linux_tab_server"] = "Server",
@@ -587,6 +647,11 @@ public sealed class LinuxAppLocalization
         },
         ["id"] = new()
         {
+            ["update_banner_title"] = "Versi baru v{0} tersedia",
+            ["update_btn_now"] = "Perbarui sekarang",
+            ["update_btn_postpone"] = "Nanti saja (24j)",
+            ["update_btn_skip"] = "Lewati versi ini",
+            ["chk_auto_check_updates"] = "Periksa pembaruan secara otomatis",
             ["linux_app_subtitle"] = "Klien & Server Linux Terpadu",
             ["linux_tab_client"] = "Klien",
             ["linux_tab_server"] = "Server",
@@ -633,6 +698,11 @@ public sealed class LinuxAppLocalization
         },
         ["tr"] = new()
         {
+            ["update_banner_title"] = "Yeni sürüm v{0} mevcut",
+            ["update_btn_now"] = "Şimdi güncelle",
+            ["update_btn_postpone"] = "Daha sonra (24s)",
+            ["update_btn_skip"] = "Bu sürümü atla",
+            ["chk_auto_check_updates"] = "Güncellemeleri otomatik kontrol et",
             ["linux_app_subtitle"] = "Birleşik Linux İstemci ve Sunucu",
             ["linux_tab_client"] = "İstemci",
             ["linux_tab_server"] = "Sunucu",
@@ -679,6 +749,11 @@ public sealed class LinuxAppLocalization
         },
         ["pl"] = new()
         {
+            ["update_banner_title"] = "Dostępna nowa wersja v{0}",
+            ["update_btn_now"] = "Aktualizuj teraz",
+            ["update_btn_postpone"] = "Przypomnij później (24h)",
+            ["update_btn_skip"] = "Pomiń tę wersję",
+            ["chk_auto_check_updates"] = "Automatycznie sprawdzaj aktualizacje",
             ["linux_app_subtitle"] = "Zunifikowany Klient i Serwer Linux",
             ["linux_tab_client"] = "Klient",
             ["linux_tab_server"] = "Serwer",

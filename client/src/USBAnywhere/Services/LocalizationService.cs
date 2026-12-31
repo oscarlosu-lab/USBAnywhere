@@ -127,6 +127,11 @@ public partial class LocalizationService : ILocalizationService
                 ["update_download"] = "Descargar e instalar",
                 ["update_error"] = "Error al buscar actualizaciones",
                 ["update_downloading"] = "Descargando actualización...",
+                ["update_banner_title"] = "Nueva versión disponible: v{0}",
+                ["update_btn_now"] = "Actualizar ahora",
+                ["update_btn_postpone"] = "Posponer",
+                ["update_btn_skip"] = "No actualizar",
+                ["chk_auto_check_updates"] = "Comprobar actualizaciones al iniciar",
                 ["msg_update_title"] = "Actualización Disponible",
                 ["msg_update_prompt"] = "Nueva versión disponible: v{0}\n\n{1}\n\n¿Desea descargar e instalar la actualización?",
 
@@ -411,6 +416,11 @@ public partial class LocalizationService : ILocalizationService
                 ["update_download"] = "Download and install",
                 ["update_error"] = "Error checking for updates",
                 ["update_downloading"] = "Downloading update...",
+                ["update_banner_title"] = "New version available: v{0}",
+                ["update_btn_now"] = "Update now",
+                ["update_btn_postpone"] = "Remind later",
+                ["update_btn_skip"] = "Skip this version",
+                ["chk_auto_check_updates"] = "Check for updates on startup",
                 ["msg_update_title"] = "Update Available",
                 ["msg_update_prompt"] = "New version available: v{0}\n\n{1}\n\nDo you want to download and install the update?",
 

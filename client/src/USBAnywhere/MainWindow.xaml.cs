@@ -62,8 +62,11 @@ public partial class MainWindow : Window
     private Forms.ToolStripMenuItem? _trayStartWithWindowsItem;
     private Forms.ToolStripMenuItem? _trayNotificationsItem;
     private Forms.ToolStripMenuItem? _trayAutoDetachOnSleepItem;
+    private Forms.ToolStripMenuItem? _trayAutoCheckUpdatesItem;
     private Forms.ToolStripMenuItem? _trayShowItem;
     private Forms.ToolStripMenuItem? _trayExitItem;
+    private UpdateInfo? _pendingUpdate;
+    private System.Windows.Threading.DispatcherTimer? _updateCheckTimer;
     private bool _autoScanStarted;
     private bool _isFirstStartup = true;
     private CancellationTokenSource? _vhciListenerCts;
@@ -409,6 +412,19 @@ public partial class MainWindow : Window
             };
             trayMenu.Items.Add(_trayAutoDetachOnSleepItem);
 
+            _trayAutoCheckUpdatesItem = new Forms.ToolStripMenuItem(_localization.GetText("chk_auto_check_updates", _currentLanguage))
+            {
+                CheckOnClick = true,
+                Checked = _config.Load().AutoCheckUpdates
+            };
+            _trayAutoCheckUpdatesItem.Click += (s, e) =>
+            {
+                var cfg = _config.Load();
+                cfg.AutoCheckUpdates = _trayAutoCheckUpdatesItem.Checked;
+                _config.Save(cfg);
+            };
+            trayMenu.Items.Add(_trayAutoCheckUpdatesItem);
+
             trayMenu.Items.Add(new Forms.ToolStripSeparator());
 
             _trayShowItem = new Forms.ToolStripMenuItem(_localization.GetText("tray_show", _currentLanguage));
@@ -573,6 +589,7 @@ public partial class MainWindow : Window
             }
             await HandleStartupCliConnectAsync();
         }
+        StartAutoUpdateMonitor();
     }
 
     private async Task AutoScanOnStartup()
@@ -1874,8 +1891,10 @@ public partial class MainWindow : Window
         if (_trayStartWithWindowsItem != null) _trayStartWithWindowsItem.Text = _localization.GetText("tray_start_windows", _currentLanguage);
         if (_trayNotificationsItem != null) _trayNotificationsItem.Text = _localization.GetText("tray_notifications", _currentLanguage);
         if (_trayAutoDetachOnSleepItem != null) _trayAutoDetachOnSleepItem.Text = _localization.GetText("tray_auto_detach_sleep", _currentLanguage);
+        if (_trayAutoCheckUpdatesItem != null) _trayAutoCheckUpdatesItem.Text = _localization.GetText("chk_auto_check_updates", _currentLanguage);
         if (_trayShowItem != null) _trayShowItem.Text = _localization.GetText("tray_show", _currentLanguage);
         if (_trayExitItem != null) _trayExitItem.Text = _localization.GetText("tray_exit", _currentLanguage);
+        RefreshUpdateBannerTexts();
 
         UpdateReceiveModeButton();
         RenderLogs();
@@ -2126,6 +2145,148 @@ public partial class MainWindow : Window
 
     #region Update
 
+    private void StartAutoUpdateMonitor()
+    {
+        if (_updateCheckTimer == null)
+        {
+            _updateCheckTimer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromHours(24)
+            };
+            _updateCheckTimer.Tick += (_, _) => _ = CheckUpdatesAutomaticallyAsync();
+            _updateCheckTimer.Start();
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(2500);
+                await CheckUpdatesAutomaticallyAsync();
+            }
+            catch { }
+        });
+    }
+
+    private void RefreshUpdateBannerTexts()
+    {
+        if (_pendingUpdate != null)
+        {
+            txtUpdateBanner.Text = $"⬆️ {_localization.GetText("update_banner_title", _currentLanguage, UpdatePromptPolicy.NormalizeVersion(_pendingUpdate.LatestVersion))}";
+        }
+        btnUpdateNow.Content = _localization.GetText("update_btn_now", _currentLanguage);
+        btnUpdatePostpone.Content = _localization.GetText("update_btn_postpone", _currentLanguage);
+        btnUpdateSkip.Content = _localization.GetText("update_btn_skip", _currentLanguage);
+    }
+
+    private void ShowUpdateBanner(UpdateInfo info)
+    {
+        _pendingUpdate = info;
+        RefreshUpdateBannerTexts();
+        updateBanner.Visibility = Visibility.Visible;
+        btnUpdateNow.IsEnabled = true;
+    }
+
+    private void HideUpdateBanner()
+    {
+        updateBanner.Visibility = Visibility.Collapsed;
+        _pendingUpdate = null;
+    }
+
+    private async Task CheckUpdatesAutomaticallyAsync()
+    {
+        var cfg = _config.Load();
+        var now = DateTime.UtcNow;
+        if (!UpdatePromptPolicy.ShouldRunAutomaticCheck(cfg.AutoCheckUpdates, cfg.LastUpdateCheckUtc, now))
+            return;
+
+        try
+        {
+            var updateInfo = await _updates.CheckForUpdatesAsync();
+            if (!string.IsNullOrEmpty(updateInfo.Error))
+                return;
+
+            cfg = _config.Load();
+            cfg.LastUpdateCheckUtc = now;
+            _config.Save(cfg);
+
+            if (UpdatePromptPolicy.ShouldPromptForUpdate(
+                updateInfo.CurrentVersion,
+                updateInfo.LatestVersion,
+                cfg.AutoCheckUpdates,
+                cfg.SkippedUpdateVersion,
+                cfg.UpdateSnoozeUntilUtc,
+                now,
+                isManualCheck: false))
+            {
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    AddLocalizedLog("Info", "log_update_available", updateInfo.LatestVersion ?? "");
+                    ShowUpdateBanner(updateInfo);
+                });
+            }
+        }
+        catch
+        {
+            // Silent automatic checks never surface error dialogs.
+        }
+    }
+
+    private async void BtnUpdateNow_Click(object sender, RoutedEventArgs e)
+    {
+        var info = _pendingUpdate;
+        if (info == null || string.IsNullOrWhiteSpace(info.DownloadUrl) || string.IsNullOrWhiteSpace(info.InstallerName))
+            return;
+
+        var cfg = _config.Load();
+        cfg.UpdateSnoozeUntilUtc = null;
+        cfg.SkippedUpdateVersion = string.Empty;
+        _config.Save(cfg);
+
+        btnUpdateNow.IsEnabled = false;
+        AddLocalizedLog("Info", "log_downloading_update");
+        lblStatus.Text = _localization.GetText("update_downloading", _currentLanguage);
+        lblStatus.Foreground = (SolidColorBrush)FindResource("StatusInfo");
+
+        try
+        {
+            var installResult = await _updates.StartUpdateAsync(info.DownloadUrl, info.InstallerName, info.HashUrl);
+            if (!installResult.Success)
+            {
+                btnUpdateNow.IsEnabled = true;
+                AddLog("Error", installResult.Error ?? _localization.GetText("log_update_failed", _currentLanguage));
+                lblStatus.Text = $"❌ {_localization.GetText("log_update_failed", _currentLanguage)}";
+                lblStatus.Foreground = (SolidColorBrush)FindResource("StatusError");
+            }
+            else
+            {
+                HideUpdateBanner();
+            }
+        }
+        catch (Exception ex)
+        {
+            btnUpdateNow.IsEnabled = true;
+            AddLog("Error", ex.Message);
+        }
+    }
+
+    private void BtnUpdatePostpone_Click(object sender, RoutedEventArgs e)
+    {
+        var cfg = _config.Load();
+        cfg.UpdateSnoozeUntilUtc = UpdatePromptPolicy.CreateSnoozeUntil(DateTime.UtcNow);
+        _config.Save(cfg);
+        HideUpdateBanner();
+    }
+
+    private void BtnUpdateSkip_Click(object sender, RoutedEventArgs e)
+    {
+        var cfg = _config.Load();
+        cfg.SkippedUpdateVersion = UpdatePromptPolicy.NormalizeVersion(_pendingUpdate?.LatestVersion);
+        cfg.UpdateSnoozeUntilUtc = null;
+        _config.Save(cfg);
+        HideUpdateBanner();
+    }
+
     private async void BtnUpdate_Click(object sender, RoutedEventArgs e)
     {
         lblStatus.Text = _localization.GetText("update_checking", _currentLanguage);
@@ -2138,27 +2299,26 @@ public partial class MainWindow : Window
 
             AddLog("Debug", $"Current: v{updateInfo.CurrentVersion} | Latest: v{updateInfo.LatestVersion} | Update: {updateInfo.UpdateAvailable}");
 
-            if (updateInfo.UpdateAvailable)
+            if (string.IsNullOrEmpty(updateInfo.Error))
+            {
+                var cfg = _config.Load();
+                cfg.LastUpdateCheckUtc = DateTime.UtcNow;
+                _config.Save(cfg);
+            }
+
+            if (UpdatePromptPolicy.ShouldPromptForUpdate(
+                updateInfo.CurrentVersion,
+                updateInfo.LatestVersion,
+                autoCheckEnabled: true,
+                skippedVersion: null,
+                snoozeUntilUtc: null,
+                nowUtc: DateTime.UtcNow,
+                isManualCheck: true) || updateInfo.UpdateAvailable)
             {
                 AddLocalizedLog("Info", "log_update_available", updateInfo.LatestVersion ?? "");
                 lblStatus.Text = $"⬆️ {_localization.GetText("update_available", _currentLanguage)}: v{updateInfo.LatestVersion}";
                 lblStatus.Foreground = (SolidColorBrush)FindResource("StatusWarning");
-
-                var prompt = _localization.GetText("msg_update_prompt", _currentLanguage, updateInfo.LatestVersion ?? "", updateInfo.ReleaseNotes ?? "");
-                var title = _localization.GetText("msg_update_title", _currentLanguage);
-                var result = System.Windows.MessageBox.Show(prompt, title, System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Information);
-
-                if (result == System.Windows.MessageBoxResult.Yes && updateInfo.DownloadUrl != null && updateInfo.InstallerName != null)
-                {
-                    AddLocalizedLog("Info", "log_downloading_update");
-                    lblStatus.Text = _localization.GetText("update_downloading", _currentLanguage);
-
-                    var installResult = await _updates.StartUpdateAsync(updateInfo.DownloadUrl, updateInfo.InstallerName, updateInfo.HashUrl);
-                    if (!installResult.Success)
-                    {
-                        AddLog("Error", installResult.Error ?? _localization.GetText("log_update_failed", _currentLanguage));
-                    }
-                }
+                ShowUpdateBanner(updateInfo);
             }
             else if (!string.IsNullOrEmpty(updateInfo.Error))
             {
@@ -2168,6 +2328,7 @@ public partial class MainWindow : Window
             }
             else
             {
+                HideUpdateBanner();
                 lblStatus.Text = _localization.GetText("update_current", _currentLanguage);
                 lblStatus.Foreground = (SolidColorBrush)FindResource("StatusSuccess");
                 AddLocalizedLog("Success", "log_latest_version", updateInfo.CurrentVersion ?? "");

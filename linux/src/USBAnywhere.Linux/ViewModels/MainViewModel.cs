@@ -32,10 +32,16 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly LinuxControlClient _ctlClient;
     private readonly LinuxAppLocalization _loc = new();
     private readonly PairingClientService _pairingClient;
+    private readonly LinuxUpdateService _updateService = new();
+    private System.Timers.Timer? _updateCheckTimer;
+    private readonly CancellationTokenSource _updateStartupCts = new();
+    private bool _isUpdating;
     private readonly Action<bool>? _onThemeChanged;
     private readonly Func<string, List<LocalUsbDevice>>? _localSysfsReader;
 
     private AppConfig _config;
+    private LinuxUpdateInfo? _pendingUpdate;
+    private bool _autoCheckUpdates;
     private string _currentLanguage;
     private bool _isDarkTheme;
     private bool _minimizeToTray;
@@ -78,6 +84,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _currentLanguage = LocalizationService.ResolveLanguage(_config.Language);
         _isDarkTheme = !string.Equals(_config.Theme, "light", StringComparison.OrdinalIgnoreCase);
         _minimizeToTray = _config.MinimizeToTray;
+        _autoCheckUpdates = _config.AutoCheckUpdates;
         _subnetInput = string.IsNullOrWhiteSpace(_config.LastSubnet) ? DetectDefaultSubnet() : _config.LastSubnet!;
         _manualHostInput = _config.LastServerIP ?? string.Empty;
         _statusMessage = _loc.GetText("linux_status_ready", _currentLanguage);
@@ -118,6 +125,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         ToggleLanguageCommand = new AsyncRelayCommand(ToggleLanguage);
         ToggleThemeCommand = new AsyncRelayCommand(ToggleTheme);
         ExportDiagnosticsCommand = new AsyncRelayCommand(ExportDiagnosticsAsync);
+        CheckUpdatesManualCommand = new AsyncRelayCommand(() => CheckUpdatesAsync(isManual: true));
+        UpdateNowCommand = new AsyncRelayCommand(ApplyPendingUpdateAsync);
+        PostponeUpdateCommand = new AsyncRelayCommand(PostponeUpdate);
+        SkipUpdateCommand = new AsyncRelayCommand(SkipUpdate);
         ClearLogsCommand = new AsyncRelayCommand(() => ActivityLogs.Clear());
 
         RotateMtlsKeyCommand = new AsyncRelayCommand(RotateMtlsKey);
@@ -158,6 +169,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public AsyncRelayCommand ToggleLanguageCommand { get; }
     public AsyncRelayCommand ToggleThemeCommand { get; }
     public AsyncRelayCommand ExportDiagnosticsCommand { get; }
+    public AsyncRelayCommand CheckUpdatesManualCommand { get; }
+    public AsyncRelayCommand UpdateNowCommand { get; }
+    public AsyncRelayCommand PostponeUpdateCommand { get; }
+    public AsyncRelayCommand SkipUpdateCommand { get; }
     public AsyncRelayCommand ClearLogsCommand { get; }
     public AsyncRelayCommand RotateMtlsKeyCommand { get; }
     public AsyncRelayCommand TestAndPairMtlsCommand { get; }
@@ -220,6 +235,28 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             OnPropertyChanged();
         }
     }
+
+    public bool AutoCheckUpdates
+    {
+        get => _autoCheckUpdates;
+        set
+        {
+            if (_autoCheckUpdates == value) return;
+            _autoCheckUpdates = value;
+            _config.AutoCheckUpdates = value;
+            _configService.Save(_config);
+            OnPropertyChanged();
+        }
+    }
+
+    public bool HasPendingUpdate => _pendingUpdate is not null;
+    public string UpdateBannerTitle => _pendingUpdate is null
+        ? string.Empty
+        : _loc.GetText("update_banner_title", _currentLanguage).Replace("{0}", _pendingUpdate.LatestVersion);
+    public string UpdateNowLabel => _loc.GetText("update_btn_now", _currentLanguage);
+    public string UpdatePostponeLabel => _loc.GetText("update_btn_postpone", _currentLanguage);
+    public string UpdateSkipLabel => _loc.GetText("update_btn_skip", _currentLanguage);
+    public string AutoCheckUpdatesLabel => _loc.GetText("chk_auto_check_updates", _currentLanguage);
 
     public bool IsBusy
     {
@@ -484,6 +521,139 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             await ScanNetworkAsync();
         }
+        StartAutoUpdateMonitor();
+    }
+
+    private static void RunOnUi(Action action)
+    {
+        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+            action();
+        else
+            Avalonia.Threading.Dispatcher.UIThread.Post(action);
+    }
+
+    private void StartAutoUpdateMonitor()
+    {
+        if (_updateCheckTimer is not null) return;
+        _updateCheckTimer = new System.Timers.Timer(TimeSpan.FromHours(1).TotalMilliseconds)
+        {
+            AutoReset = true,
+            Enabled = true
+        };
+        _updateCheckTimer.Elapsed += (_, _) => _ = CheckUpdatesAsync(isManual: false);
+        var ct = _updateStartupCts.Token;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(2500, ct);
+                if (!ct.IsCancellationRequested)
+                    await CheckUpdatesAsync(isManual: false);
+            }
+            catch (OperationCanceledException) { }
+        }, ct);
+    }
+
+    public Task CheckUpdatesAutomaticallyAsync() => CheckUpdatesAsync(isManual: false);
+
+    public async Task CheckUpdatesAsync(bool isManual)
+    {
+        try
+        {
+            var now = DateTime.UtcNow;
+            if (!isManual && !UpdatePromptPolicy.ShouldRunAutomaticCheck(_config.AutoCheckUpdates, _config.LastUpdateCheckUtc, now))
+                return;
+
+            var info = await _updateService.CheckForUpdatesAsync();
+            RunOnUi(() =>
+            {
+                _config.LastUpdateCheckUtc = now;
+                _configService.Save(_config);
+
+                if (!UpdatePromptPolicy.ShouldPromptForUpdate(
+                        info.CurrentVersion,
+                        info.LatestVersion,
+                        _config.AutoCheckUpdates,
+                        _config.SkippedUpdateVersion,
+                        _config.UpdateSnoozeUntilUtc,
+                        now,
+                        isManualCheck: isManual))
+                {
+                    if (isManual)
+                        StatusMessage = $"Up to date (v{info.CurrentVersion})";
+                    return;
+                }
+
+                _pendingUpdate = info;
+                OnPropertyChanged(nameof(HasPendingUpdate));
+                OnPropertyChanged(nameof(UpdateBannerTitle));
+                AppendLog($"Update available: v{info.LatestVersion}");
+            });
+        }
+        catch (Exception ex)
+        {
+            RunOnUi(() =>
+            {
+                if (isManual)
+                    StatusMessage = ex.Message;
+                AppendLog($"Update check skipped: {ex.Message}");
+            });
+        }
+    }
+
+    public async Task ApplyPendingUpdateAsync()
+    {
+        if (_pendingUpdate is null || _isUpdating) return;
+        _isUpdating = true;
+        try
+        {
+            _config.UpdateSnoozeUntilUtc = null;
+            _config.SkippedUpdateVersion = string.Empty;
+            _configService.Save(_config);
+
+            var (ok, err) = await _updateService.DownloadAndVerifyOrOpenAsync(_pendingUpdate);
+            RunOnUi(() =>
+            {
+                if (ok)
+                {
+                    ClearPendingUpdate();
+                }
+                else if (!string.IsNullOrWhiteSpace(err))
+                {
+                    StatusMessage = err;
+                    AppendLog($"Update failed: {err}");
+                }
+            });
+        }
+        finally
+        {
+            _isUpdating = false;
+        }
+    }
+
+    public void PostponeUpdate()
+    {
+        _config.UpdateSnoozeUntilUtc = UpdatePromptPolicy.CreateSnoozeUntil(DateTime.UtcNow);
+        _configService.Save(_config);
+        ClearPendingUpdate();
+    }
+
+    public void SkipUpdate()
+    {
+        if (_pendingUpdate is not null)
+        {
+            _config.SkippedUpdateVersion = UpdatePromptPolicy.NormalizeVersion(_pendingUpdate.LatestVersion);
+            _config.UpdateSnoozeUntilUtc = null;
+            _configService.Save(_config);
+        }
+        ClearPendingUpdate();
+    }
+
+    private void ClearPendingUpdate()
+    {
+        _pendingUpdate = null;
+        OnPropertyChanged(nameof(HasPendingUpdate));
+        OnPropertyChanged(nameof(UpdateBannerTitle));
     }
 
     public void ToggleLanguage()
@@ -976,6 +1146,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public void Dispose()
     {
+        _updateStartupCts.Cancel();
+        _updateStartupCts.Dispose();
+        _updateCheckTimer?.Stop();
+        _updateCheckTimer?.Dispose();
+        _updateCheckTimer = null;
         _ctlClient.Dispose();
     }
 

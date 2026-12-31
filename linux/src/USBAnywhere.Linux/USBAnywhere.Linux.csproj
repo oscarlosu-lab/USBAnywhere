@@ -40,6 +40,7 @@
     <Compile Include="..\..\..\client\src\USBAnywhere\Services\NetworkScanner.cs" Link="Shared\Services\NetworkScanner.cs" />
     <Compile Include="..\..\..\client\src\USBAnywhere\Services\UsbIdsService.cs" Link="Shared\Services\UsbIdsService.cs" />
     <Compile Include="..\..\..\client\src\USBAnywhere\Services\PairingClientService.cs" Link="Shared\Services\PairingClientService.cs" />
+    <Compile Include="..\..\..\client\src\USBAnywhere\Services\UpdatePromptPolicy.cs" Link="Shared\Services\UpdatePromptPolicy.cs" />
     <Compile Include="..\..\..\client\src\USBAnywhere\Services\SecureClientIdentity.cs" Link="Shared\Services\SecureClientIdentity.cs" />
     <Compile Include="..\..\..\client\src\USBAnywhere\Services\TlsTunnelBridge.cs" Link="Shared\Services\TlsTunnelBridge.cs" />
   </ItemGroup>

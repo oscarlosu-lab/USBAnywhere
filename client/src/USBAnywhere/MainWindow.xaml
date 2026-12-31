@@ -111,9 +111,37 @@
         </Border>
 
         <!-- ============================================ -->
-        <!-- CONNECTION & DISCOVERY CARD                  -->
+        <!-- UPDATE BANNER + CONNECTION & DISCOVERY CARD  -->
         <!-- ============================================ -->
-        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="16,14,16,0" Padding="14,10">
+        <StackPanel Grid.Row="1" Margin="16,14,16,0">
+            <Border x:Name="updateBanner" Visibility="Collapsed"
+                    Background="{DynamicResource BackgroundTitleBar}"
+                    BorderBrush="{DynamicResource StatusWarning}" BorderThickness="1"
+                    CornerRadius="8" Padding="12,8" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="txtUpdateBanner" Grid.Column="0"
+                               VerticalAlignment="Center" FontSize="12.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ForegroundPrimary}"
+                               TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="btnUpdateNow" Content="Update now"
+                                Style="{StaticResource PrimaryButton}" Height="28" Padding="12,0" FontSize="12" Margin="0,0,6,0"
+                                Click="BtnUpdateNow_Click"/>
+                        <Button x:Name="btnUpdatePostpone" Content="Remind later"
+                                Style="{StaticResource FlatButton}" Height="28" Padding="10,0" FontSize="12" Margin="0,0,6,0"
+                                Click="BtnUpdatePostpone_Click"/>
+                        <Button x:Name="btnUpdateSkip" Content="Skip this version"
+                                Style="{StaticResource FlatButton}" Height="28" Padding="10,0" FontSize="12"
+                                Click="BtnUpdateSkip_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Padding="14,10">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -141,7 +169,8 @@
                             Click="BtnPair_Click"/>
                 </StackPanel>
             </Grid>
-        </Border>
+            </Border>
+        </StackPanel>
 
         <!-- ============================================ -->
         <!-- MAIN DEVICE TREE CARD                        -->

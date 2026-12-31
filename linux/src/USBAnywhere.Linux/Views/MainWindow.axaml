@@ -9,7 +9,7 @@
         Icon="avares://USBAnywhere.Linux/Assets/icon.ico"
         FlowDirection="{Binding WindowFlowDirection}">
 
-  <Grid RowDefinitions="Auto,*,Auto" Margin="14">
+  <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="14">
     <!-- Top Header -->
     <Border Grid.Row="0" Padding="12" CornerRadius="8" Margin="0,0,0,10" BorderThickness="1" BorderBrush="#33888888">
       <Grid ColumnDefinitions="*,Auto,Auto,Auto">
@@ -27,8 +27,20 @@
       </Grid>
     </Border>
 
+    <!-- Update Available Banner -->
+    <Border Grid.Row="1" IsVisible="{Binding HasPendingUpdate}"
+            Padding="12,8" CornerRadius="8" Margin="0,0,0,10"
+            Background="#1F3B82F6" BorderThickness="1" BorderBrush="#3B82F6">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+        <TextBlock Grid.Column="0" Text="{Binding UpdateBannerTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="{Binding UpdateNowLabel}" Command="{Binding UpdateNowCommand}" Margin="8,0,6,0" />
+        <Button Grid.Column="2" Content="{Binding UpdatePostponeLabel}" Command="{Binding PostponeUpdateCommand}" Margin="0,0,6,0" />
+        <Button Grid.Column="3" Content="{Binding UpdateSkipLabel}" Command="{Binding SkipUpdateCommand}" />
+      </Grid>
+    </Border>
+
     <!-- Main Unified Tabs -->
-    <TabControl Grid.Row="1">
+    <TabControl Grid.Row="2">
       <!-- Tab 1: Client -->
       <TabItem Header="{Binding TabClientLabel}">
         <Grid RowDefinitions="Auto,*,Auto" Margin="6">
@@ -236,6 +248,8 @@
                 <TextBlock Text="{Binding ThemeLabel}" VerticalAlignment="Center" Width="110" />
                 <Button Content="{Binding ThemeButtonLabel}" Command="{Binding ToggleThemeCommand}" />
                 <CheckBox Content="{Binding MinimizeTrayLabel}" IsChecked="{Binding MinimizeToTray}" Margin="12,0,0,0" />
+                <CheckBox Content="{Binding AutoCheckUpdatesLabel}" IsChecked="{Binding AutoCheckUpdates}" Margin="12,0,0,0" />
+                <Button Content="{Binding RefreshLabel}" Command="{Binding CheckUpdatesManualCommand}" Margin="8,0,0,0" />
               </StackPanel>
 
               <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
@@ -256,7 +270,7 @@
     </TabControl>
 
     <!-- Bottom Status Bar -->
-    <Border Grid.Row="2" Padding="8,6" Margin="0,8,0,0" CornerRadius="6" BorderThickness="1" BorderBrush="#33888888">
+    <Border Grid.Row="3" Padding="8,6" Margin="0,8,0,0" CornerRadius="6" BorderThickness="1" BorderBrush="#33888888">
       <Grid ColumnDefinitions="*,Auto">
         <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" VerticalAlignment="Center" />
         <TextBlock Grid.Column="1" Text="USB/IP + Polkit" Opacity="0.7" VerticalAlignment="Center" />
