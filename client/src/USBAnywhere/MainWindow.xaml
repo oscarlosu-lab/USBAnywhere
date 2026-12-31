@@ -55,7 +55,7 @@
 
                 <!-- Calm Utility Controls -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                    <Button x:Name="btnDiagnostics" Content="🩺 Diagnostics" Style="{StaticResource FlatButton}"
+                    <Button x:Name="btnDiagnostics" Content="🔧 Diagnostics" Style="{StaticResource FlatButton}"
                             Height="32" Padding="10,0" FontSize="12" Margin="0,0,8,0"
                             Click="BtnDiagnostics_Click"/>
 
@@ -219,7 +219,7 @@
                             <MenuItem x:Name="menuStopAttachRetries" Header="🛑 Detener reintentos de kernel" Click="MenuStopAttachRetries_Click"/>
                             <Separator x:Name="sepTools"/>
                             <MenuItem x:Name="menuConfigureHubPorts" Header="⚙️ Puertos Hub Virtual..." Click="MenuConfigureHubPorts_Click"/>
-                            <MenuItem x:Name="menuExportDiagnostics" Header="🩺 Exportar diagnóstico..." Click="MenuExportDiagnostics_Click"/>
+                            <MenuItem x:Name="menuExportDiagnostics" Header="🔧 Exportar diagnóstico..." Click="MenuExportDiagnostics_Click"/>
                         </ContextMenu>
                     </TreeView.ContextMenu>
                     <TreeViewItem x:Name="nodeHubs" Header="🖥️ USB Hubs (0)" IsExpanded="True"/>

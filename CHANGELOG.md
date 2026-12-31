@@ -8,6 +8,7 @@
 ### Fixed
 - **Stream-only favorites reattached after the stream ended (`#49`)**: `ConnectionMonitorService` no longer reconnects `only-during-stream` favorites while no stream is active. Reconnection during a stream, `always` and `manual` favorites, and other devices with the same `VID:PID` are unchanged. Thanks to **[@MoisQT](https://github.com/MoisQT)** for the report, the proposed fix and the test cases.
 - **Linux `usbanywhere-ctl` crash with attached devices**: `attach`, `detach` and `suspend` no longer fail when a device is already attached; the local vhci port and the remote TCP port are now kept separate.
+- **Empty box instead of the diagnostics icon**: the diagnostics and log export buttons on Windows now use an icon that Windows can draw.
 
 ### Notes
 - **Unrecognized streaming programs**: `only-during-stream` recognizes Sunshine, Apollo, Vibepollo, Vibeshine, Parsec and Steam Remote Play. With any other program (for example, Virtual Desktop), choose `always`: without a recognized stream, `only-during-stream` favorites are no longer reconnected after a network drop.
