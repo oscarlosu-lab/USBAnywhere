@@ -129,7 +129,7 @@
                                TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="btnUpdateNow" Content="Update now"
-                                Style="{StaticResource PrimaryButton}" Height="28" Padding="12,0" FontSize="12" Margin="0,0,6,0"
+                                Style="{StaticResource AccentButton}" Height="28" Padding="12,0" FontSize="12" Margin="0,0,6,0"
                                 Click="BtnUpdateNow_Click"/>
                         <Button x:Name="btnUpdatePostpone" Content="Remind later"
                                 Style="{StaticResource FlatButton}" Height="28" Padding="10,0" FontSize="12" Margin="0,0,6,0"
