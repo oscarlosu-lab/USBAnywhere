@@ -121,6 +121,36 @@ public class StreamOnlyReconnectTests
         Assert.Single(_usbip.Attached);
     }
 
+    [Theory]
+    [InlineData(true)]  // attached by the stream-start handler
+    [InlineData(false)] // attach noticed by the monitor
+    public async Task DropDuringNextStream_ReconnectsImmediately(bool byHandler)
+    {
+        _usbip.Remote.Add(Remote("1-5"));
+        using var monitor = CreateMonitor(Favorite("only-during-stream"));
+        await ReconnectAsync(monitor);
+
+        _streaming = true;
+        if (byHandler)
+        {
+            monitor.AddDevice(Host, "1-5", hardwareId: Pad, initiallyConnected: true);
+        }
+        else
+        {
+            var restored = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            monitor.ConnectionRestored += (_, _) => restored.TrySetResult();
+            _usbip.Connected.Add(new ConnectedDevice { ServerIP = Host, BusId = "1-5", Port = 1 });
+            monitor.Start();
+            await restored.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            monitor.Stop();
+        }
+        Assert.Empty(_usbip.Attached);
+
+        await ReconnectAsync(monitor);
+
+        Assert.Single(_usbip.Attached);
+    }
+
     [Fact]
     public async Task StreamEndsDuringAttach_DetachesOnlyThatDevice()
     {

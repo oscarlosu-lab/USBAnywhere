@@ -87,7 +87,10 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
                     existing.ReceiveMode = receiveMode;
                 existing.AutoReconnect = autoReconnect;
                 if (initiallyConnected)
+                {
                     existing.IsConnected = true;
+                    existing.WaitingForStream = false;
+                }
                 return;
             }
 
@@ -191,6 +194,7 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
                         else if (!device.IsConnected && isNowConnected)
                         {
                             device.IsConnected = true;
+                            device.WaitingForStream = false;
                             device.ReconnectAttempts = 0;
                             device.LastReconnectAttemptUtc = DateTime.MinValue;
                             fireRestored = true;
