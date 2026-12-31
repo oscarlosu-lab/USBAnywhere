@@ -3,7 +3,7 @@
 
 #define MyAppName "USBAnywhere"
 #ifndef MyAppVersion
-#define MyAppVersion "4.0.0"
+#define MyAppVersion "4.0.1"
 #endif
 #define MyAppPublisher "SnakeFoxu (OscarLosu)"
 #define MyAppURL "https://github.com/oscarlosu-lab/USBAnywhere"

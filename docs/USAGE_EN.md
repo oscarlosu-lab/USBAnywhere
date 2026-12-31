@@ -1,4 +1,4 @@
-# 📖 USBAnywhere v4.0.0 User Manual
+# 📖 USBAnywhere v4.0.1 User Manual
 
 🌐 **Language / Idioma:** **English** | [Español](USAGE_ES.md)
 

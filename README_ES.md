@@ -2,7 +2,7 @@
 
 🌐 **Idioma / Language:** [English](README.md) | **Español**
 
-**v4.0.0** | [🌍 Web Oficial](https://oscarlosu-lab.github.io/USBAnywhere/) | [📦 Releases y Descargas](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest) | [🌐 USBAnywhere Server (Windows y macOS)](https://github.com/oscarlosu-lab/USBAnywhere-Server) | [📱 USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android) | [💬 Comunidad Reddit](https://www.reddit.com/r/UsbAnywhere/) | [📖 Manual de Usuario](docs/USAGE_ES.md) | [🌐 Conexión VPN](docs/VPN_INTERNET_ES.md)
+**v4.0.1** | [🌍 Web Oficial](https://oscarlosu-lab.github.io/USBAnywhere/) | [📦 Releases y Descargas](https://github.com/oscarlosu-lab/USBAnywhere/releases/latest) | [🌐 USBAnywhere Server (Windows y macOS)](https://github.com/oscarlosu-lab/USBAnywhere-Server) | [📱 USBAnywhere Android](https://github.com/oscarlosu-lab/USBAnywhere-Android) | [💬 Comunidad Reddit](https://www.reddit.com/r/UsbAnywhere/) | [📖 Manual de Usuario](docs/USAGE_ES.md) | [🌐 Conexión VPN](docs/VPN_INTERNET_ES.md)
 
 > [!CAUTION]
 > **Aviso de Seguridad — Solo Descargas Oficiales:** Las versiones oficiales se distribuyen **exclusivamente** a través de [oscarlosu-lab/USBAnywhere/releases](https://github.com/oscarlosu-lab/USBAnywhere/releases), [oscarlosu-lab/USBAnywhere-Server/releases](https://github.com/oscarlosu-lab/USBAnywhere-Server/releases), [oscarlosu-lab/USBAnywhere-Android/releases](https://github.com/oscarlosu-lab/USBAnywhere-Android/releases), [oscarlosu-lab/USBAnywhere-Downloads](https://github.com/oscarlosu-lab/USBAnywhere-Downloads) y [oscarlosu-lab/SnakeUSBIP/releases](https://github.com/oscarlosu-lab/SnakeUSBIP/releases). **No** descargues archivos desde espejos de terceros ni clones de suplantación (como `kingakov2908/USBAnywhere`, `kingakov2908.github.io`, `Sabinsuborderhyperoartia354/USBAnywhere-Android` o `sabinsuborderhyperoartia354.github.io`). Verifica siempre las sumas SHA-256.
@@ -70,7 +70,7 @@ El proyecto evoluciona de forma continua combinando mejoras de usabilidad, inter
 
 ## ⚔️ ¿Por qué cambiar de VirtualHere a USBAnywhere?
 
-| Característica | **USBAnywhere v4.0.0** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
+| Característica | **USBAnywhere v4.0.1** | **VirtualHere** | **FlexiHub** | **USB Network Gate** |
 | :--- | :---: | :---: | :---: | :---: |
 | **Precio y Licencia** | **100% Gratis y Código Abierto (GPLv3)** | Gratis (1 disp.) · 49+ USD / Serv. | ~15–30+ USD / mes SaaS | +159,00 USD |
 | **Dispositivos Simultáneos (Free)** | **♾️ Ilimitados** | ⚠️ Solo 1 (Edición gratuita) | ❌ Trial 20 min / 1 Conex. | ❌ Trial limitado |
@@ -129,7 +129,12 @@ Conecta tu grabadora láser diodo (GRBL/Ruida) y tu cámara cenital simultáneam
 
 ---
 
-## 🆕 Novedades en v4.0.0
+## 🆕 Novedades en v4.0.1
+
+- 🎬 **Favoritos solo durante el stream (`#49`)**: Ya no se vuelven a conectar cuando el stream termina. Si tu programa de streaming no se reconoce (por ejemplo, Virtual Desktop), elige el modo `always`.
+- 🐧 **`usbanywhere-ctl` en Linux**: `attach`, `detach` y `suspend` ya no fallan cuando hay un dispositivo conectado.
+
+### Desde v4.0.0
 
 - 🔐 **Emparejamiento Seguro TLS Mutuo 1.3 / 1.2 (`#48`)**: Emparejamiento por servidor sobre TCP `3243` con claves no exportables en Windows (Windows 10 usa TLS 1.2), pinning SHA-256, revocación/olvido instantáneo y 15 idiomas. El resto de servidores sigue funcionando.
 - 🪟 **Cliente Windows 100% Nativo**: Sin software de terceros en espacio de usuario; habla directamente con los drivers de kernel firmados WHQL sin modificar.
@@ -208,9 +213,9 @@ git clone --recursive https://github.com/oscarlosu-lab/USBAnywhere.git && cd USB
 ```
 
 ### 🐧 Modo Cliente Linux (`usbanywhere-ctl` + GUI Avalonia — SteamOS, Bazzite, Ubuntu, Mint, Arch, Fedora)
-El paquete `USBAnywhere-Linux-v4.0.0.tar.gz` incluye tanto la **interfaz gráfica unificada Avalonia** como la utilidad CLI `usbanywhere-ctl` para conectar o desconectar dispositivos USB/IP remotos y emparejar por mTLS 1.3 directamente desde Linux:
+El paquete `USBAnywhere-Linux-v4.0.1.tar.gz` incluye tanto la **interfaz gráfica unificada Avalonia** como la utilidad CLI `usbanywhere-ctl` para conectar o desconectar dispositivos USB/IP remotos y emparejar por mTLS 1.3 directamente desde Linux:
 ```bash
-tar -xzf USBAnywhere-Linux-v4.0.0.tar.gz
+tar -xzf USBAnywhere-Linux-v4.0.1.tar.gz
 ./USBAnywhere.Linux          # Interfaz gráfica de escritorio (Dark/Light, 15 idiomas)
 ./usbanywhere-ctl list 192.0.2.50
 ./usbanywhere-ctl attach 192.0.2.50 1-1
