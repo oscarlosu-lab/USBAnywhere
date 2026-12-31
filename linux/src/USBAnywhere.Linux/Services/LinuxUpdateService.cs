@@ -36,7 +36,7 @@ public sealed class LinuxUpdateService
 
     public static string GetAssemblyVersion()
     {
-        return Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "4.0.0";
+        return Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "4.0.1";
     }
 
     public async Task<LinuxUpdateInfo> CheckForUpdatesAsync(CancellationToken ct = default)
