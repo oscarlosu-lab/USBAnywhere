@@ -133,6 +133,11 @@ Connect your diode laser (GRBL/Ruida) and overhead alignment camera simultaneous
 
 - 🎬 **Stream-Only Favorites (`#49`)**: They stay detached once the stream ends. If your streaming program is not recognized (for example, Virtual Desktop), choose the `always` mode.
 - 🐧 **Linux `usbanywhere-ctl`**: `attach`, `detach` and `suspend` no longer fail when a device is already attached.
+- 🎮 **Controllers in the Middle of a Stream**: A controller that comes back with another bus ID is found again.
+- 💤 **TLS and Sleep**: TLS devices are no longer treated as lost, and waking the PC restores stream-only favorites only during a stream.
+- 💬 **Clearer Answers**: The client says when a device is in use, when its owner takes it back, and how a release request ended.
+- 🔔 **Update Notice**: A banner tells you about new versions, with a 24-hour snooze and a skip option.
+- 🔁 **Coming From SnakeUSBIP**: The Windows installer keeps your favorites and settings.
 
 ### Since v4.0.0
 

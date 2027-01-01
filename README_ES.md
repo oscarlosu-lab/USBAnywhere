@@ -133,6 +133,11 @@ Conecta tu grabadora láser diodo (GRBL/Ruida) y tu cámara cenital simultáneam
 
 - 🎬 **Favoritos solo durante el stream (`#49`)**: Ya no se vuelven a conectar cuando el stream termina. Si tu programa de streaming no se reconoce (por ejemplo, Virtual Desktop), elige el modo `always`.
 - 🐧 **`usbanywhere-ctl` en Linux**: `attach`, `detach` y `suspend` ya no fallan cuando hay un dispositivo conectado.
+- 🎮 **Mandos en mitad de un stream**: Si un mando vuelve con otro bus ID, el cliente lo encuentra de nuevo.
+- 💤 **TLS y suspensión**: Los dispositivos por TLS ya no se dan por perdidos, y al despertar el PC los favoritos solo durante el stream se restauran únicamente si hay uno activo.
+- 💬 **Mensajes más claros**: El cliente avisa si un dispositivo está en uso, si su dueño lo recupera y cómo terminó una petición de liberación.
+- 🔔 **Aviso de actualización**: Un aviso te informa de las versiones nuevas, con opción de posponer 24 horas o saltar la versión.
+- 🔁 **Si vienes de SnakeUSBIP**: El instalador de Windows conserva tus favoritos y ajustes.
 
 ### Desde v4.0.0
 

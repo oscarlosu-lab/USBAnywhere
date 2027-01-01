@@ -1,14 +1,16 @@
 # CHANGELOG - USBAnywhere
 
-## [4.0.1] - 2026-12-31
+## [4.0.1] - 2027-01-01
 
 ### Added
 - **Update notice**: the Windows and Linux clients show a banner when a new version is available, with a 24-hour snooze and a skip-version option. Downloads are checked against the published SHA-256 before use.
 - **Move from SnakeUSBIP (Windows)**: the installer offers to uninstall SnakeUSBIP and keeps your favorites, settings, start-with-Windows choice and desktop shortcut. Silent installations never remove it.
+- **Other USB sharing programs (Windows)**: the activity log tells you when VirtualHere, USB Network Gate, USB Redirector or FlexiHub is running. Nothing is closed or blocked.
 
 ### Fixed
 - **Stream-only favorites reattached after the stream ended (`#49`)**: `ConnectionMonitorService` no longer reconnects `only-during-stream` favorites while no stream is active. Reconnection during a stream, `always` and `manual` favorites, and other devices with the same `VID:PID` are unchanged. Thanks to **[@MoisQT](https://github.com/MoisQT)** for the report, the proposed fix and the test cases.
 - **Linux `usbanywhere-ctl` crash with attached devices**: `attach`, `detach` and `suspend` no longer fail when a device is already attached; the local vhci port and the remote TCP port are now kept separate.
+- **Linux suspend and resume**: devices attached through a TCP port other than 3240 are restored through that same port.
 - **Empty box instead of the diagnostics icon**: the diagnostics and log export buttons on Windows now use an icon that Windows can draw.
 - **Controllers lost in the middle of a stream (Windows)**: when a device comes back with another USB bus ID, for example after turning a controller off and on, the client finds it again and stops trying the old address. Thanks to **[@MoisQT](https://github.com/MoisQT)** for testing the beta on real hardware and reporting it.
 - **Devices taken back by the server owner (Windows)**: when the owner disconnects a device from a 4.0.1 Windows server, the client tells you and stops reconnecting by itself.
