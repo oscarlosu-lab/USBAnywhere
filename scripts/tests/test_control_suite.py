@@ -473,6 +473,36 @@ class TestClientSleepGuard(unittest.TestCase):
         self.assertTrue(any(l == "error" and "never reachable" in m for l, m in self.logs), self.logs)
         self.assertEqual(mod.load_client_state(), [])
 
+    def test_custom_tcp_port_survives_suspend_and_resume(self):
+        mod = self.mod
+        self.vhci.ports[0] = ("192.0.2.50", "1-1.4")
+        self.vhci.write()
+        custom = self.vhci.usbip_port_output().replace(":3240/", ":13240/")
+        g = mod.ClientSleepGuard(log=self.log)
+        with mock.patch.object(self.vhci, "usbip_port_output", return_value=custom), \
+             mock.patch.object(g, "release_inhibitor"):
+            g.on_prepare_sleep()
+        saved = {"ip": "192.0.2.50", "busid": "1-1.4", "tcp_port": 13240}
+        self.assertEqual(mod.load_client_state(), [saved])
+        with mock.patch.object(mod, "tcp_reachable", return_value=True) as reach, \
+             mock.patch.object(mod, "attach_remote_device", return_value=(True, "ok")) as attach:
+            g.restore_loop(mod.threading.Event(), max_delay=0.01)
+        self.assertEqual(reach.call_args.args[:2], ("192.0.2.50", 13240))
+        self.assertEqual(attach.call_args.kwargs["tcp_port"], 13240)
+        self.assertEqual(mod.load_client_state(), [])
+
+    def test_pending_restore_keeps_servers_on_different_ports_apart(self):
+        mod = self.mod
+        default = {"ip": "192.0.2.50", "busid": "1-1.4"}
+        custom = dict(default, tcp_port=13240)
+        mod.save_client_state([default, custom, dict(default, tcp_port=3240), dict(default, tcp_port="bad")])
+        self.assertEqual(mod.load_client_state(), [default, custom])
+        self.vhci.ports[2] = ("192.0.2.50", "1-1.4")
+        self.vhci.write()
+        with mock.patch("builtins.print"):
+            self.assertTrue(mod.disconnect_remote_device("2"))
+        self.assertEqual(mod.load_client_state(), [custom])
+
     def test_manual_disconnect_cancels_pending_restore(self):
         mod = self.mod
         mod.save_client_state([{"ip": "192.0.2.50", "busid": "1-1.4"}, {"ip": "192.0.2.50", "busid": "1-2"}])

@@ -118,12 +118,16 @@ public class OperationResult
     public bool Success { get; set; }
     public string? Error { get; set; }
     public string? Message { get; set; }
+    public string? Reason { get; set; }
 
     public static OperationResult Ok(string? message = null)
         => new() { Success = true, Message = message };
 
     public static OperationResult Fail(string error)
         => new() { Success = false, Error = error };
+
+    public static OperationResult Fail(string error, string? reason)
+        => new() { Success = false, Error = error, Reason = reason };
 }
 
 /// <summary>

@@ -4,9 +4,12 @@
 
 
 
-$version = "4.0.0"
+$version = "4.0.1"
 
 $repoRoot = $PSScriptRoot
+
+# Keep the local build folder out of the published binaries
+$pathMap = "-p:PathMap=$(Split-Path $repoRoot -Parent)=/_"
 
 $projectPath = Join-Path $repoRoot "src\USBAnywhere"
 
@@ -60,7 +63,7 @@ New-Item -ItemType Directory -Path "$releasePath\temp_linux" | Out-Null
 
 Write-Host "Building x64..." -ForegroundColor Yellow
 
-dotnet publish "$projectPath\USBAnywhere.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o "$releasePath\temp_x64\Portable" --nologo
+dotnet publish "$projectPath\USBAnywhere.csproj" -c Release -r win-x64 --self-contained true $pathMap -p:PublishSingleFile=true -o "$releasePath\temp_x64\Portable" --nologo
 
 if ($LASTEXITCODE -ne 0) { Write-Error "Build x64 failed"; exit 1 }
 
@@ -68,7 +71,7 @@ if ($LASTEXITCODE -ne 0) { Write-Error "Build x64 failed"; exit 1 }
 
 Write-Host "Building ARM64..." -ForegroundColor Yellow
 
-dotnet publish "$projectPath\USBAnywhere.csproj" -c Release -r win-arm64 --self-contained true -p:PublishSingleFile=true -o "$releasePath\temp_arm64\Portable" --nologo
+dotnet publish "$projectPath\USBAnywhere.csproj" -c Release -r win-arm64 --self-contained true $pathMap -p:PublishSingleFile=true -o "$releasePath\temp_arm64\Portable" --nologo
 
 if ($LASTEXITCODE -ne 0) { Write-Error "Build ARM64 failed"; exit 1 }
 
@@ -76,7 +79,7 @@ if ($LASTEXITCODE -ne 0) { Write-Error "Build ARM64 failed"; exit 1 }
 
 Write-Host "Building Linux x64..." -ForegroundColor Yellow
 
-dotnet publish "$linuxProjectPath" -c Release -r linux-x64 --self-contained true -p:Version="$version" -o "$releasePath\temp_linux" --nologo
+dotnet publish "$linuxProjectPath" -c Release -r linux-x64 --self-contained true $pathMap -p:DebugType=none -p:Version="$version" -o "$releasePath\temp_linux" --nologo
 
 if ($LASTEXITCODE -ne 0) { Write-Error "Build Linux x64 failed"; exit 1 }
 
@@ -320,6 +323,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 install -d /opt/usbanywhere /usr/local/bin /usr/share/applications /usr/share/polkit-1/actions
 cp -a "$HERE"/. /opt/usbanywhere/
+chmod 755 /opt/usbanywhere/USBAnywhere.Linux /opt/usbanywhere/usbanywhere-ctl
 ln -sf /opt/usbanywhere/USBAnywhere.Linux /usr/bin/usbanywhere
 install -m 755 "$HERE/usbanywhere-ctl" /usr/local/bin/usbanywhere-ctl
 install -m 644 "$HERE/usbanywhere.desktop" /usr/share/applications/usbanywhere.desktop
@@ -331,9 +335,29 @@ echo "USBAnywhere Linux desktop integration installed."
 
 $linuxTar = "$releasePath\USBAnywhere-Linux-v$version.tar.gz"
 
-tar -C "$linuxStage" -czf "$linuxTar" .
-
-if ($LASTEXITCODE -ne 0) { Write-Error "Linux tarball creation failed"; exit 1 }
+# Written entry by entry because Windows cannot store the Linux "executable" permission
+Add-Type -AssemblyName System.Formats.Tar
+$execMode = [System.IO.UnixFileMode]493   # 0755
+$fileMode = [System.IO.UnixFileMode]420   # 0644
+$gzip = [System.IO.Compression.GZipStream]::new([System.IO.File]::Create($linuxTar), [System.IO.Compression.CompressionLevel]::Optimal)
+$tarWriter = [System.Formats.Tar.TarWriter]::new($gzip)
+try {
+    foreach ($item in Get-ChildItem $linuxStage -Recurse | Sort-Object FullName) {
+        $name = "./" + [System.IO.Path]::GetRelativePath($linuxStage, $item.FullName).Replace("\", "/")
+        $type = if ($item.PSIsContainer) { [System.Formats.Tar.TarEntryType]::Directory } else { [System.Formats.Tar.TarEntryType]::RegularFile }
+        $entry = [System.Formats.Tar.PaxTarEntry]::new($type, $name)
+        $entry.ModificationTime = $item.LastWriteTimeUtc
+        $isProgram = $name -in "./USBAnywhere.Linux", "./createdump", "./usbanywhere-ctl", "./install-desktop.sh"
+        $entry.Mode = if ($item.PSIsContainer -or $isProgram) { $execMode } else { $fileMode }
+        if (-not $item.PSIsContainer) { $entry.DataStream = [System.IO.File]::OpenRead($item.FullName) }
+        try { $tarWriter.WriteEntry($entry) }
+        finally { if ($entry.DataStream) { $entry.DataStream.Dispose() } }
+    }
+}
+finally {
+    $tarWriter.Dispose()
+    $gzip.Dispose()
+}
 
 
 

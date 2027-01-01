@@ -19,6 +19,7 @@ public static class SecureClientIdentity
     private const string EcdsaWithSha256Oid = "1.2.840.10045.4.3.2";
     private const string NistP256Oid = "1.2.840.10045.3.1.7";
     private const string DefaultKeyName = "USBAnywhere.SecurePairing.Client.v1";
+    private const string LegacyKeyName = "SnakeUSBIP.SecurePairing.Client.v1";
     private const string LeafFileName = "secure_client.cer";
 
     private static readonly object Sync = new();
@@ -34,6 +35,9 @@ public static class SecureClientIdentity
 
     public static string DefaultStorageDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "USBAnywhere");
+
+    private static string LegacyStorageDirectory =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SnakeUSBIP");
 
     public static string? NormalizeFingerprint(string? raw)
     {
@@ -206,6 +210,12 @@ public static class SecureClientIdentity
             if (File.Exists(certPath)) File.Delete(certPath);
         }
 
+        if (!forceRotate && keyName == DefaultKeyName)
+        {
+            var adopted = TryAdoptLegacyIdentity(dir, keyName, LegacyStorageDirectory, LegacyKeyName);
+            if (adopted != null) return adopted;
+        }
+
         if (!forceRotate && File.Exists(certPath) && CngKey.Exists(keyName))
         {
             using var existingKey = CngKey.Open(keyName);
@@ -240,6 +250,39 @@ public static class SecureClientIdentity
         using var reopenedSigner = new ECDsaCng(reopenedKey);
         using var publicLeaf = X509CertificateLoader.LoadCertificateFromFile(certPath);
         return publicLeaf.CopyWithPrivateKey(reopenedSigner);
+    }
+
+    /// <summary>
+    /// Keeps the identity of a PC that paired with SnakeUSBIP, so its servers still recognise it in USBAnywhere.
+    /// The private key cannot be exported, so it keeps being used under its original name; a later rotation
+    /// creates our own. Returns null when this PC already has its own key or there is nothing valid to keep.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    internal static X509Certificate2? TryAdoptLegacyIdentity(
+        string dir, string keyName, string legacyDir, string legacyKeyName)
+    {
+        try
+        {
+            if (CngKey.Exists(keyName) || !CngKey.Exists(legacyKeyName)) return null;
+
+            var certPath = Path.Combine(dir, LeafFileName);
+            bool alreadyAdopted = File.Exists(certPath);
+            var sourcePath = alreadyAdopted ? certPath : Path.Combine(legacyDir, LeafFileName);
+            if (!File.Exists(sourcePath)) return null;
+
+            using var legacyKey = CngKey.Open(legacyKeyName);
+            if (legacyKey.ExportPolicy != CngExportPolicies.None) return null;
+            using var leaf = X509CertificateLoader.LoadCertificateFromFile(sourcePath);
+            using var ecdsa = new ECDsaCng(legacyKey);
+            if (!VerifyStoredOwnLeaf(leaf, ecdsa)) return null;
+
+            if (!alreadyAdopted) File.WriteAllBytes(certPath, leaf.RawData);
+            return leaf.CopyWithPrivateKey(ecdsa);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
+        {
+            return null;
+        }
     }
 
     [UnsupportedOSPlatform("windows")]

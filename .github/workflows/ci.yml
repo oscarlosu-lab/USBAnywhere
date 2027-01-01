@@ -61,5 +61,8 @@ jobs:
       - name: Run Linux GUI Tests
         run: dotnet test linux/tests/USBAnywhere.Linux.Tests/USBAnywhere.Linux.Tests.csproj -c Release
 
+      - name: Run Linux CLI Tests (usbanywhere-ctl)
+        run: python3 scripts/tests/test_control_suite.py
+
       - name: ShellCheck Linux Packaging Script
         run: shellcheck --severity=error packaging/linux/build-linux-packages.sh

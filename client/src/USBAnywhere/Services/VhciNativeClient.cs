@@ -298,16 +298,17 @@ public static class VhciNativeClient
         return (true, false, Marshal.GetLastWin32Error());
     }
 
-    public static (bool InterfaceAvailable, int CanceledCount, int Win32Error) TryStopAttachAttempts(string? host = null, string? busId = null)
+    public static (bool InterfaceAvailable, int CanceledCount, int Win32Error) TryStopAttachAttempts(string? host = null, string? busId = null, string? servicePort = null)
     {
         using var handle = OpenVhciHandle(overlapped: false);
         if (handle == null)
             return (false, 0, Marshal.GetLastWin32Error());
 
+        string effectivePort = string.IsNullOrWhiteSpace(servicePort) ? DefaultServicePort : servicePort.Trim();
         var primaryAbi = _detectedAbi == (int)VhciAbiVersion.V0982 ? VhciAbiVersion.V0982 : VhciAbiVersion.V0981;
         var secondaryAbi = primaryAbi == VhciAbiVersion.V0981 ? VhciAbiVersion.V0982 : VhciAbiVersion.V0981;
 
-        var res = InvokeStopAttachIoctl(handle, host, busId, primaryAbi);
+        var res = InvokeStopAttachIoctl(handle, host, busId, effectivePort, primaryAbi);
         if (res.Success)
         {
             _detectedAbi = (int)primaryAbi;
@@ -316,7 +317,7 @@ public static class VhciNativeClient
 
         if (IsAbiMismatchError(res.Win32Error))
         {
-            var retry = InvokeStopAttachIoctl(handle, host, busId, secondaryAbi);
+            var retry = InvokeStopAttachIoctl(handle, host, busId, effectivePort, secondaryAbi);
             if (retry.Success)
             {
                 _detectedAbi = (int)secondaryAbi;
@@ -332,9 +333,10 @@ public static class VhciNativeClient
         SafeFileHandle handle,
         string? host,
         string? busId,
+        string servicePort,
         VhciAbiVersion abi)
     {
-        byte[] payload = BuildStopAttachPayload(host, busId, DefaultServicePort, abi);
+        byte[] payload = BuildStopAttachPayload(host, busId, servicePort, abi);
         if (DeviceIoControl(
                 handle,
                 IoctlStopAttachAttempts,
@@ -734,6 +736,19 @@ public static class VhciNativeClient
         unchecked((int)0xE1010001) or unchecked((int)0xE1020001) or
         unchecked((int)0xE1010002) or unchecked((int)0xE1020002) or
         unchecked((int)0xE1010004) or unchecked((int)0xE1020004);
+
+    internal static bool IsDeviceBusyError(int err) =>
+        err is unchecked((int)0xE1010002) or unchecked((int)0xE1020002);
+
+    /// <summary>
+    /// Whether a failed attach is worth repeating at once. A server that took seconds to answer "busy" has already
+    /// waited for the program holding the device, so asking again only keeps the user waiting.
+    /// </summary>
+    internal static bool ShouldRetryAttach(int err, bool boundOnDemand, TimeSpan answerTime) =>
+        !(IsDeviceBusyError(err) && answerTime >= SlowBusyAnswer) &&
+        (boundOnDemand || IsTransientNotReadyError(err));
+
+    private static readonly TimeSpan SlowBusyAnswer = TimeSpan.FromSeconds(3);
 
     public static bool IsUnsupportedDriverAbiError(int win32Error) => win32Error == UsbipErrorAbi;
 

@@ -1,4 +1,4 @@
-# 📖 USBAnywhere v4.0.0 User Manual
+# 📖 USBAnywhere v4.0.1 User Manual
 
 🌐 **Language / Idioma:** **English** | [Español](USAGE_ES.md)
 
@@ -139,7 +139,7 @@ USBAnywhere client connects transparently to any USB/IP host server:
             │ 🛑 Stop Kernel Retries    │
             ├───────────────────────────┤
             │ ⚙️ Virtual Hub Ports...   │
-            │ 🩺 Export Diagnostics...  │
+            │ 🔧 Export Diagnostics...  │
             └───────────────────────────┘
 ```
 
@@ -158,7 +158,7 @@ USBAnywhere client connects transparently to any USB/IP host server:
 | 📌 Kernel Persistence (Boot) | Toggles `usbip2_ude` kernel-level persistent attach across Windows reboots (`v4.0.0`) |
 | 🛑 Stop Kernel Retries | Cancels active kernel-level attach retry attempts (`v4.0.0`) |
 | ⚙️ Virtual Hub Ports... | Configures the `usbip2_ude` Virtual Hub USB 2.0 / USB 3.0 port counts (`v4.0.0`) |
-| 🩺 Export Diagnostics... | Generates a `.zip` diagnostics bundle with driver, port, hub, and log state (`v4.0.0`) |
+| 🔧 Export Diagnostics... | Generates a `.zip` diagnostics bundle with driver, port, hub, and log state (`v4.0.0`) |
 
 ## Shortcuts
 
@@ -213,7 +213,7 @@ When closing the application, shutting down Windows (`AutoDetachOnExit: true`), 
 - **Kernel Boot Persistence**: Save attached USB devices directly in the `usbip2_ude` kernel driver configuration so they automatically re-attach at Windows boot before user login.
 - **Custom USB Serial Numbers**: Assign a custom `Serial` string per remote device (via Properties / Persistent config) to keep COM ports, game controllers, or licenses consistent across reconnections.
 - **Virtual Hub Port Count**: Adjust the virtual USB 2.0 and USB 3.0 port capacity (`30` / `30` by default) from the status bar / kernel configuration dialog.
-- **One-Click Diagnostics Bundle (`v4.0.0`)**: Click **`🩺 Export Log`** in the Activity Log header (or run `USBAnywhere.exe --export-diagnostics`) to save a `.zip` bundle containing driver status, imported VHCI ports, Virtual Hub configuration, UI activity, and both portable/installed `.log` files, reveal it in File Explorer, and optionally open GitHub Issues. On Linux/macOS, run `usbanywhere-ctl export-logs`.
+- **One-Click Diagnostics Bundle (`v4.0.0`)**: Click **`🔧 Export Log`** in the Activity Log header (or run `USBAnywhere.exe --export-diagnostics`) to save a `.zip` bundle containing driver status, imported VHCI ports, Virtual Hub configuration, UI activity, and both portable/installed `.log` files, reveal it in File Explorer, and optionally open GitHub Issues. On Linux/macOS, run `usbanywhere-ctl export-logs`.
 
 ## 🔐 Pairing, Pinned TLS 1.3, Streaming Handoff & Automation (`v4.0.0`)
 

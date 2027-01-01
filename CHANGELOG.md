@@ -1,9 +1,26 @@
 # CHANGELOG - USBAnywhere
 
-## [Unreleased]
+## [4.0.1] - 2027-01-01
+
+### Added
+- **Update notice**: the Windows and Linux clients show a banner when a new version is available, with a 24-hour snooze and a skip-version option. Downloads are checked against the published SHA-256 before use.
+- **Move from SnakeUSBIP (Windows)**: the installer offers to uninstall SnakeUSBIP and keeps your favorites, settings, start-with-Windows choice and desktop shortcut. Silent installations never remove it.
+- **Other USB sharing programs (Windows)**: the activity log tells you when VirtualHere, USB Network Gate, USB Redirector or FlexiHub is running. Nothing is closed or blocked.
 
 ### Fixed
 - **Stream-only favorites reattached after the stream ended (`#49`)**: `ConnectionMonitorService` no longer reconnects `only-during-stream` favorites while no stream is active. Reconnection during a stream, `always` and `manual` favorites, and other devices with the same `VID:PID` are unchanged. Thanks to **[@MoisQT](https://github.com/MoisQT)** for the report, the proposed fix and the test cases.
+- **Linux `usbanywhere-ctl` crash with attached devices**: `attach`, `detach` and `suspend` no longer fail when a device is already attached; the local vhci port and the remote TCP port are now kept separate.
+- **Linux package**: the desktop app and `usbanywhere-ctl` can be run right after unpacking; before, they lacked the executable permission.
+- **Linux suspend and resume**: devices attached through a TCP port other than 3240 are restored through that same port.
+- **Empty box instead of the diagnostics icon**: the diagnostics and log export buttons on Windows now use an icon that Windows can draw.
+- **Controllers lost in the middle of a stream (Windows)**: when a device comes back with another USB bus ID, for example after turning a controller off and on, the client finds it again and stops trying the old address. Thanks to **[@MoisQT](https://github.com/MoisQT)** for testing the beta on real hardware and reporting it.
+- **Devices taken back by the server owner (Windows)**: when the owner disconnects a device from a 4.0.1 Windows server, the client tells you and stops reconnecting by itself.
+- **Release requests without an answer (Windows)**: after you ask another user to release a device, the client now tells you if the request was accepted, declined or expired.
+- **TLS connections and sleep (Windows)**: devices connected through TLS are no longer treated as lost, and after the PC wakes up `only-during-stream` favorites are restored only if a stream is active.
+- **Clear answer when a USB device is in use (Windows)**: connecting to a device that a program holds open no longer waits for more than a minute; the client says it is in use, in your language.
+
+### Notes
+- **Unrecognized streaming programs**: `only-during-stream` recognizes Sunshine, Apollo, Vibepollo, Vibeshine, Parsec and Steam Remote Play. With any other program (for example, Virtual Desktop), choose `always`: without a recognized stream, `only-during-stream` favorites are no longer reconnected after a network drop.
 
 ## [4.0.0] - 2026-12-29
 
