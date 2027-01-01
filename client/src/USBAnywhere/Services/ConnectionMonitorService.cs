@@ -21,6 +21,7 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
 
     public event EventHandler<ConnectionLostEventArgs>? ConnectionLost;
     public event EventHandler<ConnectionRestoredEventArgs>? ConnectionRestored;
+    public event EventHandler<DisconnectedByOwnerEventArgs>? DisconnectedByOwner;
 
     public Func<bool>? StreamActiveProvider { get; set; }
 
@@ -88,6 +89,7 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
                 if (receiveMode != null)
                     existing.ReceiveMode = receiveMode;
                 existing.AutoReconnect = autoReconnect;
+                existing.OwnerBlockedNotified = false;
                 if (initiallyConnected)
                 {
                     existing.IsConnected = true;
@@ -464,13 +466,52 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
                 }
             }
 
+            bool HandleDisconnectedByOwner(Models.OperationResult opResult)
+            {
+                if (opResult.Success ||
+                    !string.Equals(opResult.Reason, UsbipService.ReasonDisconnectedByOwner, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                bool notify = false;
+                lock (_lock)
+                {
+                    device.AutoReconnect = false;
+                    device.ReconnectAttempts = 0;
+                    device.LastReconnectAttemptUtc = DateTime.MinValue;
+                    if (!device.OwnerBlockedNotified)
+                    {
+                        device.OwnerBlockedNotified = true;
+                        notify = true;
+                    }
+                }
+                if (notify)
+                {
+                    DisconnectedByOwner?.Invoke(this, new DisconnectedByOwnerEventArgs
+                    {
+                        ServerIP = targetIp,
+                        BusId = targetBusId,
+                        Message = opResult.Error
+                    });
+                }
+                return true;
+            }
+
             var result = await _usbip.ConnectAsync(targetIp, targetBusId, device.ReceiveMode);
+            // Stop immediately on owner disconnect BEFORE attempting VID/PID remap so a veto on one twin
+            // never hops onto another identical device on the same server.
+            if (HandleDisconnectedByOwner(result))
+                return;
+
             if (!result.Success && attemptNumber == 1 && allowVidPid && !string.IsNullOrWhiteSpace(effectiveHwId))
             {
                 var remoteDevices = await GetRemoteDevicesAsync(targetIp);
                 if (await TryRemapTargetAsync(remoteDevices))
                 {
                     result = await _usbip.ConnectAsync(targetIp, targetBusId, device.ReceiveMode);
+                    if (HandleDisconnectedByOwner(result))
+                        return;
                 }
             }
 
@@ -548,4 +589,5 @@ internal class MonitoredDevice
     public DateTime LastReconnectAttemptUtc { get; set; } = DateTime.MinValue;
     public bool IsReconnecting { get; set; }
     public bool WaitingForStream { get; set; }
+    public bool OwnerBlockedNotified { get; set; }
 }

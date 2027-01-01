@@ -83,6 +83,9 @@ public partial class MainWindow : Window
     private System.Windows.Threading.DispatcherTimer? _streamPollTimer;
     private int _releasePollTickCounter;
     private int _releasePollRunning;
+    private int _outgoingReleasePollRunning;
+    private readonly CancellationTokenSource _windowClosingCts = new();
+    private readonly ReleaseRequestTracker _outgoingReleaseTracker = new();
     private readonly HashSet<string> _handledReleaseRequestIds = new(StringComparer.OrdinalIgnoreCase);
     private LocalControlApiService? _localApi;
 
@@ -139,6 +142,7 @@ public partial class MainWindow : Window
         // Subscribe to connection events
         _connectionMonitor.ConnectionLost += OnConnectionLost;
         _connectionMonitor.ConnectionRestored += OnConnectionRestored;
+        _connectionMonitor.DisconnectedByOwner += OnDisconnectedByOwner;
         _connectionMonitor.StreamActiveProvider = () => _streamMonitor.IsStreamActive;
         Microsoft.Win32.SystemEvents.PowerModeChanged += OnSystemPowerModeChanged;
 
@@ -2742,11 +2746,18 @@ public partial class MainWindow : Window
             }
             catch { }
 
-            if ((++_releasePollTickCounter % 2) == 0 &&
-                nodeConnected.Items.Count > 0 &&
-                Interlocked.CompareExchange(ref _releasePollRunning, 1, 0) == 0)
+            if ((++_releasePollTickCounter % 2) == 0)
             {
-                _ = PollIncomingReleaseRequestsAsync();
+                if (nodeConnected.Items.Count > 0 &&
+                    Interlocked.CompareExchange(ref _releasePollRunning, 1, 0) == 0)
+                {
+                    _ = PollIncomingReleaseRequestsAsync();
+                }
+                if (_outgoingReleaseTracker.Count > 0 &&
+                    Interlocked.CompareExchange(ref _outgoingReleasePollRunning, 1, 0) == 0)
+                {
+                    _ = PollOutgoingReleaseRequestsAsync();
+                }
             }
         };
         _streamPollTimer.Start();
@@ -2814,6 +2825,118 @@ public partial class MainWindow : Window
         finally
         {
             Interlocked.Exchange(ref _releasePollRunning, 0);
+        }
+    }
+
+    private async Task PollOutgoingReleaseRequestsAsync()
+    {
+        try
+        {
+            var outcomes = await _outgoingReleaseTracker.PollAllAsync(_usbip);
+            if (outcomes.Count == 0) return;
+
+            var accepted = new List<PendingReleaseRequest>();
+            await Dispatcher.InvokeAsync(() =>
+            {
+                foreach (var outcome in outcomes)
+                {
+                    var req = outcome.Request;
+                    switch (outcome.Kind)
+                    {
+                        case ReleaseRequestOutcomeKind.Accepted:
+                            var accMsg = _localization.GetText("log_release_request_accepted", _currentLanguage,
+                                req.DeviceName, req.BusId, req.HolderName);
+                            AddLog("Success", accMsg);
+                            ShowNotification(_localization.GetText("prompt_release_incoming_title", _currentLanguage), accMsg, Forms.ToolTipIcon.Info);
+                            lblStatus.Text = accMsg;
+                            lblStatus.Foreground = (SolidColorBrush)FindResource("StatusSuccess");
+                            accepted.Add(req);
+                            break;
+
+                        case ReleaseRequestOutcomeKind.Declined:
+                            var decMsg = _localization.GetText("log_release_request_declined", _currentLanguage,
+                                req.DeviceName, req.BusId, req.HolderName);
+                            AddLog("Warning", decMsg);
+                            ShowNotification(_localization.GetText("prompt_release_incoming_title", _currentLanguage), decMsg, Forms.ToolTipIcon.Warning);
+                            lblStatus.Text = decMsg;
+                            lblStatus.Foreground = (SolidColorBrush)FindResource("StatusWarning");
+                            break;
+
+                        case ReleaseRequestOutcomeKind.Expired:
+                            var expMsg = _localization.GetText("log_release_request_expired", _currentLanguage,
+                                req.DeviceName, req.BusId);
+                            AddLog("Warning", expMsg);
+                            ShowNotification(_localization.GetText("prompt_release_incoming_title", _currentLanguage), expMsg, Forms.ToolTipIcon.Warning);
+                            lblStatus.Text = expMsg;
+                            lblStatus.Foreground = (SolidColorBrush)FindResource("StatusWarning");
+                            break;
+                    }
+                }
+            });
+
+            if (accepted.Count > 0)
+            {
+                // Older v4.0.0 holders send "accepted" before detaching; retry refresh in background without blocking poll/UI.
+                _ = RefreshAcceptedDevicesUntilFreeAsync(accepted);
+            }
+        }
+        catch
+        {
+            // Ignore transient polling failures
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _outgoingReleasePollRunning, 0);
+        }
+    }
+
+    private bool AreDevicesFreeInTree(IReadOnlyList<PendingReleaseRequest> requests)
+    {
+        var remoteDevices = new List<UsbDevice>();
+        foreach (var hubItem in nodeHubs.Items.OfType<TreeViewItem>())
+        {
+            foreach (var devItem in hubItem.Items.OfType<TreeViewItem>())
+            {
+                if (devItem.Tag is UsbDevice d)
+                    remoteDevices.Add(d);
+            }
+        }
+
+        return requests.All(req =>
+        {
+            var match = remoteDevices.FirstOrDefault(d =>
+                ConnectedDeviceMatcher.HostsEquivalent(d.ServerIP, req.ServerIP) &&
+                string.Equals(d.BusId, req.BusId, StringComparison.OrdinalIgnoreCase));
+            return match != null && !match.InUseByOther && !match.IsConnected;
+        });
+    }
+
+    private async Task RefreshAcceptedDevicesUntilFreeAsync(List<PendingReleaseRequest> accepted)
+    {
+        try
+        {
+            var token = _windowClosingCts.Token;
+            await ReleaseRequestTracker.RefreshUntilFreeAsync(
+                async ct =>
+                {
+                    if (_isShuttingDown || ct.IsCancellationRequested)
+                        return true;
+                    return await Dispatcher.InvokeAsync(async () =>
+                    {
+                        if (_isShuttingDown || ct.IsCancellationRequested)
+                            return true;
+                        await RefreshServerDevicesAsync();
+                        return AreDevicesFreeInTree(accepted);
+                    }).Task.Unwrap();
+                },
+                ct: token);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch
+        {
+            // Ignore transient refresh failures while polling follow-ups
         }
     }
 
@@ -2943,6 +3066,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         try { _streamPollTimer?.Stop(); _streamPollTimer = null; } catch { }
+        try { _windowClosingCts.Cancel(); _windowClosingCts.Dispose(); } catch { }
         try { _localApi?.Dispose(); _localApi = null; } catch { }
         try
         {
@@ -3026,6 +3150,10 @@ public partial class MainWindow : Window
         if (res.Success)
         {
             var holder = string.IsNullOrWhiteSpace(res.HolderName) ? device.HolderName : res.HolderName;
+            if (!string.IsNullOrWhiteSpace(res.RequestId))
+            {
+                _outgoingReleaseTracker.Track(device.ServerIP, device.BusId, res.RequestId, holder, device.Description);
+            }
             AddLocalizedLog("Info", "log_release_request_sent", device.BusId, holder);
             lblStatus.Text = _localization.GetText("log_release_request_sent", _currentLanguage, device.BusId, holder);
             lblStatus.Foreground = (SolidColorBrush)FindResource("StatusInfo");
@@ -3491,6 +3619,18 @@ public partial class MainWindow : Window
                 Forms.ToolTipIcon.Info);
             lblStatus.Text = $"✓ {_localization.GetText("notify_reconnected", _currentLanguage)}: {e.BusId}";
             lblStatus.Foreground = (SolidColorBrush)FindResource("StatusSuccess");
+        });
+    }
+
+    private void OnDisconnectedByOwner(object? sender, DisconnectedByOwnerEventArgs e)
+    {
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            var msg = _localization.GetText("log_disconnected_by_owner", _currentLanguage, e.ServerIP, e.BusId);
+            AddLog("Warning", msg);
+            ShowNotification(_localization.GetText("notify_connection_lost", _currentLanguage), msg, Forms.ToolTipIcon.Warning);
+            lblStatus.Text = msg;
+            lblStatus.Foreground = (SolidColorBrush)FindResource("StatusWarning");
         });
     }
 
