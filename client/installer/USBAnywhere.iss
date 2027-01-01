@@ -157,18 +157,18 @@ begin
   end;
 end;
 
-{ SnakeUSBIP continues as USBAnywhere. Finds its uninstaller, whichever registry view it used. }
+{ SnakeUSBIP continues as USBAnywhere. Finds its uninstaller, whichever machine-wide registry view it used.
+  HKCU is left out on purpose: this setup runs elevated and any program of the user can write there. }
 function FindSnakeUninstaller(var RootKey: Integer; var Uninstaller: String): Boolean;
 var
-  Roots: array[0..2] of Integer;
+  Roots: array[0..1] of Integer;
   DisplayName: String;
   I: Integer;
 begin
   Result := False;
   Roots[0] := HKLM64;
   Roots[1] := HKLM32;
-  Roots[2] := HKCU;
-  for I := 0 to 2 do
+  for I := 0 to 1 do
   begin
     if RegQueryStringValue(Roots[I], 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{B8F3D2A1-5E7C-4D9A-8B2E-1F6C3A9D0E5B}_is1', 'DisplayName', DisplayName) and
        (Pos('snakeusbip', Lowercase(DisplayName)) = 1) and
