@@ -185,6 +185,7 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
                         if (device.IsConnected && !isNowConnected)
                         {
                             device.IsConnected = false;
+                            device.WaitingForStream = false;
                             device.ReconnectAttempts = 0;
                             device.LastReconnectAttemptUtc = DateTime.MinValue;
                             fireLost = true;
@@ -314,7 +315,12 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
         {
             if (await IsWaitingForStreamAsync(device))
             {
-                device.WaitingForStream = true;
+                if (!device.WaitingForStream)
+                {
+                    device.WaitingForStream = true;
+                    // Cancel the kernel driver's 30 s internal reattach loop for stream-only favorites outside a stream.
+                    await _usbip.StopKernelAttachAttemptsAsync(device.ServerIP, device.BusId);
+                }
                 return;
             }
             if (device.WaitingForStream)

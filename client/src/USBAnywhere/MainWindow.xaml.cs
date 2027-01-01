@@ -2691,10 +2691,26 @@ public partial class MainWindow : Window
                 var toRestore = _suspendedDevices.ToList();
                 _suspendedDevices.Clear();
                 await Task.Delay(2500);
+                var favs = _favorites.GetFavorites();
+                bool streamActive = _streamMonitor.IsStreamActive;
+                static string? BuildHardwareId(string? vid, string? pid) =>
+                    !string.IsNullOrWhiteSpace(vid) && !string.IsNullOrWhiteSpace(pid)
+                        ? $"{vid.Trim().ToLowerInvariant()}:{pid.Trim().ToLowerInvariant()}"
+                        : null;
+                var resumeBatch = toRestore
+                    .Select(d => (d.ServerIP, d.BusId, HardwareId: BuildHardwareId(d.VendorId, d.ProductId)))
+                    .ToList();
                 await Dispatcher.InvokeAsync(async () =>
                 {
                     foreach (var dev in toRestore)
                     {
+                        var hwId = BuildHardwareId(dev.VendorId, dev.ProductId);
+                        if (!StreamingSessionMonitor.ShouldRestoreAfterResume(favs, dev.ServerIP, dev.BusId, streamActive, hwId, resumeBatch))
+                        {
+                            _connectionMonitor.RemoveDevice(dev.ServerIP, dev.BusId);
+                            await _usbip.StopKernelAttachAttemptsAsync(dev.ServerIP, dev.BusId);
+                            continue;
+                        }
                         await ConnectDeviceCoreAsync(dev.ServerIP, dev.BusId, dev.Description, dev.VendorId, dev.ProductId, dev.ReceiveMode);
                     }
                 });

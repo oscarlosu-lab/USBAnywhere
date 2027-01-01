@@ -538,9 +538,85 @@ namespace USBAnywhere.Services
             return Task.FromResult(res.Success ? OperationResult.Ok() : OperationResult.Fail($"Kernel persistence update failed (Win32 error {res.Win32Error})."));
         }
 
+        internal static bool IsLoopbackEndpoint(string? endpoint)
+        {
+            if (string.IsNullOrWhiteSpace(endpoint))
+                return false;
+            string bare = InputValidator.TryParseHostAndPort(endpoint.Trim(), out var parsedHost, out _)
+                ? parsedHost
+                : endpoint.Trim();
+            return string.Equals(bare, "localhost", StringComparison.OrdinalIgnoreCase) ||
+                   (System.Net.IPAddress.TryParse(bare, out var addr) && System.Net.IPAddress.IsLoopback(addr));
+        }
+
+        /// <summary>
+        /// Maps a loopback endpoint reported by the VHCI driver (127.0.0.1:&lt;localPort&gt;) back to the
+        /// real remote server host so TLS connections are displayed accurately and never treated as lost.
+        /// </summary>
+        internal static string ResolveRealServerIp(
+            string reportedServerIp,
+            int vhciPort,
+            IReadOnlyDictionary<int, (string ServerIP, string BusId)> portBindings,
+            IEnumerable<TlsTunnelBridge> tlsBridges)
+        {
+            if (!IsLoopbackEndpoint(reportedServerIp))
+                return reportedServerIp;
+
+            if (vhciPort >= 0 &&
+                portBindings.TryGetValue(vhciPort, out var binding) &&
+                !string.IsNullOrWhiteSpace(binding.ServerIP) &&
+                !IsLoopbackEndpoint(binding.ServerIP))
+            {
+                return binding.ServerIP;
+            }
+
+            if (InputValidator.TryParseHostAndPort(reportedServerIp, out _, out var localPort))
+            {
+                var bridge = tlsBridges.FirstOrDefault(b => b.LocalPort == localPort);
+                if (bridge != null && !string.IsNullOrWhiteSpace(bridge.RemoteHost))
+                    return bridge.RemoteHost;
+            }
+
+            return reportedServerIp;
+        }
+
+        internal static (string? Host, string? Port) ResolveStopAttachTarget(
+            string? host,
+            IReadOnlyDictionary<string, TlsTunnelBridge> tlsBridges,
+            AppConfig? cfg)
+        {
+            if (string.IsNullOrWhiteSpace(host))
+                return (null, null);
+
+            string trimmed = host.Trim();
+            bool parsed = InputValidator.TryParseHostAndPort(trimmed, out var parsedHost, out var parsedPort);
+            string bareHost = parsed ? parsedHost : trimmed;
+
+            if (tlsBridges.TryGetValue(bareHost, out var bridge) && bridge.LocalPort > 0)
+                return ("127.0.0.1", bridge.LocalPort.ToString());
+
+            int? effectivePort;
+            if (parsed && parsedPort != InputValidator.DefaultUsbipPort)
+            {
+                effectivePort = parsedPort;
+            }
+            else
+            {
+                var paired = cfg?.PairedServers?.FirstOrDefault(s =>
+                    string.Equals(s.Host, bareHost, StringComparison.OrdinalIgnoreCase));
+                if (paired != null && InputValidator.IsValidTcpPort(paired.UsbipPort))
+                    effectivePort = paired.UsbipPort;
+                else
+                    effectivePort = parsed ? parsedPort : null;
+            }
+
+            return (bareHost, effectivePort?.ToString());
+        }
+
         public Task<int> StopKernelAttachAttemptsAsync(string? host = null, string? busId = null)
         {
-            var res = VhciNativeClient.TryStopAttachAttempts(host, busId);
+            var (targetHost, targetPort) = ResolveStopAttachTarget(host, _tlsBridges, _configService?.Load());
+            var res = VhciNativeClient.TryStopAttachAttempts(targetHost, busId, targetPort);
             return Task.FromResult(res.CanceledCount);
         }
 
@@ -603,6 +679,7 @@ namespace USBAnywhere.Services
                     var res = VhciNativeClient.TryDetachPort(dev.Port);
                     if (res.Success)
                     {
+                        dev.ServerIP = ResolveRealServerIp(dev.ServerIP, dev.Port, _portBindings, _tlsBridges.Values);
                         _portBindings.TryRemove(dev.Port, out _);
                         detached.Add(dev);
                     }
@@ -652,7 +729,10 @@ namespace USBAnywhere.Services
                         foreach (var d in nativeDevices)
                         {
                             if (d.Port >= 0 && !string.IsNullOrWhiteSpace(d.ServerIP) && !string.IsNullOrWhiteSpace(d.BusId))
+                            {
+                                d.ServerIP = ResolveRealServerIp(d.ServerIP, d.Port, _portBindings, _tlsBridges.Values);
                                 _portBindings[d.Port] = (d.ServerIP, d.BusId);
+                            }
                         }
                         _logger.LogDebug("GetConnectedDevicesAsync (IOCTL nativo) found {Count} connected device(s)", nativeDevices.Count);
                         return Task.FromResult(nativeDevices);

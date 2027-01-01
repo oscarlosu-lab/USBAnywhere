@@ -199,4 +199,51 @@ public sealed class StreamingSessionMonitor
     {
         monitor.RemoveDevice(serverIp, busId);
     }
+
+    /// <summary>
+    /// Decides whether a device detached on system suspend should be automatically reattached on resume.
+    /// "only-during-stream" favorites only restore while a stream is active (including when moved to a new
+    /// BusId and matched by HardwareId, without affecting an identical twin when the favorite's own BusId
+    /// is still present in the suspended batch). "manual", "always", and non-favorite devices keep
+    /// existing resume behavior so a device the user had connected stays connected after sleep.
+    /// </summary>
+    public static bool ShouldRestoreAfterResume(
+        IEnumerable<FavoriteDevice> favorites,
+        string serverIp,
+        string busId,
+        bool isStreamActive,
+        string? hardwareId = null,
+        IEnumerable<(string ServerIP, string BusId, string? HardwareId)>? batchDevices = null)
+    {
+        if (isStreamActive)
+            return true;
+
+        var sameHost = favorites
+            .Where(f => ConnectedDeviceMatcher.HostsEquivalent(f.ServerIP, serverIp))
+            .ToList();
+
+        var exact = sameHost.FirstOrDefault(f =>
+            string.Equals(f.BusId, busId, StringComparison.OrdinalIgnoreCase));
+        if (exact != null)
+            return !string.Equals(exact.AttachMode, "only-during-stream", StringComparison.OrdinalIgnoreCase);
+
+        if (string.IsNullOrWhiteSpace(hardwareId))
+            return true;
+
+        string normalizedHw = hardwareId.Trim();
+        var moved = sameHost.FirstOrDefault(f =>
+            f.MatchByHardwareId &&
+            string.Equals(f.AttachMode, "only-during-stream", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(f.HardwareId, normalizedHw, StringComparison.OrdinalIgnoreCase));
+        if (moved == null)
+            return true;
+
+        // If the favorite's own BusId is also present in the same suspended batch with the same HardwareId,
+        // this entry is a separate identical twin — leave its resume behavior alone.
+        bool favoriteStillInBatch = batchDevices != null && batchDevices.Any(d =>
+            ConnectedDeviceMatcher.HostsEquivalent(d.ServerIP, serverIp) &&
+            string.Equals(d.BusId, moved.BusId, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(d.HardwareId?.Trim(), normalizedHw, StringComparison.OrdinalIgnoreCase));
+        return favoriteStillInBatch;
+    }
 }
