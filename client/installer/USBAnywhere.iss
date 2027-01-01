@@ -128,6 +128,8 @@ begin
   Result := not WizardIsTaskSelected('installdrivers');
 end;
 
+{ Only for machine-wide keys: every release has installed there, and any program of the user can write in HKCU,
+  so a folder read from it must not decide which file this elevated setup deletes. }
 procedure CleanupLegacyClientKey(RootKey: Integer);
 var
   LegacyKey, DisplayName, OldDir, OldExe, CurDir: String;
@@ -251,7 +253,6 @@ begin
   begin
     CleanupLegacyClientKey(HKLM64);
     CleanupLegacyClientKey(HKLM32);
-    CleanupLegacyClientKey(HKCU);
     if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#MyAppName}', RunVal) then
       RegWriteStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#MyAppName}', '"' + ExpandConstant('{app}\{#MyAppExeName}') + '" --minimized');
     if WizardIsTaskSelected('retiresnake') then

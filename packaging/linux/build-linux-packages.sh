@@ -94,7 +94,8 @@ Depends: libc6, libgcc-s1, libstdc++6, policykit-1 | pkexec
 Maintainer: oscarlosu-lab <https://github.com/oscarlosu-lab/USBAnywhere>
 Description: Free, open-source USB-over-IP client and server GUI for Linux
 EOF
-  dpkg-deb --build "$DEB_ROOT" "$OUT_ROOT/usbanywhere_${VERSION}_${DEB_ARCH}.deb"
+  # Without this, the files would belong to the account that built the package, also once installed.
+  dpkg-deb --root-owner-group --build "$DEB_ROOT" "$OUT_ROOT/usbanywhere_${VERSION}_${DEB_ARCH}.deb"
   echo "Built deb: $OUT_ROOT/usbanywhere_${VERSION}_${DEB_ARCH}.deb"
 else
   echo "dpkg-deb not found; skipped .deb build."
