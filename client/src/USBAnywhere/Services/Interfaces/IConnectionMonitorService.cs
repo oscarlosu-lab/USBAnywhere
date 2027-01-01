@@ -19,6 +19,9 @@ public interface IConnectionMonitorService : IDisposable
 
     void Start();
     void Stop();
+    void PauseForSleep();
+    int TryBeginResume();
+    void CompleteResume(int epoch, bool start = false);
     void AddDevice(string serverIP, string busId, bool autoReconnect = true, string? receiveMode = null, bool initiallyConnected = true, string? hardwareId = null, bool matchByHardwareId = true);
     void RemoveDevice(string serverIP, string busId);
     void ClearAll();

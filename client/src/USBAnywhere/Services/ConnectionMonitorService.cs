@@ -18,6 +18,9 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
     private readonly object _lock = new();
     private bool _isRunning = false;
     private bool _disposed = false;
+    private bool _resumeAfterSleep;
+    private int _sleepEpoch;
+    private int _resumedEpoch;
 
     public event EventHandler<ConnectionLostEventArgs>? ConnectionLost;
     public event EventHandler<ConnectionRestoredEventArgs>? ConnectionRestored;
@@ -35,6 +38,8 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
         _monitorTimer.Elapsed += OnMonitorTick;
         _monitorTimer.AutoReset = false;
     }
+
+    internal bool IsRunning { get { lock (_lock) return _isRunning; } }
 
     /// <summary>
     /// Start monitoring connections
@@ -57,8 +62,52 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
         lock (_lock)
         {
             _isRunning = false;
+            _resumeAfterSleep = false;
+            _resumedEpoch = ++_sleepEpoch; // a wake-up still in progress must not start it again
         }
         try { _monitorTimer.Stop(); } catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>
+    /// Pause monitoring while the PC sleeps, remembering whether it was running.
+    /// </summary>
+    public void PauseForSleep()
+    {
+        lock (_lock)
+        {
+            _resumeAfterSleep |= _isRunning;
+            _isRunning = false;
+            _sleepEpoch++;
+        }
+        try { _monitorTimer.Stop(); } catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>
+    /// Claims the wake-up of the last sleep. Returns 0 when there is none or it is already being handled
+    /// (Windows can announce the same wake-up more than once).
+    /// </summary>
+    public int TryBeginResume()
+    {
+        lock (_lock)
+        {
+            if (_resumedEpoch == _sleepEpoch) return 0;
+            _resumedEpoch = _sleepEpoch;
+            return _sleepEpoch;
+        }
+    }
+
+    /// <summary>
+    /// Monitoring goes on after the wake-up even if no device could be restored yet, for example
+    /// because the network was not ready. Does nothing if the PC went back to sleep meanwhile.
+    /// </summary>
+    public void CompleteResume(int epoch, bool start = false)
+    {
+        lock (_lock)
+        {
+            if (epoch == 0 || epoch != _sleepEpoch || (!_resumeAfterSleep && !start)) return;
+            _resumeAfterSleep = false;
+        }
+        Start();
     }
 
     /// <summary>

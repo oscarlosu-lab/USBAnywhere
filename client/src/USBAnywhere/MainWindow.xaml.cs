@@ -56,6 +56,8 @@ public partial class MainWindow : Window
     private record SuspendedDeviceState(string ServerIP, string BusId, string Description, string VendorId, string ProductId, string ReceiveMode);
     private readonly List<LogEntry> _logEntries = new();
     private readonly List<SuspendedDeviceState> _suspendedDevices = new();
+    private CancellationTokenSource? _resumeCts;
+    private Task _resumeTask = Task.CompletedTask;
     private Forms.ToolStripMenuItem? _trayScanItem;
     private Forms.ToolStripMenuItem? _trayDisconnectAllItem;
     private Forms.ToolStripMenuItem? _trayStartMinimizedItem;
@@ -1082,7 +1084,7 @@ public partial class MainWindow : Window
         await ConnectDeviceCoreAsync(resolvedIp, resolvedBusId, fav.Description, vendorId, productId, receiveMode: fav.ReceiveMode, matchByHardwareId: fav.MatchByHardwareId);
     }
 
-    private async Task ConnectDeviceCoreAsync(string serverIP, string busId, string description, string vendorId = "", string productId = "", string? receiveMode = null, bool matchByHardwareId = true)
+    private async Task<bool> ConnectDeviceCoreAsync(string serverIP, string busId, string description, string vendorId = "", string productId = "", string? receiveMode = null, bool matchByHardwareId = true, bool startMonitor = true)
     {
         var requested = !string.IsNullOrWhiteSpace(receiveMode) ? receiveMode : _currentReceiveMode;
         var hwId = (!string.IsNullOrWhiteSpace(vendorId) && !string.IsNullOrWhiteSpace(productId))
@@ -1112,7 +1114,8 @@ public partial class MainWindow : Window
             });
 
             _connectionMonitor.AddDevice(serverIP, busId, autoReconnect: true, receiveMode: mode, hardwareId: hwId, matchByHardwareId: matchByHardwareId);
-            _connectionMonitor.Start();
+            if (startMonitor)
+                _connectionMonitor.Start();
 
             ShowNotification(
                 _localization.GetText("notify_connected", _currentLanguage),
@@ -1126,6 +1129,7 @@ public partial class MainWindow : Window
             lblStatus.Text = $"Error: {failure}";
             lblStatus.Foreground = (SolidColorBrush)FindResource("StatusError");
         }
+        return result.Success;
     }
 
     private string DescribeConnectFailure(OperationResult result, string busId)
@@ -1255,7 +1259,7 @@ public partial class MainWindow : Window
         UpdateEmptyHintVisibility();
     }
 
-    private bool _isShuttingDown = false;
+    private volatile bool _isShuttingDown = false;
 
     protected override async void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
@@ -1492,6 +1496,10 @@ public partial class MainWindow : Window
             try { _localApi?.Dispose(); _localApi = null; } catch { }
             CleanupIpcAndHotkey();
             _connectionMonitor.Stop();
+            Microsoft.Win32.SystemEvents.PowerModeChanged -= OnSystemPowerModeChanged;
+            _resumeCts?.Cancel();
+            // A device being restored after sleep must finish first, or it would stay attached after exit.
+            await Task.WhenAny(_resumeTask, Task.Delay(5000));
             var config = _config.Load();
             config.Language = _currentLanguage;
             config.Theme = _currentTheme;
@@ -2649,8 +2657,8 @@ public partial class MainWindow : Window
 
             if (e.Mode == Microsoft.Win32.PowerModes.Suspend)
             {
-                _connectionMonitor.Stop();
-                _suspendedDevices.Clear();
+                _connectionMonitor.PauseForSleep();
+                _resumeCts?.Cancel();
 
                 // Release local VHCI ports synchronously (< 5ms) before Windows suspends the process
                 var fastDetached = _usbip.DetachAllConnectedDevicesFastForSuspend();
@@ -2658,7 +2666,7 @@ public partial class MainWindow : Window
                 {
                     foreach (var dev in fastDetached)
                     {
-                        _suspendedDevices.Add(new SuspendedDeviceState(
+                        RememberSuspendedDevice(new SuspendedDeviceState(
                             dev.ServerIP,
                             dev.BusId,
                             dev.Description,
@@ -2682,7 +2690,7 @@ public partial class MainWindow : Window
                 var connected = await _usbip.GetConnectedDevicesAsync();
                 foreach (var dev in connected)
                 {
-                    _suspendedDevices.Add(new SuspendedDeviceState(
+                    RememberSuspendedDevice(new SuspendedDeviceState(
                         dev.ServerIP,
                         dev.BusId,
                         dev.Description,
@@ -2691,7 +2699,7 @@ public partial class MainWindow : Window
                         _currentReceiveMode));
                 }
 
-                if (_suspendedDevices.Count > 0)
+                if (connected.Count > 0)
                 {
                     await _usbip.DetachAllConnectedDevicesAsync();
                     await Dispatcher.InvokeAsync(() =>
@@ -2701,40 +2709,91 @@ public partial class MainWindow : Window
                     });
                 }
             }
-            else if (e.Mode == Microsoft.Win32.PowerModes.Resume && _suspendedDevices.Count > 0)
+            else if (e.Mode == Microsoft.Win32.PowerModes.Resume)
             {
-                var toRestore = _suspendedDevices.ToList();
-                _suspendedDevices.Clear();
-                await Task.Delay(2500);
-                var favs = _favorites.GetFavorites();
-                bool streamActive = _streamMonitor.IsStreamActive;
-                static string? BuildHardwareId(string? vid, string? pid) =>
-                    !string.IsNullOrWhiteSpace(vid) && !string.IsNullOrWhiteSpace(pid)
-                        ? $"{vid.Trim().ToLowerInvariant()}:{pid.Trim().ToLowerInvariant()}"
-                        : null;
-                var resumeBatch = toRestore
-                    .Select(d => (d.ServerIP, d.BusId, HardwareId: BuildHardwareId(d.VendorId, d.ProductId)))
-                    .ToList();
-                await Dispatcher.InvokeAsync(async () =>
-                {
-                    foreach (var dev in toRestore)
-                    {
-                        var hwId = BuildHardwareId(dev.VendorId, dev.ProductId);
-                        if (!StreamingSessionMonitor.ShouldRestoreAfterResume(favs, dev.ServerIP, dev.BusId, streamActive, hwId, resumeBatch))
-                        {
-                            _connectionMonitor.RemoveDevice(dev.ServerIP, dev.BusId);
-                            await _usbip.StopKernelAttachAttemptsAsync(dev.ServerIP, dev.BusId);
-                            continue;
-                        }
-                        await ConnectDeviceCoreAsync(dev.ServerIP, dev.BusId, dev.Description, dev.VendorId, dev.ProductId, dev.ReceiveMode);
-                    }
-                });
+                int sleepEpoch = _connectionMonitor.TryBeginResume();
+                if (sleepEpoch == 0 || _isShuttingDown) return;
+                _resumeCts = new CancellationTokenSource();
+                _resumeTask = ResumeAfterSleepAsync(sleepEpoch, _resumeCts.Token);
+                await _resumeTask;
             }
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"[PowerModeChanged] {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Devices stay in the list until the wake-up has dealt with them, so going back to sleep
+    /// halfway through does not lose the ones still pending.
+    /// </summary>
+    private void RememberSuspendedDevice(SuspendedDeviceState device)
+    {
+        lock (_suspendedDevices)
+        {
+            _suspendedDevices.RemoveAll(d => d.ServerIP == device.ServerIP && d.BusId == device.BusId);
+            _suspendedDevices.Add(device);
+        }
+    }
+
+    private async Task ResumeAfterSleepAsync(int sleepEpoch, CancellationToken ct)
+    {
+        bool restoredAny = false;
+        try
+        {
+            restoredAny = await RestoreSuspendedDevicesAsync(ct);
+        }
+        catch (OperationCanceledException)
+        {
+            // Asleep again or closing: whoever cancelled takes over.
+        }
+        finally
+        {
+            if (!_isShuttingDown)
+                _connectionMonitor.CompleteResume(sleepEpoch, restoredAny);
+        }
+    }
+
+    private async Task<bool> RestoreSuspendedDevicesAsync(CancellationToken ct)
+    {
+        List<SuspendedDeviceState> toRestore;
+        lock (_suspendedDevices)
+            toRestore = _suspendedDevices.ToList();
+        if (toRestore.Count == 0) return false;
+
+        await Task.Delay(2500, ct);
+        var favs = _favorites.GetFavorites();
+        bool streamActive = _streamMonitor.IsStreamActive;
+        static string? BuildHardwareId(string? vid, string? pid) =>
+            !string.IsNullOrWhiteSpace(vid) && !string.IsNullOrWhiteSpace(pid)
+                ? $"{vid.Trim().ToLowerInvariant()}:{pid.Trim().ToLowerInvariant()}"
+                : null;
+        var resumeBatch = toRestore
+            .Select(d => (d.ServerIP, d.BusId, HardwareId: BuildHardwareId(d.VendorId, d.ProductId)))
+            .ToList();
+        bool restoredAny = false;
+        await Dispatcher.InvokeAsync(async () =>
+        {
+            foreach (var dev in toRestore)
+            {
+                if (ct.IsCancellationRequested || _isShuttingDown) return;
+                var hwId = BuildHardwareId(dev.VendorId, dev.ProductId);
+                if (!StreamingSessionMonitor.ShouldRestoreAfterResume(favs, dev.ServerIP, dev.BusId, streamActive, hwId, resumeBatch))
+                {
+                    _connectionMonitor.RemoveDevice(dev.ServerIP, dev.BusId);
+                    await _usbip.StopKernelAttachAttemptsAsync(dev.ServerIP, dev.BusId);
+                }
+                else
+                {
+                    restoredAny |= await ConnectDeviceCoreAsync(dev.ServerIP, dev.BusId, dev.Description, dev.VendorId, dev.ProductId, dev.ReceiveMode, startMonitor: false);
+                }
+                if (ct.IsCancellationRequested) return;
+                lock (_suspendedDevices)
+                    _suspendedDevices.Remove(dev);
+            }
+        }).Task.Unwrap();
+        return restoredAny;
     }
 
     private void InitializeLocalControlApi()

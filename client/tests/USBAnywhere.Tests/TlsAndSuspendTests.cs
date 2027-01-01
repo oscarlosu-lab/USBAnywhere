@@ -179,6 +179,79 @@ public class TlsAndSuspendTests
         monitor.Stop();
     }
 
+    [Fact]
+    public void WakeUp_RestartsMonitoring_EvenWhenNothingCouldBeRestored()
+    {
+        using var monitor = CreateMonitor();
+        monitor.Start();
+        monitor.PauseForSleep();
+        Assert.False(monitor.IsRunning);
+
+        int epoch = monitor.TryBeginResume();
+        Assert.NotEqual(0, epoch);
+        Assert.Equal(0, monitor.TryBeginResume()); // the same wake-up announced twice
+        Assert.False(monitor.IsRunning);           // not before the restore has finished
+        monitor.CompleteResume(epoch);
+        Assert.True(monitor.IsRunning);
+    }
+
+    [Fact]
+    public void WakeUp_DoesNotStartMonitoring_ThatWasNotRunningOrWasStopped()
+    {
+        using var monitor = CreateMonitor();
+        Assert.Equal(0, monitor.TryBeginResume());
+        monitor.CompleteResume(0);
+        Assert.False(monitor.IsRunning);
+
+        monitor.PauseForSleep();
+        monitor.CompleteResume(monitor.TryBeginResume());
+        Assert.False(monitor.IsRunning);
+
+        monitor.Start();
+        monitor.PauseForSleep();
+        int epoch = monitor.TryBeginResume();
+        monitor.Stop(); // the app is closing
+        monitor.CompleteResume(epoch);
+        monitor.CompleteResume(epoch, start: true);
+        Assert.Equal(0, monitor.TryBeginResume());
+        Assert.False(monitor.IsRunning);
+    }
+
+    [Fact]
+    public void SleepingAgainDuringTheWakeUp_KeepsMonitoringPausedUntilTheLastOne()
+    {
+        using var monitor = CreateMonitor();
+        monitor.Start();
+        monitor.PauseForSleep();
+        int first = monitor.TryBeginResume();
+        monitor.PauseForSleep();
+        monitor.CompleteResume(first);
+        Assert.False(monitor.IsRunning);
+
+        monitor.CompleteResume(monitor.TryBeginResume());
+        Assert.True(monitor.IsRunning);
+    }
+
+    [Fact]
+    public void RestoredDevice_StartsMonitoring_UnlessThePcIsAsleepAgain()
+    {
+        using var monitor = CreateMonitor();
+        monitor.PauseForSleep();
+        int first = monitor.TryBeginResume();
+        monitor.PauseForSleep();
+        monitor.CompleteResume(first, start: true);
+        Assert.False(monitor.IsRunning);
+
+        monitor.CompleteResume(monitor.TryBeginResume(), start: true);
+        Assert.True(monitor.IsRunning);
+    }
+
+    private static ConnectionMonitorService CreateMonitor()
+    {
+        var svc = (IUsbipService)(object)DispatchProxy.Create<IUsbipService, FakeUsbip>();
+        return new ConnectionMonitorService(svc, new FavoritesService(new FakeConfig(new AppConfig()), svc, (_, _) => Task.FromResult(Array.Empty<IPAddress>())));
+    }
+
     private sealed class FakeConfig(AppConfig config) : IConfigService
     {
         public AppConfig Load() => config;
