@@ -2786,7 +2786,11 @@ public partial class MainWindow : Window
                 }
                 else
                 {
-                    restoredAny |= await ConnectDeviceCoreAsync(dev.ServerIP, dev.BusId, dev.Description, dev.VendorId, dev.ProductId, dev.ReceiveMode, startMonitor: false);
+                    var options = _connectionMonitor.GetDeviceOptions(dev.ServerIP, dev.BusId);
+                    restoredAny |= await ConnectDeviceCoreAsync(dev.ServerIP, dev.BusId, dev.Description, dev.VendorId, dev.ProductId,
+                        receiveMode: options?.ReceiveMode ?? dev.ReceiveMode,
+                        matchByHardwareId: options?.MatchByHardwareId ?? true,
+                        startMonitor: false);
                 }
                 if (ct.IsCancellationRequested) return;
                 lock (_suspendedDevices)

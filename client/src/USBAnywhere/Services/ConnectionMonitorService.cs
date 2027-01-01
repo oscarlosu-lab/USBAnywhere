@@ -162,6 +162,20 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
     }
 
     /// <summary>
+    /// Options a device was connected with, or null when it is not monitored
+    /// </summary>
+    public (string? ReceiveMode, bool MatchByHardwareId)? GetDeviceOptions(string serverIP, string busId)
+    {
+        lock (_lock)
+        {
+            var device = _monitoredDevices.FirstOrDefault(d =>
+                ConnectedDeviceMatcher.HostsEquivalent(d.ServerIP, serverIP) &&
+                string.Equals(d.BusId, busId, StringComparison.OrdinalIgnoreCase));
+            return device == null ? null : (device.ReceiveMode, device.MatchByHardwareId);
+        }
+    }
+
+    /// <summary>
     /// Remove device from monitoring
     /// </summary>
     public void RemoveDevice(string serverIP, string busId)

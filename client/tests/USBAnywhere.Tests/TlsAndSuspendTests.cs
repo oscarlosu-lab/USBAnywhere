@@ -246,6 +246,18 @@ public class TlsAndSuspendTests
         Assert.True(monitor.IsRunning);
     }
 
+    [Fact]
+    public void DeviceOptions_SurviveTheSleep()
+    {
+        using var monitor = CreateMonitor();
+        monitor.AddDevice("192.0.2.10", "1-2", receiveMode: "zero-copy", hardwareId: "1234:5678", matchByHardwareId: false);
+        monitor.PauseForSleep();
+        monitor.CompleteResume(monitor.TryBeginResume());
+
+        Assert.Equal(("zero-copy", false), monitor.GetDeviceOptions("192.0.2.10", "1-2"));
+        Assert.Null(monitor.GetDeviceOptions("192.0.2.10", "1-3"));
+    }
+
     private static ConnectionMonitorService CreateMonitor()
     {
         var svc = (IUsbipService)(object)DispatchProxy.Create<IUsbipService, FakeUsbip>();
