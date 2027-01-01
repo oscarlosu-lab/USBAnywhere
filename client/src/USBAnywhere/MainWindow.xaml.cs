@@ -162,6 +162,7 @@ public partial class MainWindow : Window
 
         // Log startup
         AddLocalizedLog("Info", "log_app_start");
+        WarnAboutUsbConflicts();
 
         // Load favorites on startup
         LoadFavorites();
@@ -2357,6 +2358,12 @@ public partial class MainWindow : Window
     #endregion
 
     #region Drivers
+
+    private async void WarnAboutUsbConflicts()
+    {
+        foreach (string program in await Task.Run(UsbConflictDetector.Detect))
+            AddLocalizedLog("Warning", "log_usb_conflict", program);
+    }
 
     private async void CheckDriverStatus()
     {
