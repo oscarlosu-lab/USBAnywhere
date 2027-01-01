@@ -2839,21 +2839,22 @@ public partial class MainWindow : Window
                 var (resolvedIp, resolvedBusId, resolvedChanged) = await _favorites.ResolveFavoriteTargetAsync(fav);
                 if (resolvedChanged)
                     await Dispatcher.InvokeAsync(LoadFavorites);
+                var requestedMode = !string.IsNullOrWhiteSpace(fav.ReceiveMode) ? fav.ReceiveMode : _currentReceiveMode;
+                var effectiveMode = UsbipService.ResolveEffectiveReceiveMode(requestedMode, fav.Description, null);
+
                 if (IsDeviceInConnectedNode(resolvedIp, resolvedBusId))
                 {
                     var existing = (await _usbip.GetConnectedDevicesAsync()).FirstOrDefault(d =>
-                        string.Equals(d.BusId, resolvedBusId, StringComparison.OrdinalIgnoreCase) &&
-                        string.Equals(d.ServerIP, resolvedIp, StringComparison.OrdinalIgnoreCase));
+                        ConnectedDeviceMatcher.IsMatch(d, resolvedIp, resolvedBusId));
                     if (existing != null)
                     {
                         lock (_streamAttachedPorts) { _streamAttachedPorts.Add(existing.Port); }
                         _sessionIsolation.RegisterPortOwner(existing.Port);
                     }
+                    StreamingSessionMonitor.RegisterStreamAttachedFavorite(_connectionMonitor, fav, resolvedIp, resolvedBusId, effectiveMode);
                     continue;
                 }
 
-                var requestedMode = !string.IsNullOrWhiteSpace(fav.ReceiveMode) ? fav.ReceiveMode : _currentReceiveMode;
-                var effectiveMode = UsbipService.ResolveEffectiveReceiveMode(requestedMode, fav.Description, null);
                 string? favSerial = !string.IsNullOrWhiteSpace(fav.CustomSerial)
                     ? fav.CustomSerial
                     : GetCustomSerialForDevice(null, resolvedIp, resolvedBusId);
@@ -2863,13 +2864,13 @@ public partial class MainWindow : Window
                 {
                     var connected = await _usbip.GetConnectedDevicesAsync();
                     var match = connected.FirstOrDefault(d =>
-                        string.Equals(d.BusId, resolvedBusId, StringComparison.OrdinalIgnoreCase) &&
-                        string.Equals(d.ServerIP, resolvedIp, StringComparison.OrdinalIgnoreCase));
+                        ConnectedDeviceMatcher.IsMatch(d, resolvedIp, resolvedBusId));
                     if (match != null)
                     {
                         lock (_streamAttachedPorts) { _streamAttachedPorts.Add(match.Port); }
                         _sessionIsolation.RegisterPortOwner(match.Port);
                     }
+                    StreamingSessionMonitor.RegisterStreamAttachedFavorite(_connectionMonitor, fav, resolvedIp, resolvedBusId, effectiveMode);
                     await Dispatcher.InvokeAsync(() =>
                         AddLog("Success", $"🎬 Stream auto-attached {fav.Description} ({resolvedIp}/{resolvedBusId}) [{effectiveMode}]"));
                 }
@@ -2906,10 +2907,15 @@ public partial class MainWindow : Window
                 foreach (var fav in streamFavs)
                 {
                     var (resolvedIp, resolvedBusId, _) = await _favorites.ResolveFavoriteTargetAsync(fav);
+                    StreamingSessionMonitor.UnregisterStreamAttachedFavorite(_connectionMonitor, resolvedIp, resolvedBusId);
+                    if (!ConnectedDeviceMatcher.HostsEquivalent(fav.ServerIP, resolvedIp) ||
+                        !string.Equals(fav.BusId, resolvedBusId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        StreamingSessionMonitor.UnregisterStreamAttachedFavorite(_connectionMonitor, fav.ServerIP, fav.BusId);
+                    }
                     foreach (var dev in connected)
                     {
-                        if (string.Equals(dev.BusId, resolvedBusId, StringComparison.OrdinalIgnoreCase) &&
-                            string.Equals(dev.ServerIP, resolvedIp, StringComparison.OrdinalIgnoreCase))
+                        if (ConnectedDeviceMatcher.IsMatch(dev, resolvedIp, resolvedBusId))
                         {
                             portSet.Add(dev.Port);
                         }
@@ -3460,6 +3466,23 @@ public partial class MainWindow : Window
             if (!string.IsNullOrEmpty(e.PreviousBusId))
                 LoadFavorites();
             await RefreshConnectedDevicesAsync();
+            if (_streamMonitor.IsStreamActive)
+            {
+                var streamFav = StreamingSessionMonitor.FilterFavoritesForStreamTransition(_favorites.GetFavorites(), true)
+                    .FirstOrDefault(f =>
+                        ConnectedDeviceMatcher.HostsEquivalent(f.ServerIP, e.ServerIP) &&
+                        string.Equals(f.BusId, e.BusId, StringComparison.OrdinalIgnoreCase));
+                if (streamFav != null)
+                {
+                    var live = (await _usbip.GetConnectedDevicesAsync())
+                        .FirstOrDefault(d => ConnectedDeviceMatcher.IsMatch(d, e.ServerIP, e.BusId));
+                    if (live != null)
+                    {
+                        lock (_streamAttachedPorts) { _streamAttachedPorts.Add(live.Port); }
+                        _sessionIsolation.RegisterPortOwner(live.Port);
+                    }
+                }
+            }
             await RefreshServerDevicesAsync();
             AddLocalizedLog("Success", "log_connection_restored_detail", e.ServerIP, e.BusId);
             ShowNotification(

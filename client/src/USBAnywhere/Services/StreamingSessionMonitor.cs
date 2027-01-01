@@ -165,4 +165,38 @@ public sealed class StreamingSessionMonitor
             .Where(f => string.Equals(f.AttachMode, "only-during-stream", StringComparison.OrdinalIgnoreCase))
             .ToList();
     }
+
+    /// <summary>
+    /// Ensures a stream-managed favorite is tracked by the connection monitor so a mid-stream
+    /// controller power-cycle or USB re-enumeration recovers automatically.
+    /// </summary>
+    public static void RegisterStreamAttachedFavorite(
+        Interfaces.IConnectionMonitorService monitor,
+        FavoriteDevice favorite,
+        string resolvedIp,
+        string resolvedBusId,
+        string? effectiveReceiveMode)
+    {
+        monitor.AddDevice(
+            resolvedIp,
+            resolvedBusId,
+            autoReconnect: true,
+            receiveMode: effectiveReceiveMode,
+            initiallyConnected: true,
+            hardwareId: favorite.HardwareId,
+            matchByHardwareId: favorite.MatchByHardwareId);
+        monitor.Start();
+    }
+
+    /// <summary>
+    /// Removes a stream-managed favorite from the connection monitor before detaching it at stream end
+    /// so it does not trigger a false ConnectionLost notification or race the next stream start.
+    /// </summary>
+    public static void UnregisterStreamAttachedFavorite(
+        Interfaces.IConnectionMonitorService monitor,
+        string serverIp,
+        string busId)
+    {
+        monitor.RemoveDevice(serverIp, busId);
+    }
 }

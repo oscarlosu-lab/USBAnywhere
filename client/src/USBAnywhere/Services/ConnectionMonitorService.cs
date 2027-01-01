@@ -69,12 +69,14 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
         lock (_lock)
         {
             var existing = _monitoredDevices.FirstOrDefault(d =>
-                string.Equals(d.ServerIP, serverIP, StringComparison.OrdinalIgnoreCase) &&
+                ConnectedDeviceMatcher.HostsEquivalent(d.ServerIP, serverIP) &&
                 string.Equals(d.BusId, busId, StringComparison.OrdinalIgnoreCase));
             if (existing == null && matchByHardwareId && !string.IsNullOrWhiteSpace(normalizedHwId))
             {
+                // Only coalesce onto a disconnected entry so a second connected identical twin is never overwritten.
                 existing = _monitoredDevices.FirstOrDefault(d =>
-                    string.Equals(d.ServerIP, serverIP, StringComparison.OrdinalIgnoreCase) &&
+                    !d.IsConnected &&
+                    ConnectedDeviceMatcher.HostsEquivalent(d.ServerIP, serverIP) &&
                     string.Equals(d.HardwareId, normalizedHwId, StringComparison.OrdinalIgnoreCase));
             }
             if (existing != null)
@@ -115,7 +117,9 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
     {
         lock (_lock)
         {
-            _monitoredDevices.RemoveAll(d => d.ServerIP == serverIP && d.BusId == busId);
+            _monitoredDevices.RemoveAll(d =>
+                ConnectedDeviceMatcher.HostsEquivalent(d.ServerIP, serverIP) &&
+                string.Equals(d.BusId, busId, StringComparison.OrdinalIgnoreCase));
         }
     }
 
@@ -135,7 +139,7 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
         lock (_lock)
         {
             return _monitoredDevices.FirstOrDefault(d =>
-                string.Equals(d.ServerIP, serverIP, StringComparison.OrdinalIgnoreCase) &&
+                ConnectedDeviceMatcher.HostsEquivalent(d.ServerIP, serverIP) &&
                 string.Equals(d.BusId, busId, StringComparison.OrdinalIgnoreCase));
         }
     }
@@ -162,8 +166,7 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
                 foreach (var device in devicesToCheck)
                 {
                     var isNowConnected = connectedDevices.Any(c =>
-                        c.ServerIP == device.ServerIP &&
-                        c.BusId == device.BusId);
+                        ConnectedDeviceMatcher.IsMatch(c, device.ServerIP, device.BusId));
 
                     bool fireLost = false;
                     bool fireRestored = false;
@@ -320,15 +323,38 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
                 return;
             }
 
+            List<Models.UsbDevice>? cachedRemoteDevices = null;
+            async Task<List<Models.UsbDevice>> GetRemoteDevicesAsync(string ip)
+            {
+                if (cachedRemoteDevices != null && ConnectedDeviceMatcher.HostsEquivalent(device.ServerIP, ip))
+                    return cachedRemoteDevices;
+                var list = await _usbip.ListDevicesAsync(ip);
+                if (ConnectedDeviceMatcher.HostsEquivalent(device.ServerIP, ip))
+                    cachedRemoteDevices = list;
+                return list;
+            }
+
             var favs = _favorites.GetFavorites();
             var fav = favs.FirstOrDefault(f =>
-                string.Equals(f.ServerIP, device.ServerIP, StringComparison.OrdinalIgnoreCase) &&
+                ConnectedDeviceMatcher.HostsEquivalent(f.ServerIP, device.ServerIP) &&
                 string.Equals(f.BusId, device.BusId, StringComparison.OrdinalIgnoreCase));
             if (fav == null && !string.IsNullOrWhiteSpace(device.HardwareId))
             {
-                fav = favs.FirstOrDefault(f =>
-                    string.Equals(f.ServerIP, device.ServerIP, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(f.HardwareId, device.HardwareId, StringComparison.OrdinalIgnoreCase));
+                var hwCandidates = favs.Where(f =>
+                    f.MatchByHardwareId &&
+                    ConnectedDeviceMatcher.HostsEquivalent(f.ServerIP, device.ServerIP) &&
+                    string.Equals(f.HardwareId, device.HardwareId, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (hwCandidates.Count > 0)
+                {
+                    var remoteForFav = await GetRemoteDevicesAsync(device.ServerIP);
+                    fav = hwCandidates.FirstOrDefault(f =>
+                        !remoteForFav.Any(d =>
+                            string.Equals(d.BusId, f.BusId, StringComparison.OrdinalIgnoreCase) &&
+                            string.Equals(d.HardwareId, f.HardwareId, StringComparison.OrdinalIgnoreCase) &&
+                            (string.IsNullOrWhiteSpace(f.DeviceSerial) ||
+                             string.IsNullOrWhiteSpace(d.Serial) ||
+                             string.Equals(d.Serial, f.DeviceSerial, StringComparison.OrdinalIgnoreCase))));
+                }
             }
 
             var effectiveHwId = !string.IsNullOrWhiteSpace(device.HardwareId) ? device.HardwareId : fav?.HardwareId;
@@ -338,6 +364,20 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
             string targetBusId = device.BusId;
             string? previousBusId = null;
 
+            static bool HasMatchingSerialElsewhere(
+                List<Models.UsbDevice> remoteDevices,
+                string currentBusId,
+                string? hardwareId,
+                string? desiredSerial)
+            {
+                if (string.IsNullOrWhiteSpace(hardwareId) || string.IsNullOrWhiteSpace(desiredSerial))
+                    return false;
+                return remoteDevices.Any(d =>
+                    !string.Equals(d.BusId, currentBusId, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(d.HardwareId, hardwareId, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(d.Serial, desiredSerial, StringComparison.OrdinalIgnoreCase));
+            }
+
             async Task<bool> TryRemapTargetAsync(List<Models.UsbDevice> remoteDevices)
             {
                 if (!allowVidPid || string.IsNullOrWhiteSpace(effectiveHwId))
@@ -345,8 +385,17 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
 
                 var exact = remoteDevices.FirstOrDefault(d =>
                     string.Equals(d.BusId, targetBusId, StringComparison.OrdinalIgnoreCase));
+                // Only treat a changed serial on the same BusId+HardwareId as a different device when
+                // another remote device with the same HardwareId actually carries the favorite's serial.
+                // Otherwise (replaced controller or firmware serial change), keep v4.0.0 reconnect behavior.
+                bool serialMovedElsewhere = exact != null &&
+                    !string.IsNullOrWhiteSpace(fav?.DeviceSerial) &&
+                    !string.IsNullOrWhiteSpace(exact.Serial) &&
+                    !string.Equals(exact.Serial, fav.DeviceSerial, StringComparison.OrdinalIgnoreCase) &&
+                    HasMatchingSerialElsewhere(remoteDevices, targetBusId, effectiveHwId, fav.DeviceSerial);
                 bool stillSameDevice = exact != null &&
-                    string.Equals(exact.HardwareId, effectiveHwId, StringComparison.OrdinalIgnoreCase);
+                    string.Equals(exact.HardwareId, effectiveHwId, StringComparison.OrdinalIgnoreCase) &&
+                    !serialMovedElsewhere;
                 if (stillSameDevice)
                     return !exact!.IsConnected;
 
@@ -355,7 +404,9 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
                     var (resolvedIp, resolvedBusId, resolvedChanged) = await _favorites.ResolveFavoriteTargetAsync(fav);
                     if (resolvedChanged)
                     {
-                        previousBusId = targetBusId;
+                        var oldIp = targetIp;
+                        var oldBusId = targetBusId;
+                        previousBusId = oldBusId;
                         targetIp = resolvedIp;
                         targetBusId = resolvedBusId;
                         lock (_lock)
@@ -363,6 +414,7 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
                             device.ServerIP = resolvedIp;
                             device.BusId = resolvedBusId;
                         }
+                        await _usbip.StopKernelAttachAttemptsAsync(oldIp, oldBusId);
                         return true;
                     }
                     return false;
@@ -373,12 +425,15 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
                     .ToList();
                 if (candidates.Count == 1)
                 {
-                    previousBusId = targetBusId;
+                    var oldIp = targetIp;
+                    var oldBusId = targetBusId;
+                    previousBusId = oldBusId;
                     targetBusId = candidates[0].BusId;
                     lock (_lock)
                     {
                         device.BusId = targetBusId;
                     }
+                    await _usbip.StopKernelAttachAttemptsAsync(oldIp, oldBusId);
                     return true;
                 }
                 return false;
@@ -388,11 +443,16 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
             // verify the device actually exists on the server (or moved BusId with same VID:PID) before issuing BIND + attach.
             if (attemptNumber > 1)
             {
-                var remoteDevices = await _usbip.ListDevicesAsync(targetIp);
+                var remoteDevices = await GetRemoteDevicesAsync(targetIp);
                 var target = remoteDevices.FirstOrDefault(d =>
                     string.Equals(d.BusId, targetBusId, StringComparison.OrdinalIgnoreCase));
+                bool serialMovedElsewhere = target != null &&
+                    !string.IsNullOrWhiteSpace(fav?.DeviceSerial) &&
+                    !string.IsNullOrWhiteSpace(target.Serial) &&
+                    !string.Equals(target.Serial, fav.DeviceSerial, StringComparison.OrdinalIgnoreCase) &&
+                    HasMatchingSerialElsewhere(remoteDevices, targetBusId, effectiveHwId, fav.DeviceSerial);
                 bool hwMismatch = target != null && allowVidPid && !string.IsNullOrWhiteSpace(effectiveHwId) &&
-                    !string.Equals(target.HardwareId, effectiveHwId, StringComparison.OrdinalIgnoreCase);
+                    (!string.Equals(target.HardwareId, effectiveHwId, StringComparison.OrdinalIgnoreCase) || serialMovedElsewhere);
                 if (target == null || hwMismatch)
                 {
                     if (!await TryRemapTargetAsync(remoteDevices))
@@ -407,7 +467,7 @@ public class ConnectionMonitorService : IConnectionMonitorService, IDisposable
             var result = await _usbip.ConnectAsync(targetIp, targetBusId, device.ReceiveMode);
             if (!result.Success && attemptNumber == 1 && allowVidPid && !string.IsNullOrWhiteSpace(effectiveHwId))
             {
-                var remoteDevices = await _usbip.ListDevicesAsync(targetIp);
+                var remoteDevices = await GetRemoteDevicesAsync(targetIp);
                 if (await TryRemapTargetAsync(remoteDevices))
                 {
                     result = await _usbip.ConnectAsync(targetIp, targetBusId, device.ReceiveMode);
