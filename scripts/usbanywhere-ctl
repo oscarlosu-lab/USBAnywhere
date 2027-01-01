@@ -2944,12 +2944,22 @@ class client_lock:
             self.fd = None
         return False
 
+def _client_state_entry(d):
+    entry = {"ip": d["ip"], "busid": d["busid"]}
+    port = d.get("tcp_port")
+    if is_valid_tcp_port(port) and int(port) != PORT:
+        entry["tcp_port"] = int(port)
+    return entry
+
+def _pending_label(d):
+    return f"{format_host_port(d['ip'], d.get('tcp_port', PORT))}/{d['busid']}"
+
 def load_client_state():
-    """Devices detached for suspend that still have to be restored: [{'ip':..., 'busid':...}]."""
+    """Devices detached for suspend that still have to be restored: [{'ip':..., 'busid':..., 'tcp_port': only if not 3240}]."""
     try:
         with open(CLIENT_STATE_FILE, "r", encoding="utf-8") as f:
             devs = json.load(f).get("devices", [])
-        return [{"ip": d["ip"], "busid": d["busid"]} for d in devs
+        return [_client_state_entry(d) for d in devs
                 if is_valid_host(d.get("ip")) and is_valid_busid(d.get("busid"))]
     except Exception:
         return []
@@ -2957,7 +2967,7 @@ def load_client_state():
 def save_client_state(devices):
     uniq = []
     for d in devices:
-        key = {"ip": d["ip"], "busid": d["busid"]}
+        key = _client_state_entry(d)
         if key not in uniq:
             uniq.append(key)
     try:
@@ -3159,7 +3169,7 @@ def list_client_ports():
             print(f"  • Port {BOLD}{e['port']}{RESET}: {remote_str} — {e['desc']}")
     pending = load_client_state()
     if pending:
-        items = ", ".join(f"{d['ip']}/{d['busid']}" for d in pending)
+        items = ", ".join(_pending_label(d) for d in pending)
         print(f"  {YELLOW}Waiting to be restored after resume: {items}{RESET}")
     return entries
 
@@ -3196,12 +3206,12 @@ def _disconnect_locked(target):
         if int(tgt) in _occupied_ports(status):
             matched = [{"port": tgt_port, "ip": "", "busid": "", "desc": ""}]
     for e in matched:
-        keep = [d for d in keep if not _same_remote(e, d["ip"], d["busid"], d.get("port"))]
+        keep = [d for d in keep if not _same_remote(e, d["ip"], d["busid"], d.get("tcp_port", PORT))]
     if len(keep) != len(pending):
         save_client_state(keep)
         for d in pending:
             if d not in keep:
-                print(f"{GREEN}✓ Cancelled pending restore of {d['ip']}/{d['busid']}{RESET}")
+                print(f"{GREEN}✓ Cancelled pending restore of {_pending_label(d)}{RESET}")
 
     if not matched:
         if err and not entries:
@@ -3259,7 +3269,7 @@ def client_suspend_detach(deadline, log=glog):
         if not err:
             log("info", "No imported USB/IP devices to detach.")
         return not err
-    restorable = [{"ip": e["ip"], "busid": e["busid"]} for e in entries if e["ip"] and e["busid"]]
+    restorable = [_client_state_entry(e) for e in entries if e["ip"] and e["busid"]]
     if not save_client_state(load_client_state() + restorable):
         log("error", f"Could not write {CLIENT_STATE_FILE}: devices will not be restored after resume.")
     for e in entries:
@@ -3427,21 +3437,22 @@ class ClientSleepGuard:
                 if cancel.is_set():
                     return
                 ip, busid = dev["ip"], dev["busid"]
-                key = (ip, busid)
-                if not tcp_reachable(ip, PORT, timeout=1.5):
+                port = dev.get("tcp_port", PORT)
+                key = (ip, busid, port)
+                if not tcp_reachable(ip, port, timeout=1.5):
                     continue
                 with client_lock(timeout=5) as locked:
                     if not locked or cancel.is_set():
                         continue
                     if dev not in load_client_state():
                         continue  # cancelled by a manual detach
-                    ok, msg = attach_remote_device(ip, busid, attach_timeout=8.0)
+                    ok, msg = attach_remote_device(ip, busid, attach_timeout=8.0, tcp_port=port)
                     if ok:
                         save_client_state([d for d in load_client_state() if d != dev])
                 if ok:
-                    self.log("info", f"Restored {ip}/{busid}: {msg}")
+                    self.log("info", f"Restored {_pending_label(dev)}: {msg}")
                     continue
-                self.log("warning", f"Restore of {ip}/{busid} failed: {msg}")
+                self.log("warning", f"Restore of {_pending_label(dev)} failed: {msg}")
                 first_fail.setdefault(key, time.monotonic())
                 if key not in forced and time.monotonic() - first_fail[key] >= GUARD_FORCE_REBIND_AFTER:
                     forced.add(key)
@@ -3449,9 +3460,10 @@ class ClientSleepGuard:
             if time.monotonic() - start >= window:
                 left = load_client_state()
                 if left:
-                    unreachable = [f"{d['ip']}/{d['busid']}" for d in left if (d["ip"], d["busid"]) not in first_fail]
+                    unreachable = [_pending_label(d) for d in left
+                                   if (d["ip"], d["busid"], d.get("tcp_port", PORT)) not in first_fail]
                     self.log("error", f"Gave up restoring after {window:.0f}s: "
-                                      f"{', '.join(d['ip'] + '/' + d['busid'] for d in left)}"
+                                      f"{', '.join(_pending_label(d) for d in left)}"
                                       + (f" (server never reachable: {', '.join(unreachable)})" if unreachable else "")
                                       + ". Reconnect manually with 'usbanywhere-ctl connect'.")
                     save_client_state([])
@@ -3577,7 +3589,7 @@ def manage_client_guard(action="status"):
         pids = ClientSleepGuard.inhibitor_pids() if shutil.which("busctl") else set()
         print(f"Sleep delay inhibitor:               {GREEN + 'held' + RESET if pids else YELLOW + 'not held' + RESET}")
         pending = load_client_state()
-        print(f"Pending restore:                     {', '.join(d['ip'] + '/' + d['busid'] for d in pending) or 'none'}")
+        print(f"Pending restore:                     {', '.join(_pending_label(d) for d in pending) or 'none'}")
         return True
     if not IS_LINUX:
         print(f"{RED}[Error] The client sleep guard is only supported on Linux with systemd.{RESET}")
