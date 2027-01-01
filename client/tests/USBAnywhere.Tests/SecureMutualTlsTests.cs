@@ -318,4 +318,84 @@ public class SecureMutualTlsTests
         Assert.True(SecureClientIdentity.VerifyStoredOwnLeaf(expiredCert, key));
         Assert.False(SecureClientIdentity.VerifyStoredOwnLeaf(futureCert, otherKey));
     }
+
+    [Fact]
+    public void PairedSnakeUsbipIdentity_IsKept_AndRotationReplacesIt()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        string root = Path.Combine(Path.GetTempPath(), "ua_adopt_test_" + Guid.NewGuid().ToString("N"));
+        string legacyDir = Path.Combine(root, "old");
+        string dir = Path.Combine(root, "new");
+        string legacyKey = "USBAnywhere.TestCng." + Guid.NewGuid().ToString("N");
+        string key = "USBAnywhere.TestCng." + Guid.NewGuid().ToString("N");
+        Directory.CreateDirectory(dir);
+
+        try
+        {
+            Assert.Null(SecureClientIdentity.TryAdoptLegacyIdentity(dir, key, legacyDir, legacyKey));
+
+            string paired = SecureClientIdentity.GetFingerprint(legacyDir, legacyKey);
+            using (var first = SecureClientIdentity.TryAdoptLegacyIdentity(dir, key, legacyDir, legacyKey))
+            {
+                Assert.NotNull(first);
+                Assert.Equal(paired, SecureClientIdentity.ComputeFingerprint(first!));
+                Assert.True(first!.HasPrivateKey);
+            }
+
+            // Still the same identity once SnakeUSBIP's own folder is gone.
+            Directory.Delete(legacyDir, recursive: true);
+            using (var second = SecureClientIdentity.TryAdoptLegacyIdentity(dir, key, legacyDir, legacyKey))
+            {
+                Assert.Equal(paired, SecureClientIdentity.ComputeFingerprint(second!));
+            }
+
+            using (var rotated = SecureClientIdentity.RotateIdentity(dir, key))
+            {
+                Assert.NotEqual(paired, SecureClientIdentity.ComputeFingerprint(rotated));
+            }
+            Assert.Null(SecureClientIdentity.TryAdoptLegacyIdentity(dir, key, legacyDir, legacyKey));
+        }
+        finally
+        {
+            foreach (var name in new[] { legacyKey, key })
+            {
+                if (!CngKey.Exists(name)) continue;
+                using var k = CngKey.Open(name);
+                k.Delete();
+            }
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SnakeUsbipCertificateThatDoesNotMatchItsKey_IsNotKept()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        string root = Path.Combine(Path.GetTempPath(), "ua_adopt_test_" + Guid.NewGuid().ToString("N"));
+        string legacyDir = Path.Combine(root, "old");
+        string dir = Path.Combine(root, "new");
+        string legacyKey = "USBAnywhere.TestCng." + Guid.NewGuid().ToString("N");
+        Directory.CreateDirectory(dir);
+
+        try
+        {
+            SecureClientIdentity.GetFingerprint(legacyDir, legacyKey);
+            using (var other = MakeLeaf("Other PC", SecureClientIdentity.ClientAuthOid))
+                File.WriteAllBytes(Path.Combine(legacyDir, "secure_client.cer"), other.RawData);
+
+            Assert.Null(SecureClientIdentity.TryAdoptLegacyIdentity(dir, legacyKey + ".new", legacyDir, legacyKey));
+            Assert.False(File.Exists(Path.Combine(dir, "secure_client.cer")));
+        }
+        finally
+        {
+            if (CngKey.Exists(legacyKey))
+            {
+                using var k = CngKey.Open(legacyKey);
+                k.Delete();
+            }
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
 }

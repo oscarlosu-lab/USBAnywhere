@@ -4,6 +4,7 @@
 
 ### Added
 - **Update notice**: the Windows and Linux clients show a banner when a new version is available, with a 24-hour snooze and a skip-version option. Downloads are checked against the published SHA-256 before use.
+- **Move from SnakeUSBIP (Windows)**: the installer offers to uninstall SnakeUSBIP and keeps your favorites, settings, start-with-Windows choice and desktop shortcut. Silent installations never remove it.
 
 ### Fixed
 - **Stream-only favorites reattached after the stream ended (`#49`)**: `ConnectionMonitorService` no longer reconnects `only-during-stream` favorites while no stream is active. Reconnection during a stream, `always` and `manual` favorites, and other devices with the same `VID:PID` are unchanged. Thanks to **[@MoisQT](https://github.com/MoisQT)** for the report, the proposed fix and the test cases.
