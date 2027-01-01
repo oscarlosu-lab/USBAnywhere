@@ -141,6 +141,18 @@ public class KernelFeaturesTests
         Assert.Equal(expected, VhciNativeClient.IsTransientNotReadyError(code));
     }
 
+    [Theory]
+    [InlineData(0xE1010002, false, 6000, false)] // busy after a long wait: the server already insisted
+    [InlineData(0xE1020002, true, 6000, false)]
+    [InlineData(0xE1010002, false, 50, true)]    // quick busy: a previous session may still be closing
+    [InlineData(0xE1010001, false, 6000, true)]  // not available: unchanged, however long it took
+    [InlineData(0xE1010003, true, 6000, true)]
+    [InlineData(0xE1010003, false, 50, false)]
+    public void ShouldRetryAttach_OnlyGivesUpOnASlowBusyAnswer(uint code, bool boundOnDemand, int ms, bool expected)
+    {
+        Assert.Equal(expected, VhciNativeClient.ShouldRetryAttach(unchecked((int)code), boundOnDemand, TimeSpan.FromMilliseconds(ms)));
+    }
+
     [Fact]
     public void StripFilterFromUtf16PropertyBlob_PreservesUpperMarkerAndOtherFilters()
     {

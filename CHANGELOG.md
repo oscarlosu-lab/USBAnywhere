@@ -12,6 +12,7 @@
 
 ### Notes
 - **Unrecognized streaming programs**: `only-during-stream` recognizes Sunshine, Apollo, Vibepollo, Vibeshine, Parsec and Steam Remote Play. With any other program (for example, Virtual Desktop), choose `always`: without a recognized stream, `only-during-stream` favorites are no longer reconnected after a network drop.
+- **Clear answer when a USB device is in use (Windows)**: connecting to a device that a program holds open no longer waits for more than a minute; the client says it is in use, in your language.
 
 ## [4.0.0] - 2026-12-29
 

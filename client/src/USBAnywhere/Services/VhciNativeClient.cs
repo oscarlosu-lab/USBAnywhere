@@ -737,6 +737,19 @@ public static class VhciNativeClient
         unchecked((int)0xE1010002) or unchecked((int)0xE1020002) or
         unchecked((int)0xE1010004) or unchecked((int)0xE1020004);
 
+    internal static bool IsDeviceBusyError(int err) =>
+        err is unchecked((int)0xE1010002) or unchecked((int)0xE1020002);
+
+    /// <summary>
+    /// Whether a failed attach is worth repeating at once. A server that took seconds to answer "busy" has already
+    /// waited for the program holding the device, so asking again only keeps the user waiting.
+    /// </summary>
+    internal static bool ShouldRetryAttach(int err, bool boundOnDemand, TimeSpan answerTime) =>
+        !(IsDeviceBusyError(err) && answerTime >= SlowBusyAnswer) &&
+        (boundOnDemand || IsTransientNotReadyError(err));
+
+    private static readonly TimeSpan SlowBusyAnswer = TimeSpan.FromSeconds(3);
+
     public static bool IsUnsupportedDriverAbiError(int win32Error) => win32Error == UsbipErrorAbi;
 
     internal static string MapAttachError(int err) => err switch

@@ -1046,7 +1046,7 @@ public partial class MainWindow : Window
                 }
                 else
                 {
-                    AddLocalizedLog("Warning", "log_connection_failed", activeBusId, result.Error ?? "");
+                    AddLocalizedLog("Warning", "log_connection_failed", activeBusId, DescribeConnectFailure(result, activeBusId));
                     _connectionMonitor.AddDevice(activeIp, activeBusId, autoReconnect: true, receiveMode: effectiveMode, initiallyConnected: false, hardwareId: fav.HardwareId, matchByHardwareId: fav.MatchByHardwareId);
                     _connectionMonitor.Start();
                 }
@@ -1120,10 +1120,18 @@ public partial class MainWindow : Window
         }
         else
         {
-            AddLog("Error", result.Error ?? _localization.GetText("log_connection_general_failed", _currentLanguage));
-            lblStatus.Text = $"Error: {result.Error}";
+            var failure = DescribeConnectFailure(result, busId);
+            AddLog("Error", failure);
+            lblStatus.Text = $"Error: {failure}";
             lblStatus.Foreground = (SolidColorBrush)FindResource("StatusError");
         }
+    }
+
+    private string DescribeConnectFailure(OperationResult result, string busId)
+    {
+        if (result.Reason == UsbipService.ReasonDeviceBusy)
+            return string.Format(_localization.GetText("error_device_busy", _currentLanguage), busId);
+        return result.Error ?? _localization.GetText("log_connection_general_failed", _currentLanguage);
     }
 
     private async Task DisconnectDeviceCoreAsync(ConnectedDevice connectedDevice, TreeViewItem? selectedNode)
