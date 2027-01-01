@@ -9,6 +9,7 @@ public interface IConnectionMonitorService : IDisposable
 {
     event EventHandler<ConnectionLostEventArgs>? ConnectionLost;
     event EventHandler<ConnectionRestoredEventArgs>? ConnectionRestored;
+    event EventHandler<DisconnectedByOwnerEventArgs>? DisconnectedByOwner;
 
     /// <summary>
     /// Reports whether a streaming session is active. While it is not (or when unset),
@@ -34,4 +35,11 @@ public class ConnectionRestoredEventArgs : EventArgs
     public string ServerIP { get; set; } = string.Empty;
     public string BusId { get; set; } = string.Empty;
     public string? PreviousBusId { get; set; }
+}
+
+public class DisconnectedByOwnerEventArgs : EventArgs
+{
+    public string ServerIP { get; set; } = string.Empty;
+    public string BusId { get; set; } = string.Empty;
+    public string? Message { get; set; }
 }
