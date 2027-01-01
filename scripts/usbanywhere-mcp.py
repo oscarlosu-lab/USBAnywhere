@@ -128,7 +128,7 @@ def handle_rpc_request(req: dict, ctl_mod=None) -> dict | None:
             "id": req_id,
             "result": {
                 "protocolVersion": "2024-11-05",
-                "serverInfo": {"name": "usbanywhere-mcp", "version": "3.6.0"},
+                "serverInfo": {"name": "usbanywhere-mcp", "version": "4.0.1"},
                 "capabilities": {"tools": {}},
             },
         }
