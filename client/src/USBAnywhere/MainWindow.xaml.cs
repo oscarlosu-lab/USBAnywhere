@@ -870,7 +870,7 @@ public partial class MainWindow : Window
         if (!Utils.InputValidator.TryParseHostAndPort(serverIP, out var targetHost, out var targetPort))
             return -1;
 
-        var probePorts = targetPort == 3241 ? new[] { 3241 } : new[] { targetPort, 3241 };
+        var probePorts = targetPort == 3241 || UsbipService.IsLocalTunnel(serverIP) ? new[] { targetPort } : new[] { targetPort, 3241 };
         foreach (var port in probePorts)
         {
             try

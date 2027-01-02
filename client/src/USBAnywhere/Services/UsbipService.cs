@@ -213,7 +213,7 @@ namespace USBAnywhere.Services
                 devices.AddRange(protocolDevices);
 
                 // Never probe plaintext TCP 3241 for mutual-TLS paired phones.
-                if (paired?.UseMutualTls != true)
+                if (paired?.UseMutualTls != true && !IsLocalTunnel(displayServer))
                 {
                     await TryQueryDynamicInventoryAsync(bareHost, devices, ct);
                 }
@@ -272,7 +272,7 @@ namespace USBAnywhere.Services
                 }
 
                 // Dynamic on-demand binding (USBAnywhere Dynamic Daemon on port 3241)
-                var bindStatus = await TryDynamicBindAsync(bareHost, busId, ct);
+                var bindStatus = await TryDynamicBindAsync(ip, busId, ct);
                 if (!bindStatus.Allowed)
                 {
                     var error = bindStatus.ErrorMessage ?? $"Device {busId} blocked by server export policy";
@@ -323,7 +323,7 @@ namespace USBAnywhere.Services
                 {
                     if (!bindStatus.BoundOnDemand || rIdx == 1)
                     {
-                        bindStatus = await TryDynamicBindAsync(bareHost, busId, ct);
+                        bindStatus = await TryDynamicBindAsync(ip, busId, ct);
                         if (!bindStatus.Allowed)
                         {
                             var error = bindStatus.ErrorMessage ?? $"Device {busId} blocked by server export policy";
@@ -359,7 +359,7 @@ namespace USBAnywhere.Services
                         "Dispositivo {BusId} conectado por IOCTL nativo (puerto {Port}, modo: {Mode}).",
                         busId, nativeRes.Port, effectiveMode);
                     TriggerPostAttachQuirksBestEffort(ip, busId, nativeRes.Port, hardwareId);
-                    _ = ClaimDeviceBestEffortAsync(bareHost, busId, Environment.MachineName, CancellationToken.None);
+                    _ = ClaimDeviceBestEffortAsync(ip, busId, Environment.MachineName, CancellationToken.None);
                     return OperationResult.Ok();
                 }
 
@@ -550,6 +550,14 @@ namespace USBAnywhere.Services
             return string.Equals(bare, "localhost", StringComparison.OrdinalIgnoreCase) ||
                    (System.Net.IPAddress.TryParse(bare, out var addr) && System.Net.IPAddress.IsLoopback(addr));
         }
+
+        /// <summary>
+        /// True for 127.0.0.1:port tunnels: TCP 3241 there is this PC, not the remote server.
+        /// </summary>
+        internal static bool IsLocalTunnel(string? endpoint) =>
+            IsLoopbackEndpoint(endpoint) &&
+            InputValidator.TryParseHostAndPort(endpoint!.Trim(), out _, out var port) &&
+            port != InputValidator.DefaultUsbipPort;
 
         /// <summary>
         /// Maps a loopback endpoint reported by the VHCI driver (127.0.0.1:&lt;localPort&gt;) back to the
@@ -797,13 +805,26 @@ namespace USBAnywhere.Services
             return paired?.UseMutualTls == true;
         }
 
+        private bool IsControlOnThisPc(string ip)
+        {
+            if (!IsLoopbackEndpoint(ip)) return false;
+            if (IsLocalTunnel(ip)) return true;
+            var bareHost = InputValidator.TryParseHostAndPort(ip, out var h, out _) ? h : ip.Trim();
+            var paired = _configService?.Load()?.PairedServers?.FirstOrDefault(s =>
+                string.Equals(s.Host, bareHost, StringComparison.OrdinalIgnoreCase));
+            return paired != null && InputValidator.IsValidTcpPort(paired.UsbipPort) &&
+                   paired.UsbipPort != InputValidator.DefaultUsbipPort;
+        }
+
         public const string ReasonDisconnectedByOwner = "disconnected_by_owner";
         public const string ReasonDeviceBusy = "device_busy";
 
         private async Task<(bool Allowed, bool BoundOnDemand, string? ErrorMessage, string? Reason)> TryDynamicBindAsync(string ip, string busId, CancellationToken ct)
         {
-            if (IsMutualTlsPairedHost(ip))
+            if (IsMutualTlsPairedHost(ip) || IsControlOnThisPc(ip))
                 return (true, false, null, null);
+
+            var bareHost = InputValidator.TryParseHostAndPort(ip, out var h, out _) ? h : ip;
 
             for (int attempt = 0; attempt < 2; attempt++)
             {
@@ -812,7 +833,7 @@ namespace USBAnywhere.Services
                     using var tcp = new System.Net.Sockets.TcpClient();
                     using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     connectCts.CancelAfter(2500);
-                    await tcp.ConnectAsync(ip, 3241, connectCts.Token);
+                    await tcp.ConnectAsync(bareHost, 3241, connectCts.Token);
 
                     using var stream = tcp.GetStream();
                     var msg = Encoding.UTF8.GetBytes(FormatControlCommand(ip, $"BIND {busId}"));
@@ -875,7 +896,7 @@ namespace USBAnywhere.Services
 
         private async Task TryDynamicUnbindAsync(string ip, string busId, CancellationToken ct)
         {
-            if (IsMutualTlsPairedHost(ip))
+            if (IsMutualTlsPairedHost(ip) || IsControlOnThisPc(ip))
                 return;
 
             if (!InputValidator.TryParseHostAndPort(ip, out var bareHost, out _) || !InputValidator.IsValidBusId(busId))
@@ -1015,7 +1036,7 @@ namespace USBAnywhere.Services
 
         internal async Task<string?> SendControlCommandAsync(string serverIp, string command, int controlPort = 3241, int timeoutMs = 1500, CancellationToken ct = default)
         {
-            if (IsMutualTlsPairedHost(serverIp))
+            if (IsMutualTlsPairedHost(serverIp) || IsControlOnThisPc(serverIp))
                 return null;
 
             var bareHost = InputValidator.TryParseHostAndPort(serverIp, out var h, out _) ? h : serverIp.Trim();

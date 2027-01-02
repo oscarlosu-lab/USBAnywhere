@@ -423,6 +423,20 @@ class TestClientSleepGuard(unittest.TestCase):
                     g.restore_loop(mod.threading.Event(), max_delay=0.01)
                 self.assertEqual(rebind.called, expected)
 
+    def test_remote_list_through_local_tunnel_shows_the_remote_server(self):
+        mod = self.mod
+        own = {"devices": [{"busid": "9-9", "product": "Own device"}]}
+        for target, expected in (("127.0.0.1:13240", False), ("localhost:13240", False), ("127.0.0.1", True)):
+            with self.subTest(target=target), \
+                 mock.patch.object(mod, "send_control_command", return_value=own) as send, \
+                 mock.patch.object(mod.shutil, "which", return_value="/usr/bin/usbip"), \
+                 mock.patch.object(mod, "run_cmd", return_value="  1-8: Remote mouse (258a:0029)"), \
+                 mock.patch("builtins.print"):
+                found = mod.list_remote_devices(target)
+                self.assertEqual(send.called, expected)
+                self.assertEqual(any("9-9" in d for d in found), expected)
+                self.assertEqual(any("Remote mouse" in d for d in found), not expected)
+
     def test_signal_parsing_checks_logind_sender(self):
         mod = self.mod
         g = mod.ClientSleepGuard(log=self.log)

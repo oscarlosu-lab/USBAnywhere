@@ -94,6 +94,46 @@ public class CustomPortSupportTests
         Assert.Empty(devices);
     }
 
+    [Theory]
+    [InlineData("127.0.0.1:13240", true)]
+    [InlineData("localhost:13240", true)]
+    [InlineData("[::1]:13240", true)]
+    [InlineData("127.0.0.1", false)]
+    [InlineData("127.0.0.1:3240", false)]
+    [InlineData("198.51.100.10:13240", false)]
+    [InlineData(null, false)]
+    public void IsLocalTunnel_OnlyLoopbackWithCustomPort(string? endpoint, bool expected)
+    {
+        Assert.Equal(expected, UsbipService.IsLocalTunnel(endpoint));
+    }
+
+    [Fact]
+    public async Task LocalTunnel_NeverSendsControlCommandsToThisPc()
+    {
+        using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var svc = new UsbipService(
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<UsbipService>.Instance,
+            new StubEnvService(),
+            new StubDriverService());
+
+        Assert.Null(await svc.SendControlCommandAsync("127.0.0.1:13240", "CLAIM 1-1 PC", port, timeoutMs: 500));
+        Assert.False(listener.Pending());
+
+        // The default port is this PC's own server and must keep working.
+        var accepted = listener.AcceptTcpClientAsync();
+        var send = svc.SendControlCommandAsync("127.0.0.1", "CLAIM 1-1 PC", port, timeoutMs: 3000);
+        using (var cli = await accepted.WaitAsync(TimeSpan.FromSeconds(3)))
+        {
+            var buf = new byte[64];
+            int n = await cli.GetStream().ReadAsync(buf);
+            Assert.StartsWith("CLAIM 1-1 PC", Encoding.UTF8.GetString(buf, 0, n));
+            await cli.GetStream().WriteAsync(Encoding.UTF8.GetBytes("{\"status\":\"OK\"}\n"));
+        }
+        Assert.Contains("OK", await send);
+    }
+
     [Fact]
     public void ResolveAttachEndpoint_UsesExplicitOrPairedCustomPort()
     {
