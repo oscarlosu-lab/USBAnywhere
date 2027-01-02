@@ -98,8 +98,8 @@ Version: $VERSION
 Section: net
 Priority: optional
 Architecture: $DEB_ARCH
-Depends: libc6, libgcc-s1, libstdc++6, libssl3t64 | libssl3 | libssl1.1, libfontconfig1, libx11-6, libice6, libsm6, policykit-1 | pkexec
-Recommends: libicu78 | libicu76 | libicu74 | libicu72 | libicu70 | libicu67 | libicu66
+Depends: libc6, libgcc-s1, libstdc++6, libssl3t64 | libssl3 | libssl1.1, libfontconfig1, libx11-6, libice6, libsm6, policykit-1 | pkexec, python3, kmod
+Recommends: libicu78 | libicu76 | libicu74 | libicu72 | libicu70 | libicu67 | libicu66, usbip | linux-tools-generic
 Maintainer: oscarlosu-lab <https://github.com/oscarlosu-lab/USBAnywhere>
 Description: Free, open-source USB-over-IP client and server GUI for Linux
 EOF
