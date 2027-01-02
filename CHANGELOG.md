@@ -13,6 +13,8 @@
 - **Server address with a port (Linux)**: the window rejected addresses such as `192.0.2.10:13240`, which the rest of the app accepts.
 - **Devices connected through a local tunnel (Windows and Linux)**: with addresses such as `127.0.0.1:13240`, the app and `usbanywhere-ctl` sent the list, share, stop sharing and usage messages to this computer instead of the remote server. The list could show devices from this computer, and disconnecting or going to sleep could stop sharing one of them.
 - **Linux menu entry**: the menu entry and the administrator permission file in the Linux download had Windows line endings.
+- **Taking a device back (Linux)**: when the owner stopped sharing a device that a client was using, that client reconnected and took it again at once. Now it stays away until the owner shares the device again or another client uses it.
+- **Two clients and one device (Linux)**: a client could take or release a device that another client was using. The server now answers that it is in use, as the Windows server does. A device can still be taken over when its client stops contacting the server. Linux and Android clients do not contact it regularly, so this protects them only for the first 30 seconds.
 
 ## [4.0.1] - 2027-01-01
 

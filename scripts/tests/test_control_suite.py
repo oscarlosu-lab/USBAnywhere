@@ -717,7 +717,7 @@ class TestClientSleepGuard(unittest.TestCase):
              mock.patch.object(mod, "is_device_export_allowed", return_value=(True, "")), \
              mock.patch.object(mod, "share_device", return_value=True) as share_mock:
             mod.handle_control_client(sock, ("127.0.0.1", 55555))
-        share_mock.assert_called_once_with("1-4", reset_device=True)
+        share_mock.assert_called_once_with("1-4", reset_device=True, by_owner=False)
 
     def test_pairing_manager_and_ua2_token(self):
         mod = _load_ctl_module()
@@ -938,6 +938,120 @@ class TestClientSleepGuard(unittest.TestCase):
         both_dropin = mod.build_usbipd_systemd_dropin("192.0.2.10", usbip_port=8000)
         self.assertIn("--tcp-port 8000", both_dropin)
         self.assertIn("192.0.2.10", both_dropin)
+
+    def _control(self, mod, line, ip):
+        """Send one command to the control handler as if it came from 'ip'."""
+        sock = mock.MagicMock()
+        sock.recv.return_value = (line + "\n").encode("utf-8")
+        mod.handle_control_client(sock, (ip, 40000))
+        return json.loads(sock.sendall.call_args[0][0].decode("utf-8"))
+
+    def _shared_device(self, mod, folder):
+        """Fake usbip-host device plus isolated state: returns a dict whose 'st' is its kernel status."""
+        dev = {"st": None}
+        def share(busid, reset_device=False, by_owner=True):
+            dev["st"] = 1
+            return True
+        mod._SESSIONS = mod.DeviceSessionRegistry(os.path.join(folder, "run", "sessions.json"))
+        for name, value in (
+            ("_get_usbip_host_status", lambda busid: dev["st"]),
+            ("is_device_export_allowed", lambda busid, *a, **k: (True, "")),
+            ("load_policy", lambda *a, **k: mod.DEFAULT_POLICY.copy()),
+            ("share_device", share),
+            ("is_root", lambda: True),
+        ):
+            p = mock.patch.object(mod, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        return dev
+
+    def test_owner_unshare_keeps_the_same_client_away_until_shared_again(self):
+        import tempfile
+        mod = _load_ctl_module()
+        real_share = mod.share_device
+        a, b = "198.51.100.10", "198.51.100.11"
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(mod, "_CONTROL_RATE_LIMITER", mod.ControlRateLimiter()):
+            dev = self._shared_device(mod, td)
+            self.assertEqual(self._control(mod, "BIND 1-8", a)["status"], "OK")
+            dev["st"] = 2
+            # The owner's command is another process: it only shares the state file with the daemon.
+            owner = mod.DeviceSessionRegistry(mod._SESSIONS._state_file)
+            with mock.patch.object(mod, "_SESSIONS", owner), \
+                 mock.patch.object(mod, "_unshare_device_now", return_value=True):
+                mod.unshare_device("1-8")
+            dev["st"] = None
+            denied = self._control(mod, "BIND 1-8", a)
+            self.assertEqual((denied["status"], denied["reason"]), ("DENIED", "disconnected_by_owner"))
+            self.assertEqual(self._control(mod, "BIND 1-9", a)["status"], "OK")
+            with mock.patch.object(mod, "_SESSIONS", owner), \
+                 mock.patch.object(mod, "IS_LINUX", False), mock.patch.object(mod, "IS_MACOS", False):
+                real_share("1-8")
+            self.assertEqual(self._control(mod, "BIND 1-8", a)["status"], "OK")
+            # Another client taking the device also lifts it.
+            dev["st"] = 2
+            owner.stopped_by_owner("1-8")
+            dev["st"] = None
+            self.assertEqual(self._control(mod, "BIND 1-8", b)["status"], "OK")
+            self.assertFalse(mod._SESSIONS.is_blocked("1-8", a))
+
+    def test_remote_release_and_idle_devices_never_block_a_client(self):
+        import tempfile
+        mod = _load_ctl_module()
+        with tempfile.TemporaryDirectory() as td, \
+             mock.patch.object(mod, "_unshare_device_now", return_value=True) as release:
+            dev = self._shared_device(mod, td)
+            for status, by_owner, holder, blocked in (
+                (2, False, "198.51.100.10", False),
+                (1, True, "198.51.100.10", False),
+                (2, True, "127.0.0.1", False),
+                (2, True, "::ffff:198.51.100.10", True),
+            ):
+                with self.subTest(status=status, by_owner=by_owner, holder=holder):
+                    mod._SESSIONS.set_holder("1-8", holder)
+                    dev["st"] = status
+                    mod.unshare_device("1-8", by_owner=by_owner)
+                    self.assertEqual(mod._SESSIONS.is_blocked("1-8", holder), blocked)
+            # The device could not be released: its client keeps using it as before.
+            release.return_value = False
+            mod._SESSIONS.set_holder("1-8", "198.51.100.11")
+            self.assertFalse(mod.unshare_device("1-8"))
+            self.assertFalse(mod._SESSIONS.is_blocked("1-8", "198.51.100.11"))
+            self.assertEqual(mod._SESSIONS._load()["holders"]["1-8"], "198.51.100.11")
+
+    def test_a_client_cannot_take_or_release_a_device_in_use_by_another(self):
+        import tempfile
+        mod = _load_ctl_module()
+        a, b = "198.51.100.10", "198.51.100.11"
+        with tempfile.TemporaryDirectory() as td, \
+             mock.patch.object(mod, "_CONTROL_RATE_LIMITER", mod.ControlRateLimiter()), \
+             mock.patch.object(mod, "unshare_device", return_value=True) as unshare, \
+             mock.patch.object(mod.time, "sleep"):
+            dev = self._shared_device(mod, td)
+            self._control(mod, "BIND 1-8", a)
+            dev["st"] = 2
+            self._control(mod, "POLL_REQUESTS pc-a", a)
+            with mock.patch.object(mod, "_is_used_by_another_client",
+                                   side_effect=lambda bus, ip, wait=0.0, only_alive=False, f=mod._is_used_by_another_client: f(bus, ip, 0.0, only_alive)):
+                busy = self._control(mod, "BIND 1-8", b)
+                self.assertEqual((busy["status"], busy["reason"]), ("DENIED", "device_busy"))
+                self.assertEqual(self._control(mod, "UNBIND 1-8", b)["status"], "DENIED")
+                self.assertEqual(self._control(mod, "CLAIM 1-8 pc-a", a)["status"], "OK")
+                self.assertEqual(self._control(mod, "CLAIM 1-8 pc-b", b)["reason"], "device_busy")
+                self.assertEqual(self._control(mod, "RELEASE 1-8", b)["status"], "DENIED")
+                self.assertEqual(mod._OCCUPANCY.snapshot()["1-8"]["holder_name"], "pc-a")
+                unshare.assert_not_called()
+                self.assertEqual(dev["st"], 2)
+                # The same client coming back after a network cut is still welcome.
+                self.assertEqual(self._control(mod, "BIND 1-8", a)["status"], "OK")
+                dev["st"] = 2
+                # A client that vanished does not keep the device.
+                mod._SESSIONS._last_seen.clear()
+                self.assertEqual(self._control(mod, "BIND 1-8", b)["status"], "OK")
+                dev["st"] = 2
+                self.assertEqual(self._control(mod, "UNBIND 1-8", b)["status"], "OK")
+                unshare.assert_called_once_with("1-8", by_owner=False)
+                self.assertEqual(mod._SESSIONS._load()["holders"], {})
+
 
 if __name__ == "__main__":
     unittest.main()

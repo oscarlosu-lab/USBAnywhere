@@ -1056,8 +1056,150 @@ def _share_device_linux(busid, bin_path, reset_device=False):
         print(f"{RED}✗ Failed binding {busid}: {err_text}{RESET}")
         return False
 
-def share_device(busid, reset_device=False):
-    """Export a specific USB peripheral by bus ID."""
+def _normalize_ip(ip):
+    """Parsed address (IPv4-mapped IPv6 becomes IPv4), or None."""
+    try:
+        addr = ipaddress.ip_address(str(ip or "").strip())
+    except ValueError:
+        return None
+    return getattr(addr, "ipv4_mapped", None) or addr
+
+
+SESSION_STATE_FILE = "/run/usbanywhere/device-sessions.json"
+
+
+class DeviceSessionRegistry:
+    """
+    Remembers which client uses each shared device and which one the owner has just disconnected.
+    Clients reconnect by themselves, so without this a device that the owner stops sharing goes straight back.
+    The owner's command and the daemon are different processes: they share the state through a root-only file.
+    """
+
+    ALIVE_SECONDS = 30.0
+
+    def __init__(self, state_file=None):
+        self._lock = threading.Lock()
+        self._state_file = state_file or SESSION_STATE_FILE
+        self._last_seen = {}
+
+    def _load(self):
+        data = {}
+        try:
+            with open(self._state_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            pass
+        if not isinstance(data, dict):
+            data = {}
+        return {k: dict(data[k]) if isinstance(data.get(k), dict) else {} for k in ("holders", "blocked")}
+
+    def _update(self, change):
+        with self._lock:
+            lock_fd = None
+            try:
+                os.makedirs(os.path.dirname(self._state_file), mode=0o755, exist_ok=True)
+                lock_fd = os.open(f"{self._state_file}.lock", os.O_RDWR | os.O_CREAT, 0o600)
+                try:
+                    import fcntl
+                    fcntl.flock(lock_fd, fcntl.LOCK_EX)
+                except ImportError:
+                    pass
+                state = self._load()
+                before = json.dumps(state, sort_keys=True)
+                change(state)
+                after = json.dumps(state, sort_keys=True)
+                if after == before:
+                    return
+                tmp = f"{self._state_file}.tmp.{os.getpid()}"
+                fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    f.write(after)
+                os.replace(tmp, self._state_file)
+            except OSError:
+                pass  # Best effort: sharing must keep working without this file.
+            finally:
+                if lock_fd is not None:
+                    os.close(lock_fd)
+
+    def seen(self, client_ip):
+        addr = _normalize_ip(client_ip)
+        now = time.monotonic()
+        with self._lock:
+            self._last_seen = {k: t for k, t in self._last_seen.items() if now - t < self.ALIVE_SECONDS}
+            if addr:
+                self._last_seen[addr] = now
+
+    def set_holder(self, busid, client_ip):
+        """A client took the device. If it is not the one the owner disconnected, that one is back to normal."""
+        addr = _normalize_ip(client_ip)
+        if not addr:
+            return
+        def change(state):
+            state["holders"][busid] = str(addr)
+            if state["blocked"].get(busid) != str(addr):
+                state["blocked"].pop(busid, None)
+        self._update(change)
+
+    def forget_holder(self, busid):
+        self._update(lambda state: state["holders"].pop(busid, None))
+
+    def stopped_by_owner(self, busid):
+        """Call it while the device is still in use, before releasing it. Returns the client kept away, if any."""
+        kept_away = []
+        def change(state):
+            addr = _normalize_ip(state["holders"].pop(busid, None))
+            # Loopback means a local tunnel: blocking it would shut out every client that comes through it.
+            if addr and not addr.is_loopback:
+                state["blocked"][busid] = str(addr)
+                kept_away.append(str(addr))
+        self._update(change)
+        return kept_away[0] if kept_away else None
+
+    def shared_by_owner(self, busid):
+        self._update(lambda state: state["blocked"].pop(busid, None))
+
+    def is_blocked(self, busid, client_ip):
+        addr = _normalize_ip(client_ip)
+        return bool(addr) and self._load()["blocked"].get(busid) == str(addr)
+
+    def other_holder(self, busid, client_ip):
+        """Address of a different client that uses the device, or None. Tunnelled holders cannot be told apart."""
+        holder, addr = _normalize_ip(self._load()["holders"].get(busid)), _normalize_ip(client_ip)
+        return holder if holder and addr and holder != addr and not holder.is_loopback else None
+
+    def is_alive(self, addr):
+        with self._lock:
+            last = self._last_seen.get(addr)
+        return last is not None and time.monotonic() - last < self.ALIVE_SECONDS
+
+
+_SESSIONS = DeviceSessionRegistry()
+
+
+def _end_session(busid):
+    """The client left: nobody uses the device any more."""
+    _SESSIONS.forget_holder(busid)
+    _OCCUPANCY.release(busid)
+
+
+def _is_used_by_another_client(busid, client_ip, wait=0.0, only_alive=False):
+    """
+    True if a different client is using the device. 'wait' gives a client that is just leaving time to finish.
+    'only_alive' ignores holders that no longer talk to this server, so a dead session never keeps a device.
+    """
+    deadline = time.monotonic() + wait
+    while _get_usbip_host_status(busid) == 2:
+        holder = _SESSIONS.other_holder(busid, client_ip)
+        if holder is None or (only_alive and not _SESSIONS.is_alive(holder)):
+            return False
+        if time.monotonic() >= deadline:
+            return True
+        time.sleep(0.25)
+    return False
+
+
+def share_device(busid, reset_device=False, by_owner=True):
+    """Export a specific USB peripheral by bus ID. Remote requests pass by_owner=False."""
     if not re.match(r"^\d+-[\d.]+$", str(busid or "")):
         print(f"{RED}[Error] Invalid Bus ID format: {busid}{RESET}")
         return False
@@ -1072,6 +1214,9 @@ def share_device(busid, reset_device=False):
         extra_args = ["share", busid] + (["--reset"] if reset_device else [])
         return rerun_with_sudo(*extra_args)
 
+    if by_owner:
+        _SESSIONS.shared_by_owner(busid)
+
     if IS_MACOS:
         bin_path = shutil.which("usbanywhere-server-mac")
         if bin_path:
@@ -1084,8 +1229,8 @@ def share_device(busid, reset_device=False):
             return _share_device_linux(busid, bin_path, reset_device=reset_device)
     return False
 
-def unshare_device(busid):
-    """Unshare a USB peripheral by bus ID."""
+def unshare_device(busid, by_owner=True):
+    """Unshare a USB peripheral by bus ID. Remote requests and the auto-release pass by_owner=False."""
     if not re.match(r"^\d+-[\d.]+$", str(busid or "")):
         print(f"{RED}[Error] Invalid Bus ID format: {busid}{RESET}")
         return False
@@ -1094,6 +1239,18 @@ def unshare_device(busid):
         print(f"{YELLOW}[!] Superuser privileges required. Re-running with sudo...{RESET}")
         return rerun_with_sudo("unshare", busid)
 
+    kept_away = None
+    if by_owner and _get_usbip_host_status(busid) == 2:
+        # Before releasing it: the client asks for the device again at once.
+        kept_away = _SESSIONS.stopped_by_owner(busid)
+    ok = _unshare_device_now(busid)
+    if kept_away and not ok:
+        _SESSIONS.shared_by_owner(busid)
+        _SESSIONS.set_holder(busid, kept_away)
+    return ok
+
+
+def _unshare_device_now(busid):
     if IS_MACOS:
         bin_path = shutil.which("usbanywhere-server-mac")
         if bin_path:
@@ -1188,6 +1345,7 @@ def run_auto_unbind_daemon(interval=0.5, standalone=True):
                     for stale in list(prev_statuses.keys()):
                         if stale not in current_set:
                             prev_statuses.pop(stale, None)
+                            _end_session(stale)
                     idle_tracker.prune(current_set)
 
                     for entry in entries:
@@ -1199,12 +1357,14 @@ def run_auto_unbind_daemon(interval=0.5, standalone=True):
                         # 2 = SDEV_ST_USED, 1 = SDEV_ST_AVAILABLE, 3 = SDEV_ST_ERROR
                         if (prev == 2 and status_code == 1) or status_code == 3:
                             print(f"{YELLOW}[Auto-Unbind] Releasing device {entry} (status {prev} -> {status_code}).{RESET}")
-                            unshare_device(entry)
+                            unshare_device(entry, by_owner=False)
+                            _end_session(entry)
                             prev_statuses.pop(entry, None)
                             continue
                         if idle_tracker.observe(entry, status_code):
                             print(f"{YELLOW}[Auto-Unbind] Idle timeout (>60s) for {entry}. Releasing...{RESET}")
-                            unshare_device(entry)
+                            unshare_device(entry, by_owner=False)
+                            _end_session(entry)
                             prev_statuses.pop(entry, None)
                             continue
 
@@ -1224,7 +1384,8 @@ def run_auto_unbind_daemon(interval=0.5, standalone=True):
                                 prev_c = prev_statuses.get(bid, 0)
                                 if prev_c > 0 and clients == 0:
                                     print(f"{YELLOW}[Auto-Unbind] Client disconnected from {bid}. Auto-releasing...{RESET}")
-                                    unshare_device(bid)
+                                    unshare_device(bid, by_owner=False)
+                                    _end_session(bid)
                                 prev_statuses[bid] = clients
                         except Exception:
                             pass
@@ -1809,6 +1970,7 @@ def handle_control_client(sock, addr):
             return
         if (pol_auth.get("control_token") or "").strip():
             _CONTROL_RATE_LIMITER.record_auth_success(client_ip)
+        _SESSIONS.seen(client_ip)
         cmd = parts[0].upper()
         if cmd == "PAIR_CREATE":
             is_loopback = client_ip in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
@@ -1860,6 +2022,14 @@ def handle_control_client(sock, addr):
                 resp = json.dumps({"status": "ERROR", "busid": target_bus, "action": "bind", "message": "Invalid BusId"}) + "\n"
                 sock.sendall(resp.encode("utf-8"))
                 return
+            if _SESSIONS.is_blocked(target_bus, client_ip):
+                resp = json.dumps({"status": "DENIED", "busid": target_bus, "action": "bind", "reason": "disconnected_by_owner", "message": "The owner of the server disconnected this device"}) + "\n"
+                sock.sendall(resp.encode("utf-8"))
+                return
+            if _is_used_by_another_client(target_bus, client_ip, wait=4.5, only_alive=True):
+                resp = json.dumps({"status": "DENIED", "busid": target_bus, "action": "bind", "reason": "device_busy", "message": "Device is in use by another client"}) + "\n"
+                sock.sendall(resp.encode("utf-8"))
+                return
             if pol_auth.get("only_shared_devices", False) and IS_LINUX and target_bus not in get_bound_busids_linux():
                 resp = json.dumps({"status": "DENIED", "busid": target_bus, "action": "bind", "message": "Server is in strict shared-only mode; only explicitly shared devices may be attached"}) + "\n"
                 sock.sendall(resp.encode("utf-8"))
@@ -1869,7 +2039,9 @@ def handle_control_client(sock, addr):
                 resp = json.dumps({"status": "DENIED", "busid": target_bus, "action": "bind", "message": reason}) + "\n"
                 sock.sendall(resp.encode("utf-8"))
             else:
-                ok = share_device(target_bus, reset_device=reset_req)
+                ok = share_device(target_bus, reset_device=reset_req, by_owner=False)
+                if ok:
+                    _SESSIONS.set_holder(target_bus, client_ip)
                 payload = {"status": "OK" if ok else "ERROR", "busid": target_bus, "action": "bind"}
                 if not ok:
                     payload["message"] = _last_bind_error.get(target_bus, f"Failed to bind {target_bus}")
@@ -1886,7 +2058,13 @@ def handle_control_client(sock, addr):
                 resp = json.dumps({"status": "ERROR", "busid": target_bus, "action": "unbind", "message": "Invalid BusId"}) + "\n"
                 sock.sendall(resp.encode("utf-8"))
                 return
-            ok = unshare_device(target_bus)
+            if _is_used_by_another_client(target_bus, client_ip):
+                resp = json.dumps({"status": "DENIED", "busid": target_bus, "action": "unbind", "message": "Device is in use by another client"}) + "\n"
+                sock.sendall(resp.encode("utf-8"))
+                return
+            ok = unshare_device(target_bus, by_owner=False)
+            if ok:
+                _end_session(target_bus)
             resp = json.dumps({"status": "OK" if ok else "ERROR", "busid": target_bus, "action": "unbind"}) + "\n"
             sock.sendall(resp.encode("utf-8"))
         elif cmd == "CLAIM" and len(parts) > 1:
@@ -1895,12 +2073,25 @@ def handle_control_client(sock, addr):
                 sock.sendall((json.dumps({"status": "ERROR", "message": "Invalid BusId"}) + "\n").encode("utf-8"))
                 return
             holder_name = " ".join(parts[2:]).strip() if len(parts) > 2 else ""
+            denied = None
+            if _SESSIONS.is_blocked(target_bus, client_ip):
+                denied = {"reason": "disconnected_by_owner", "message": "The owner of the server disconnected this device"}
+            elif _is_used_by_another_client(target_bus, client_ip, only_alive=True):
+                denied = {"reason": "device_busy", "message": "Device is in use by another client"}
+            if denied:
+                sock.sendall((json.dumps({"status": "DENIED", "busid": target_bus, "action": "claim", **denied}) + "\n").encode("utf-8"))
+                return
             info = _OCCUPANCY.claim(target_bus, holder_name, client_ip)
+            if _get_usbip_host_status(target_bus) == 2:
+                _SESSIONS.set_holder(target_bus, client_ip)
             sock.sendall((json.dumps({"status": "OK", "busid": info["busid"], "holder_name": info["holder_name"], "since_utc": info["since_utc"]}) + "\n").encode("utf-8"))
         elif cmd == "RELEASE" and len(parts) > 1:
             target_bus = parts[1]
             if not re.match(r"^\d+-[\d.]+$", target_bus):
                 sock.sendall((json.dumps({"status": "ERROR", "message": "Invalid BusId"}) + "\n").encode("utf-8"))
+                return
+            if _is_used_by_another_client(target_bus, client_ip):
+                sock.sendall((json.dumps({"status": "DENIED", "busid": target_bus, "action": "release", "message": "Device is in use by another client"}) + "\n").encode("utf-8"))
                 return
             _OCCUPANCY.release(target_bus)
             sock.sendall((json.dumps({"status": "OK", "busid": target_bus}) + "\n").encode("utf-8"))
