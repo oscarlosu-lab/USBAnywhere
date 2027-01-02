@@ -32,6 +32,9 @@ package() {
     if [[ -f "${pkgdir}/opt/usbanywhere/usbanywhere.desktop" ]]; then
         install -Dm644 "${pkgdir}/opt/usbanywhere/usbanywhere.desktop" "${pkgdir}/usr/share/applications/usbanywhere.desktop"
     fi
+    if [[ -f "${pkgdir}/opt/usbanywhere/usbanywhere.png" ]]; then
+        install -Dm644 "${pkgdir}/opt/usbanywhere/usbanywhere.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/usbanywhere.png"
+    fi
     if [[ -f "${pkgdir}/opt/usbanywhere/com.oscarlosu.usbanywhere.policy" ]]; then
         install -Dm644 "${pkgdir}/opt/usbanywhere/com.oscarlosu.usbanywhere.policy" "${pkgdir}/usr/share/polkit-1/actions/com.oscarlosu.usbanywhere.policy"
     fi

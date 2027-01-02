@@ -8,6 +8,7 @@
 - **Devices that waited for a key press after sleep (Windows)**: when the PC was woken by the network or a scheduled task, its devices did not come back until someone touched the keyboard or mouse. They now come back on their own.
 - **Favorite options lost after sleep (Windows)**: a device restored at wake-up went back to the general latency mode and to following the device to another port. It now keeps the options it was connected with.
 - **Linux `.deb` package**: its files now belong to the system (`root`) instead of the account that built the package.
+- **Missing app icon (Linux)**: the packages did not include the icon that the menu entry asks for, so the menu showed a generic one or none.
 
 ## [4.0.1] - 2027-01-01
 

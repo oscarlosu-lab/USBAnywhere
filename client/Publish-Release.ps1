@@ -314,6 +314,7 @@ Get-ChildItem $linuxStage -Filter "*.pdb" | Remove-Item -Force -ErrorAction Sile
 Copy-Item "$repoRoot\..\scripts\usbanywhere-ctl" "$linuxStage\usbanywhere-ctl" -Force
 
 Copy-Item "$repoRoot\..\packaging\linux\usbanywhere.desktop" "$linuxStage\usbanywhere.desktop" -Force
+Copy-Item "$repoRoot\..\packaging\linux\usbanywhere.png" "$linuxStage\usbanywhere.png" -Force
 
 Copy-Item "$repoRoot\..\packaging\linux\com.oscarlosu.usbanywhere.policy" "$linuxStage\com.oscarlosu.usbanywhere.policy" -Force
 
@@ -321,12 +322,13 @@ $installDesktop = @'
 #!/usr/bin/env bash
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-install -d /opt/usbanywhere /usr/local/bin /usr/share/applications /usr/share/polkit-1/actions
+install -d /opt/usbanywhere /usr/local/bin /usr/share/applications /usr/share/polkit-1/actions /usr/share/icons/hicolor/256x256/apps
 cp -a "$HERE"/. /opt/usbanywhere/
 chmod 755 /opt/usbanywhere/USBAnywhere.Linux /opt/usbanywhere/usbanywhere-ctl
 ln -sf /opt/usbanywhere/USBAnywhere.Linux /usr/bin/usbanywhere
 install -m 755 "$HERE/usbanywhere-ctl" /usr/local/bin/usbanywhere-ctl
 install -m 644 "$HERE/usbanywhere.desktop" /usr/share/applications/usbanywhere.desktop
+install -m 644 "$HERE/usbanywhere.png" /usr/share/icons/hicolor/256x256/apps/usbanywhere.png
 install -m 644 "$HERE/com.oscarlosu.usbanywhere.policy" /usr/share/polkit-1/actions/com.oscarlosu.usbanywhere.policy
 echo "USBAnywhere Linux desktop integration installed."
 '@ -replace "`r`n", "`n"

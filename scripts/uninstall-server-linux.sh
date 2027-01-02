@@ -54,7 +54,7 @@ if command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>
     done
     firewall-cmd --reload 2>/dev/null || true
 fi
-rm -f /usr/share/applications/usbanywhere.desktop /usr/share/polkit-1/actions/com.oscarlosu.usbanywhere.policy
+rm -f /usr/share/applications/usbanywhere.desktop /usr/share/icons/hicolor/256x256/apps/usbanywhere.png /usr/share/polkit-1/actions/com.oscarlosu.usbanywhere.policy
 
 echo -e "${BLUE}[5/5] Removing Control Suite executable...${NC}"
 rm -f /usr/local/bin/usbanywhere-ctl

@@ -42,9 +42,13 @@ dotnet publish "$PROJECT_PATH" \
   -p:Version="$VERSION" \
   -o "$PUBLISH_DIR"
 
+# The .deb and AppImage copy from here, so the program must already be executable
+chmod 755 "$PUBLISH_DIR/USBAnywhere.Linux"
+
 cp -a "$PUBLISH_DIR"/. "$STAGE_DIR/"
 cp "$REPO_ROOT/scripts/usbanywhere-ctl" "$STAGE_DIR/usbanywhere-ctl"
 cp "$SCRIPT_DIR/usbanywhere.desktop" "$STAGE_DIR/usbanywhere.desktop"
+cp "$SCRIPT_DIR/usbanywhere.png" "$STAGE_DIR/usbanywhere.png"
 cp "$SCRIPT_DIR/com.oscarlosu.usbanywhere.policy" "$STAGE_DIR/com.oscarlosu.usbanywhere.policy"
 chmod 755 "$STAGE_DIR/USBAnywhere.Linux" "$STAGE_DIR/usbanywhere-ctl"
 
@@ -52,11 +56,12 @@ cat > "$STAGE_DIR/install-desktop.sh" << 'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-install -d /opt/usbanywhere /usr/local/bin /usr/share/applications /usr/share/polkit-1/actions
+install -d /opt/usbanywhere /usr/local/bin /usr/share/applications /usr/share/polkit-1/actions /usr/share/icons/hicolor/256x256/apps
 cp -a "$HERE"/. /opt/usbanywhere/
 ln -sf /opt/usbanywhere/USBAnywhere.Linux /usr/bin/usbanywhere
 install -m 755 "$HERE/usbanywhere-ctl" /usr/local/bin/usbanywhere-ctl
 install -m 644 "$HERE/usbanywhere.desktop" /usr/share/applications/usbanywhere.desktop
+install -m 644 "$HERE/usbanywhere.png" /usr/share/icons/hicolor/256x256/apps/usbanywhere.png
 install -m 644 "$HERE/com.oscarlosu.usbanywhere.policy" /usr/share/polkit-1/actions/com.oscarlosu.usbanywhere.policy
 echo "USBAnywhere Linux desktop integration installed."
 EOF
@@ -77,10 +82,12 @@ if command -v dpkg-deb >/dev/null 2>&1; then
            "$DEB_ROOT/usr/bin" \
            "$DEB_ROOT/usr/local/bin" \
            "$DEB_ROOT/usr/share/applications" \
-           "$DEB_ROOT/usr/share/polkit-1/actions"
+           "$DEB_ROOT/usr/share/polkit-1/actions" \
+           "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps"
   cp -a "$PUBLISH_DIR"/. "$DEB_ROOT/opt/usbanywhere/"
   install -m 755 "$REPO_ROOT/scripts/usbanywhere-ctl" "$DEB_ROOT/usr/local/bin/usbanywhere-ctl"
   install -m 644 "$SCRIPT_DIR/usbanywhere.desktop" "$DEB_ROOT/usr/share/applications/usbanywhere.desktop"
+  install -m 644 "$SCRIPT_DIR/usbanywhere.png" "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps/usbanywhere.png"
   install -m 644 "$SCRIPT_DIR/com.oscarlosu.usbanywhere.policy" "$DEB_ROOT/usr/share/polkit-1/actions/com.oscarlosu.usbanywhere.policy"
   ln -sf /opt/usbanywhere/USBAnywhere.Linux "$DEB_ROOT/usr/bin/usbanywhere"
 
@@ -106,6 +113,7 @@ if command -v appimagetool >/dev/null 2>&1; then
   mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications"
   cp -a "$PUBLISH_DIR"/. "$APPDIR/usr/bin/"
   cp "$SCRIPT_DIR/usbanywhere.desktop" "$APPDIR/usbanywhere.desktop"
+  cp "$SCRIPT_DIR/usbanywhere.png" "$APPDIR/usbanywhere.png"
   cat > "$APPDIR/AppRun" << 'EOF'
 #!/usr/bin/env bash
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
