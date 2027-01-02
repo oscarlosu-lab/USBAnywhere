@@ -704,7 +704,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public async Task QueryRemoteHostAsync()
     {
         var host = ManualHostInput.Trim();
-        if (!InputValidator.IsValidHost(host))
+        if (!InputValidator.IsValidHostOrHostPort(host))
         {
             StatusMessage = "Invalid server host.";
             return;

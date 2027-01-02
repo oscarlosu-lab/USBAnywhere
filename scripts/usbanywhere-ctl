@@ -2993,6 +2993,10 @@ def _is_loopback_ip(ip):
     except ValueError:
         return False
 
+def _is_local_tunnel(ip, tcp_port):
+    """True for 127.0.0.1:port bridges: TCP 3241 there is this machine, not the remote server."""
+    return _is_loopback_ip(ip) and int(tcp_port or PORT) != PORT
+
 def _same_remote(entry, ip, busid, port=None):
     if entry.get("ip", "").lower() != ip.lower() or entry.get("busid", "") != busid:
         return False
@@ -3066,8 +3070,7 @@ def attach_remote_device(ip, busid, attach_timeout=10.0, verify_timeout=5.0, tcp
         return False, f"could not load vhci_hcd kernel module: {merr or f'exit code {rc}'}"
 
     notes = []
-    is_loopback_bridge = _is_loopback_ip(ip) and int(target_port) != PORT
-    bind_resp = None if is_loopback_bridge else send_control_command(ip, f"BIND {busid}", timeout=2.0)
+    bind_resp = None if _is_local_tunnel(ip, target_port) else send_control_command(ip, f"BIND {busid}", timeout=2.0)
     if isinstance(bind_resp, dict):
         st = (bind_resp.get("status") or "").upper()
         if st == "DENIED":
@@ -3230,7 +3233,7 @@ def _disconnect_locked(target):
         print(f"{RED}✗ Failed to detach Port {e['port']}: {reason or 'port still in use'}{RESET}")
     for e in released:
         print(f"{GREEN}✓ Detached local vhci_hcd Port {e['port']} (verified released){RESET}")
-        if e["ip"] and e["busid"]:
+        if e["ip"] and e["busid"] and not _is_local_tunnel(e["ip"], e.get("tcp_port")):
             unbind_resp = send_control_command(e["ip"], f"UNBIND {e['busid']}")
             if isinstance(unbind_resp, dict) and (unbind_resp.get("status") or "").upper() == "OK":
                 print(f"{GREEN}✓ Released {e['busid']} back to remote host {e['ip']}{RESET}")
@@ -3289,7 +3292,7 @@ def client_suspend_detach(deadline, log=glog):
             log("warning", f"udevadm settle: {serr or f'exit code {rc}'}")
     for e in released:
         remaining = deadline - time.monotonic()
-        if not (e["ip"] and e["busid"]) or remaining < 0.3:
+        if not (e["ip"] and e["busid"]) or remaining < 0.3 or _is_local_tunnel(e["ip"], e.get("tcp_port")):
             continue
         resp = send_control_command(e["ip"], f"UNBIND {e['busid']}", timeout=min(1.0, remaining - 0.1))
         if isinstance(resp, dict) and (resp.get("status") or "").upper() == "OK":
@@ -3456,7 +3459,8 @@ class ClientSleepGuard:
                 first_fail.setdefault(key, time.monotonic())
                 if key not in forced and time.monotonic() - first_fail[key] >= GUARD_FORCE_REBIND_AFTER:
                     forced.add(key)
-                    self.force_rebind(ip, busid)
+                    if not _is_local_tunnel(ip, port):
+                        self.force_rebind(ip, busid)
             if time.monotonic() - start >= window:
                 left = load_client_state()
                 if left:

@@ -10,6 +10,8 @@
 - **Linux `.deb` package**: its files now belong to the system (`root`) instead of the account that built the package.
 - **Missing app icon (Linux)**: the packages did not include the icon that the menu entry asks for, so the menu showed a generic one or none.
 - **Linux packages on a minimal system**: the `.deb` and Arch packages now ask for the libraries that the app needs (ICU, OpenSSL, fontconfig and X11). Without them it did not open. They also ask for Python, and the `.deb` for `usbip`, which are needed to connect devices.
+- **Server address with a port (Linux)**: the window rejected addresses such as `192.0.2.10:13240`, which the rest of the app accepts.
+- **Devices connected through a local tunnel (Linux)**: when disconnecting or going to sleep, `usbanywhere-ctl` could tell this computer, instead of the remote server, to stop sharing the device with the same number.
 - **Linux menu entry**: the menu entry and the administrator permission file in the Linux download had Windows line endings.
 
 ## [4.0.1] - 2027-01-01

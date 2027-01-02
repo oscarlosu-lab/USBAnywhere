@@ -409,6 +409,11 @@ public sealed class LinuxControlClient : IDisposable
         }
     }
 
+    internal static bool IsLocalTunnel(string host, int port) =>
+        port != InputValidator.DefaultUsbipPort &&
+        (string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ||
+         (System.Net.IPAddress.TryParse(host, out var ip) && System.Net.IPAddress.IsLoopback(ip)));
+
     public async Task<List<UsbDevice>> QueryRemoteDevicesAsync(string host, CancellationToken ct = default)
     {
         var rawTarget = host?.Trim() ?? string.Empty;
@@ -419,8 +424,9 @@ public sealed class LinuxControlClient : IDisposable
 
         var (connectHost, connectPort, displayHost, usingTls, _) = ResolveEndpoint(rawTarget);
 
-        // Never probe plaintext TCP 3241 on loopback bridges (TLS-only or mutual-TLS paired servers).
-        if (!usingTls)
+        // Never probe plaintext TCP 3241 on loopback bridges (TLS-only or mutual-TLS paired servers),
+        // nor on local tunnels (127.0.0.1:port): there it would answer this machine, not the remote server.
+        if (!usingTls && !IsLocalTunnel(connectHost, connectPort))
         {
             try
             {

@@ -392,6 +392,37 @@ class TestClientSleepGuard(unittest.TestCase):
                              (True, "already attached on port 1"))
         self.assertEqual(self.vhci.attach_calls(), [])
 
+    def test_local_tunnel_never_sends_control_commands_to_this_machine(self):
+        mod = self.mod
+        for tcp_port, expected in ((13240, False), (3240, True)):
+            with self.subTest(tcp_port=tcp_port):
+                real_output = self.vhci.usbip_port_output
+                listing = lambda: real_output().replace(":3240/", f":{tcp_port}/")
+                with mock.patch.object(self.vhci, "usbip_port_output", side_effect=listing), \
+                     mock.patch("builtins.print"):
+                    self.vhci.ports[1] = ("127.0.0.1", "1-1")
+                    self.vhci.write()
+                    mod.send_control_command.reset_mock()
+                    self.assertTrue(mod.disconnect_remote_device("1"))
+                    self.assertEqual(mod.send_control_command.called, expected)
+
+                    self.vhci.ports[1] = ("127.0.0.1", "1-1")
+                    self.vhci.write()
+                    mod.send_control_command.reset_mock()
+                    g = mod.ClientSleepGuard(log=self.log)
+                    with mock.patch.object(g, "release_inhibitor"):
+                        g.on_prepare_sleep()
+                    self.assertEqual(mod.send_control_command.called, expected)
+
+                g = mod.ClientSleepGuard(log=self.log)
+                results = iter([(False, "busy"), (True, "ok")])
+                with mock.patch.object(mod, "tcp_reachable", return_value=True), \
+                     mock.patch.object(mod, "attach_remote_device", side_effect=lambda *a, **k: next(results)), \
+                     mock.patch.object(mod, "GUARD_FORCE_REBIND_AFTER", 0), \
+                     mock.patch.object(g, "force_rebind") as rebind:
+                    g.restore_loop(mod.threading.Event(), max_delay=0.01)
+                self.assertEqual(rebind.called, expected)
+
     def test_signal_parsing_checks_logind_sender(self):
         mod = self.mod
         g = mod.ClientSleepGuard(log=self.log)

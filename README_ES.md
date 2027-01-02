@@ -219,11 +219,13 @@ git clone --recursive https://github.com/oscarlosu-lab/USBAnywhere.git && cd USB
 
 ### 🐧 Modo Cliente Linux (`usbanywhere-ctl` + GUI Avalonia — SteamOS, Bazzite, Ubuntu, Mint, Arch, Fedora)
 El paquete `USBAnywhere-Linux-v4.0.1.tar.gz` incluye tanto la **interfaz gráfica unificada Avalonia** como la utilidad CLI `usbanywhere-ctl` para conectar o desconectar dispositivos USB/IP remotos y emparejar por mTLS 1.3 directamente desde Linux:
+
+**Necesitas** un escritorio con X11 o XWayland, `polkit`, Python 3 y las herramientas USB/IP. En la mayoría de escritorios solo faltan estas últimas: `sudo apt install usbip` (Debian), `sudo apt install linux-tools-generic` (Ubuntu, Mint) o `sudo pacman -S usbip` (Arch). Si la app no se abre en un sistema mínimo, instala también ICU, OpenSSL y fontconfig.
 ```bash
 tar -xzf USBAnywhere-Linux-v4.0.1.tar.gz
 ./USBAnywhere.Linux          # Interfaz gráfica de escritorio (Dark/Light, 15 idiomas)
-./usbanywhere-ctl list 192.0.2.50
-./usbanywhere-ctl attach 192.0.2.50 1-1
+./usbanywhere-ctl remote 192.0.2.50
+sudo ./usbanywhere-ctl connect 192.0.2.50 1-1
 ```
 
 ### 🎮 Automatización CLI para Moonlight / Sunshine / Apollo / Playnite

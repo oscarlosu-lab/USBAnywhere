@@ -326,6 +326,43 @@ public sealed class LinuxDesktopTests : IDisposable
     }
 
     [Fact]
+    public async Task MainViewModel_AcceptsHostWithPort()
+    {
+        var runner = new FakeCommandRunner
+        {
+            Handler = (_, args) => args.Contains("list")
+                ? new CommandExecutionResult(0, "  1-2 : CH340 (1a86:7523)\n", string.Empty, false)
+                : new CommandExecutionResult(0, "ok", string.Empty, false)
+        };
+        var cfgSvc = new LinuxConfigService(Path.Combine(_tempDir, "hostport_config.json"));
+        using var client = new LinuxControlClient(runner, ctlPath: "/usr/local/bin/usbanywhere-ctl", isRootProvider: () => true, configService: cfgSvc);
+        using var vm = new MainViewModel(cfgSvc, new StubScanner(), client);
+
+        vm.ManualHostInput = "127.0.0.1:13240";
+        await vm.QueryRemoteHostAsync();
+        Assert.Single(vm.RemoteDevices);
+        Assert.Contains(runner.Calls, c => c.FileName == "usbip" && c.Args.SequenceEqual(["--tcp-port", "13240", "list", "-r", "127.0.0.1"]));
+
+        vm.SelectedRemoteDevice = vm.RemoteDevices[0];
+        await vm.AttachSelectedAsync();
+        Assert.Contains(runner.Calls, c => c.Args.SequenceEqual(["connect", "127.0.0.1:13240", "1-2"]));
+
+        runner.Calls.Clear();
+        vm.ManualHostInput = "127.0.0.1:99999";
+        await vm.QueryRemoteHostAsync();
+        Assert.Empty(runner.Calls);
+    }
+
+    [Theory]
+    [InlineData("127.0.0.1", 13240, true)]
+    [InlineData("localhost", 13240, true)]
+    [InlineData("::1", 13240, true)]
+    [InlineData("127.0.0.1", 3240, false)]
+    [InlineData("192.0.2.10", 13240, false)]
+    public void IsLocalTunnel_OnlyForLoopbackWithAnotherPort(string host, int port, bool expected) =>
+        Assert.Equal(expected, LinuxControlClient.IsLocalTunnel(host, port));
+
+    [Fact]
     public void LinuxAppLocalization_MtlsKeysPresentInAll15Languages()
     {
         var loc = new LinuxAppLocalization();

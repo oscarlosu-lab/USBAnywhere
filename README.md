@@ -218,8 +218,12 @@ git clone --recursive https://github.com/oscarlosu-lab/USBAnywhere.git && cd USB
 ```
 
 ### 🐧 Linux Client Mode (`usbanywhere-ctl` — SteamOS, Bazzite, Ubuntu, Mint, Arch, Fedora)
-Connect remote USB devices from any USBAnywhere server (Android, Raspberry Pi, Linux, Windows, macOS) directly to a **Linux client** using `usbanywhere-ctl` (with full On-Demand Dynamic Binding `TCP 3241` + `vhci_hcd` support):
+Connect remote USB devices from any USBAnywhere server (Android, Raspberry Pi, Linux, Windows, macOS) directly to a **Linux client**. `USBAnywhere-Linux-v4.0.1.tar.gz` includes the **desktop app** and `usbanywhere-ctl` (with full On-Demand Dynamic Binding `TCP 3241` + `vhci_hcd` support):
+
+**You need** a desktop with X11 or XWayland, `polkit`, Python 3 and the USB/IP tools. Most desktops only lack the last one: `sudo apt install usbip` (Debian), `sudo apt install linux-tools-generic` (Ubuntu, Mint) or `sudo pacman -S usbip` (Arch). If the app does not open on a minimal system, also install ICU, OpenSSL and fontconfig.
 ```bash
+tar -xzf USBAnywhere-Linux-v4.0.1.tar.gz
+./USBAnywhere.Linux                        # Desktop app (Dark/Light, 15 languages)
 sudo usbanywhere-ctl scan                  # Discover USBAnywhere servers on LAN & Tailscale/VPN
 sudo usbanywhere-ctl remote 192.0.2.50   # List exported + On-Demand USB devices on a remote server
 sudo usbanywhere-ctl connect 192.0.2.50 1-1.4   # Dynamically bind & attach a remote USB device
