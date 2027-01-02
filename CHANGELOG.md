@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **Privacy policy**: [PRIVACY.md](PRIVACY.md) explains what data the apps use, where it goes, how long it is kept and how to delete it. The README now says that automatic update checks are on by default in version 4.x.
+
 ### Fixed
 - **Installer cleanup (Windows)**: removing leftovers of very old versions no longer relies on settings that any program of the user can change, so the installer cannot be led to delete a file from another folder.
 - **Devices that did not come back after sleep (Windows)**: if the network was not ready yet when the PC woke up, the client gave up after one attempt. It now keeps trying, as it does after any other network cut.

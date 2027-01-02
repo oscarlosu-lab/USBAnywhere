@@ -283,6 +283,7 @@ See [docs/RASPBERRY_PI_SERVER_EN.md](docs/RASPBERRY_PI_SERVER_EN.md) for complet
 | Guide | Description | Language |
 |---|---|---|
 | **[Security Policy](SECURITY.md)** | Zero-Trust defense, WHQL drivers & Authenticode validation | [English](SECURITY.md) · [Español](SECURITY_ES.md) |
+| **[Privacy Policy](PRIVACY.md)** | What data the apps use, where it goes & how to delete it | [English](PRIVACY.md) · [Español](PRIVACY_ES.md) |
 | **[Laser & 3D Printing Guide](docs/LASER_3D_PRINTING_EN.md)** | LightBurn lasers, overhead cameras, GRBL/Ruida & 3D printers | [English](docs/LASER_3D_PRINTING_EN.md) · [Español](docs/LASER_3D_PRINTING_ES.md) |
 | **[Windows Client Manual](docs/USAGE_EN.md)** | Comprehensive UI navigation, latency modes & shortcuts | [English](docs/USAGE_EN.md) · [Español](docs/USAGE_ES.md) |
 | **[Desktop Server Guide](server-windows/README.md)** | Unified Windows (.NET 9) & macOS (Swift) server suite | [English](server-windows/README.md) · [Español](server-windows/README_ES.md) |
@@ -337,7 +338,7 @@ If USBAnywhere helped your sim rig, cloud gaming, or 3D printing setup, consider
 USBAnywhere is an independent 100% native open-source C# (.NET 9) Windows & Linux USB/IP client communicating directly over IOCTL with untouched Microsoft WHQL-signed UDE kernel drivers (`usbip2_ude` / `usbip2_filter`) and the Linux `usbip` stack, continuing the multi-device workflow pioneered by **OctoWrt**.
 
 - **100% Open Source & Auditable**: Every release is built directly from public source via GitHub Actions with verifiable `SHA256SUMS.txt` checksums and documented driver dependencies.
-- **No Hidden Telemetry or Bundled Services**: The client communicates only with the USB/IP servers you configure (plus optional, user-confirmed GitHub Release update checks).
+- **No Telemetry or Bundled Services**: The client connects to your USB/IP servers, searches your local network for them, and asks GitHub whether there is a new version. You can turn off automatic update checks, and nothing is installed without your confirmation. See the [Privacy Policy](PRIVACY.md).
 - **Clear Attribution**: All upstream driver authors, community testers, and contributors are explicitly credited below.
 
 

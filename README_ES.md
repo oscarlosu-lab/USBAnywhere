@@ -280,6 +280,7 @@ Ver [docs/RASPBERRY_PI_SERVER_ES.md](docs/RASPBERRY_PI_SERVER_ES.md) para la gu�
 | Guía | Descripción | Idioma |
 |---|---|---|
 | **[Política de Seguridad](SECURITY_ES.md)** | Defensa Zero-Trust, drivers WHQL y validación Authenticode | [English](SECURITY.md) · [Español](SECURITY_ES.md) |
+| **[Política de Privacidad](PRIVACY_ES.md)** | Qué datos usan las aplicaciones, adónde van y cómo borrarlos | [English](PRIVACY.md) · [Español](PRIVACY_ES.md) |
 | **[Guía Láser e Impresión 3D](docs/LASER_3D_PRINTING_ES.md)** | Láseres LightBurn, cámaras cenitales, GRBL/Ruida e impresoras 3D | [English](docs/LASER_3D_PRINTING_EN.md) · [Español](docs/LASER_3D_PRINTING_ES.md) |
 | **[Manual del Cliente Windows](docs/USAGE_ES.md)** | Navegación de UI, modos de latencia y atajos | [English](docs/USAGE_EN.md) · [Español](docs/USAGE_ES.md) |
 | **[Guía del Servidor de Escritorio](server-windows/README_ES.md)** | Suite de servidor unificada Windows (.NET 9) y macOS (Swift) | [English](server-windows/README.md) · [Español](server-windows/README_ES.md) |
@@ -335,7 +336,7 @@ Si USBAnywhere te ha servido para tu simulador, streaming o taller maker sin cab
 USBAnywhere es un cliente USB/IP 100% nativo de código abierto en C# (.NET 9) para Windows y Linux que se comunica directamente por IOCTL con los drivers de kernel UDE (`usbip2_ude` / `usbip2_filter`) firmados WHQL por Microsoft sin modificar y la pila USB/IP de Linux (cero binarios de terceros en espacio de usuario), continuando el flujo multidispositivo iniciado por **OctoWrt**.
 
 - **100% Código Abierto y Auditable**: Cada release se compila directamente desde el código público mediante GitHub Actions con hashes `SHA256SUMS.txt` verificables y dependencias documentadas.
-- **Sin Telemetría Oculta ni Servicios Ocultos**: El cliente solo se comunica con los servidores USB/IP que configuras (más comprobaciones opcionales de actualización en GitHub Releases bajo tu confirmación).
+- **Sin Telemetría ni Servicios Añadidos**: El cliente se conecta a tus servidores USB/IP, los busca en tu red local y pregunta a GitHub si hay una versión nueva. Puedes desactivar la búsqueda automática de actualizaciones, y no se instala nada sin tu confirmación. Consulta la [Política de Privacidad](PRIVACY_ES.md).
 - **Atribución Clara**: Todos los autores upstream, testers de la comunidad y colaboradores aparecen acreditados explícitamente abajo.
 
 
