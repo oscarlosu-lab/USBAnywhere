@@ -341,7 +341,7 @@ USBAnywhere es un cliente USB/IP 100% nativo de código abierto en C# (.NET 9) p
 
 | Windows Cliente (Oscuro) | Windows Cliente (Claro) |
 |---|---|
-| ![USBAnywhere v4.0.0 Windows Dark](docs/assets/captures/capture_01_mainwindow_dark.png) | ![USBAnywhere v4.0.0 Windows Light](docs/assets/captures/capture_04_mainwindow_light.png) |
+| ![USBAnywhere v4.0.1 Windows Dark](docs/assets/captures/capture_01_mainwindow_dark.png) | ![USBAnywhere v4.0.1 Windows Light](docs/assets/captures/capture_04_mainwindow_light.png) |
 
 | Emparejamiento mTLS 1.3 (Puerto 3243) | Cliente/Servidor Linux (Avalonia GUI) |
 |---|---|

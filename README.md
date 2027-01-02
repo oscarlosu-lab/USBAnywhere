@@ -341,7 +341,7 @@ USBAnywhere is an independent 100% native open-source C# (.NET 9) Windows & Linu
 
 | Windows Client (Dark) | Windows Client (Light) |
 |---|---|
-| ![USBAnywhere v4.0.0 Windows Dark](docs/assets/captures/capture_01_mainwindow_dark.png) | ![USBAnywhere v4.0.0 Windows Light](docs/assets/captures/capture_04_mainwindow_light.png) |
+| ![USBAnywhere v4.0.1 Windows Dark](docs/assets/captures/capture_01_mainwindow_dark.png) | ![USBAnywhere v4.0.1 Windows Light](docs/assets/captures/capture_04_mainwindow_light.png) |
 
 | mTLS 1.3 Mutual Pairing (Port 3243) | Linux Desktop GUI (Avalonia) |
 |---|---|
