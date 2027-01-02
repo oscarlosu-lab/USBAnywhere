@@ -195,6 +195,15 @@ public class TlsAndSuspendTests
         Assert.True(monitor.IsRunning);
     }
 
+    [Theory]
+    [InlineData(0x0218, 0x12, true)]   // every wake-up, also with nobody at the PC
+    [InlineData(0x0218, 0x07, false)]  // someone used the PC: PowerModeChanged reports it
+    [InlineData(0x0218, 0x04, false)]  // going to sleep
+    [InlineData(0x0218, 0x0A, false)]  // battery or charger change
+    [InlineData(0x0312, 0x12, false)]  // another message with the same value
+    public void AutomaticResumeMessage_IsToldApartFromOtherPowerMessages(int msg, int wParam, bool expected) =>
+        Assert.Equal(expected, MainWindow.IsAutomaticResumeMessage(msg, wParam));
+
     [Fact]
     public void WakeUp_DoesNotStartMonitoring_ThatWasNotRunningOrWasStopped()
     {

@@ -5,6 +5,7 @@
 ### Fixed
 - **Installer cleanup (Windows)**: removing leftovers of very old versions no longer relies on settings that any program of the user can change, so the installer cannot be led to delete a file from another folder.
 - **Devices that did not come back after sleep (Windows)**: if the network was not ready yet when the PC woke up, the client gave up after one attempt. It now keeps trying, as it does after any other network cut.
+- **Devices that waited for a key press after sleep (Windows)**: when the PC was woken by the network or a scheduled task, its devices did not come back until someone touched the keyboard or mouse. They now come back on their own.
 - **Favorite options lost after sleep (Windows)**: a device restored at wake-up went back to the general latency mode and to following the device to another port. It now keeps the options it was connected with.
 - **Linux `.deb` package**: its files now belong to the system (`root`) instead of the account that built the package.
 

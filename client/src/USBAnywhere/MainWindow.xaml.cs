@@ -56,6 +56,7 @@ public partial class MainWindow : Window
     private record SuspendedDeviceState(string ServerIP, string BusId, string Description, string VendorId, string ProductId, string ReceiveMode);
     private readonly List<LogEntry> _logEntries = new();
     private readonly List<SuspendedDeviceState> _suspendedDevices = new();
+    private readonly object _resumeLock = new();
     private CancellationTokenSource? _resumeCts;
     private Task _resumeTask = Task.CompletedTask;
     private Forms.ToolStripMenuItem? _trayScanItem;
@@ -101,6 +102,8 @@ public partial class MainWindow : Window
     private bool _hotkeyRegistered;
     private const int HOTKEY_ID_DISCONNECT_ALL = 0x534B;
     private const int WM_HOTKEY = 0x0312;
+    private const int WM_POWERBROADCAST = 0x0218;
+    private const int PBT_APMRESUMEAUTOMATIC = 0x0012;
     private const uint MOD_ALT = 0x0001;
     private const uint MOD_CONTROL = 0x0002;
     private const uint MOD_SHIFT = 0x0004;
@@ -1497,7 +1500,7 @@ public partial class MainWindow : Window
             CleanupIpcAndHotkey();
             _connectionMonitor.Stop();
             Microsoft.Win32.SystemEvents.PowerModeChanged -= OnSystemPowerModeChanged;
-            _resumeCts?.Cancel();
+            CancelResume();
             // A device being restored after sleep must finish first, or it would stay attached after exit.
             await Task.WhenAny(_resumeTask, Task.Delay(5000));
             var config = _config.Load();
@@ -2658,7 +2661,7 @@ public partial class MainWindow : Window
             if (e.Mode == Microsoft.Win32.PowerModes.Suspend)
             {
                 _connectionMonitor.PauseForSleep();
-                _resumeCts?.Cancel();
+                CancelResume();
 
                 // Release local VHCI ports synchronously (< 5ms) before Windows suspends the process
                 var fastDetached = _usbip.DetachAllConnectedDevicesFastForSuspend();
@@ -2711,16 +2714,55 @@ public partial class MainWindow : Window
             }
             else if (e.Mode == Microsoft.Win32.PowerModes.Resume)
             {
-                int sleepEpoch = _connectionMonitor.TryBeginResume();
-                if (sleepEpoch == 0 || _isShuttingDown) return;
-                _resumeCts = new CancellationTokenSource();
-                _resumeTask = ResumeAfterSleepAsync(sleepEpoch, _resumeCts.Token);
-                await _resumeTask;
+                await BeginResumeAsync();
             }
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"[PowerModeChanged] {ex.Message}");
+        }
+    }
+
+    private async Task BeginResumeAsync()
+    {
+        Task resume;
+        lock (_resumeLock)
+        {
+            int sleepEpoch = _connectionMonitor.TryBeginResume();
+            if (sleepEpoch == 0 || _isShuttingDown) return;
+            _resumeCts = new CancellationTokenSource();
+            resume = _resumeTask = ResumeAfterSleepAsync(sleepEpoch, _resumeCts.Token);
+        }
+        await resume;
+    }
+
+    /// <summary>
+    /// Call it once the monitor is paused or stopped: a wake-up being claimed at that moment is
+    /// then either cancelled here or finds nothing left to claim.
+    /// </summary>
+    private void CancelResume()
+    {
+        lock (_resumeLock)
+            _resumeCts?.Cancel();
+    }
+
+    /// <summary>
+    /// PowerModeChanged only reports a wake-up once someone uses the PC. A PC woken by the network
+    /// or a scheduled task gets just this message, which Windows sends on every wake-up.
+    /// </summary>
+    internal static bool IsAutomaticResumeMessage(int msg, IntPtr wParam) =>
+        msg == WM_POWERBROADCAST && wParam.ToInt64() == PBT_APMRESUMEAUTOMATIC;
+
+    private async Task OnAutomaticResumeAsync()
+    {
+        try
+        {
+            if (_config.Load().AutoDetachOnSleep)
+                await BeginResumeAsync();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[AutomaticResume] {ex.Message}");
         }
     }
 
@@ -3898,6 +3940,10 @@ public partial class MainWindow : Window
         {
             handled = true;
             _ = Dispatcher.InvokeAsync(() => DisconnectAllDevicesFromHotkeyOrCliAsync("Hotkey"));
+        }
+        else if (IsAutomaticResumeMessage(msg, wParam))
+        {
+            _ = Dispatcher.InvokeAsync(OnAutomaticResumeAsync);
         }
         return IntPtr.Zero;
     }
