@@ -3231,6 +3231,52 @@ def detach_client_ports(entries, deadline):
             released.append(e)
     return released, failed
 
+PRESENCE_SECONDS = 10.0
+PRESENCE_LOCK_FILE = os.path.join(CLIENT_RUN_DIR, "client-presence.lock")
+
+def _presence_servers(entries):
+    """Servers to greet. A local tunnel is left out: TCP 3241 there is this machine."""
+    return sorted({e["ip"] for e in entries
+                   if e.get("state") == VHCI_ST_USED and is_valid_host(e.get("ip"))
+                   and not _is_local_tunnel(e["ip"], e.get("tcp_port"))})
+
+def run_client_presence():
+    """
+    Tell each server every few seconds that this client is still here, so that it does not hand a
+    device in use to somebody else. Ends by itself once nothing is attached.
+    """
+    import fcntl
+    os.makedirs(CLIENT_RUN_DIR, mode=0o755, exist_ok=True)
+    with open(PRESENCE_LOCK_FILE, "w") as lock:
+        # A running instance may be about to end: wait for it a little longer than its last round.
+        deadline = time.monotonic() + PRESENCE_SECONDS * 3
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    return True
+                time.sleep(0.5)
+        name = sanitize_label(socket.gethostname(), 64)
+        servers = []
+        while _occupied_ports(read_vhci_status()):
+            entries, err = read_client_ports()
+            if not err:
+                servers = _presence_servers(entries)
+            for ip in servers:
+                send_control_command(ip, f"POLL_REQUESTS {name}", timeout=2.0)
+            time.sleep(PRESENCE_SECONDS)
+    return True
+
+def start_client_presence():
+    try:
+        subprocess.Popen([sys.executable, os.path.realpath(__file__), "client-presence"],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         cwd="/", start_new_session=True)
+    except OSError:
+        pass  # The device works anyway, only without that protection.
+
 def attach_remote_device(ip, busid, attach_timeout=10.0, verify_timeout=5.0, tcp_port=None):
     """
     Bind (TCP 3241, if supported) and attach a remote device, then verify that a vhci port
@@ -3288,6 +3334,8 @@ def attach_remote_device(ip, busid, attach_timeout=10.0, verify_timeout=5.0, tcp
         match = [e for e in entries if _same_remote(e, ip, busid, target_port) and e.get("state") == VHCI_ST_USED]
         if match:
             notes.append(f"verified on vhci port {match[0]['port']}")
+            if _presence_servers(match):
+                start_client_presence()
             return True, "; ".join(notes)
         if time.monotonic() >= deadline:
             detail = f" ({err})" if err else ""
@@ -4071,7 +4119,7 @@ def main():
                                  "dynamic-daemon", "fix-dualsense", "doctor", "test", "logs",
                                  "export-logs", "diagnostics",
                                  "scan", "remote", "connect", "attach", "disconnect", "detach", "ports", "mode",
-                                 "client-guard", "client-sleep-hook", "pair", "tls-tunnel", "update"],
+                                 "client-guard", "client-sleep-hook", "client-presence", "pair", "tls-tunnel", "update"],
                         help="Action to perform (default: interactive dashboard)")
     parser.add_argument("busid", nargs="?", default=None, help="Target USB bus ID or action parameter")
     parser.add_argument("extra", nargs="?", default=None, help="Additional argument for policy management")
@@ -4314,6 +4362,8 @@ def main():
         sys.exit(0 if manage_client_guard(args.busid or "status") else 1)
     elif args.command == "client-sleep-hook":
         sys.exit(0 if run_client_sleep_hook(args.busid or "pre") else 1)
+    elif args.command == "client-presence":
+        sys.exit(0 if run_client_presence() else 1)
     elif args.command == "pair":
         code, ttl, ua2, fp = request_or_create_pairing()
         host_ip = get_lan_ip()
