@@ -9,6 +9,8 @@
 - **Favorite options lost after sleep (Windows)**: a device restored at wake-up went back to the general latency mode and to following the device to another port. It now keeps the options it was connected with.
 - **Linux `.deb` package**: its files now belong to the system (`root`) instead of the account that built the package.
 - **Missing app icon (Linux)**: the packages did not include the icon that the menu entry asks for, so the menu showed a generic one or none.
+- **Linux packages on a minimal system**: the `.deb` and Arch packages now ask for the libraries that the app needs (ICU, OpenSSL, fontconfig and X11). Without them it did not open.
+- **Linux menu entry**: the menu entry and the administrator permission file in the Linux download had Windows line endings.
 
 ## [4.0.1] - 2027-01-01
 

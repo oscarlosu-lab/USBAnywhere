@@ -91,13 +91,15 @@ if command -v dpkg-deb >/dev/null 2>&1; then
   install -m 644 "$SCRIPT_DIR/com.oscarlosu.usbanywhere.policy" "$DEB_ROOT/usr/share/polkit-1/actions/com.oscarlosu.usbanywhere.policy"
   ln -sf /opt/usbanywhere/USBAnywhere.Linux "$DEB_ROOT/usr/bin/usbanywhere"
 
+  # ICU is only recommended because its package name changes with every version: one missing here must not block the installation.
   cat > "$DEB_ROOT/DEBIAN/control" << EOF
 Package: usbanywhere
 Version: $VERSION
 Section: net
 Priority: optional
 Architecture: $DEB_ARCH
-Depends: libc6, libgcc-s1, libstdc++6, policykit-1 | pkexec
+Depends: libc6, libgcc-s1, libstdc++6, libssl3t64 | libssl3 | libssl1.1, libfontconfig1, libx11-6, libice6, libsm6, policykit-1 | pkexec
+Recommends: libicu78 | libicu76 | libicu74 | libicu72 | libicu70 | libicu67 | libicu66
 Maintainer: oscarlosu-lab <https://github.com/oscarlosu-lab/USBAnywhere>
 Description: Free, open-source USB-over-IP client and server GUI for Linux
 EOF

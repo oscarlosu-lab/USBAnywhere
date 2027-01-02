@@ -313,10 +313,12 @@ Get-ChildItem $linuxStage -Filter "*.pdb" | Remove-Item -Force -ErrorAction Sile
 
 Copy-Item "$repoRoot\..\scripts\usbanywhere-ctl" "$linuxStage\usbanywhere-ctl" -Force
 
-Copy-Item "$repoRoot\..\packaging\linux\usbanywhere.desktop" "$linuxStage\usbanywhere.desktop" -Force
+# Linux expects LF; a Windows checkout may hold these files with CRLF
+foreach ($textFile in "usbanywhere.desktop", "com.oscarlosu.usbanywhere.policy") {
+    $text = [System.IO.File]::ReadAllText((Join-Path $repoRoot "..\packaging\linux\$textFile")).Replace("`r`n", "`n")
+    [System.IO.File]::WriteAllText("$linuxStage\$textFile", $text, [System.Text.UTF8Encoding]::new($false))
+}
 Copy-Item "$repoRoot\..\packaging\linux\usbanywhere.png" "$linuxStage\usbanywhere.png" -Force
-
-Copy-Item "$repoRoot\..\packaging\linux\com.oscarlosu.usbanywhere.policy" "$linuxStage\com.oscarlosu.usbanywhere.policy" -Force
 
 $installDesktop = @'
 #!/usr/bin/env bash

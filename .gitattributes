@@ -3,6 +3,9 @@
 *.rules text eol=lf
 *.service text eol=lf
 *.plist text eol=lf
+*.desktop text eol=lf
+*.policy text eol=lf
+PKGBUILD text eol=lf
 *usbanywhere-ctl text eol=lf
 *usbanywhere-ctl text eol=lf
 gradlew text eol=lf
