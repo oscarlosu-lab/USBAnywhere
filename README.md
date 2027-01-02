@@ -345,11 +345,11 @@ USBAnywhere is an independent 100% native open-source C# (.NET 9) Windows & Linu
 
 | mTLS 1.3 Mutual Pairing (Port 3243) | Linux Desktop GUI (Avalonia) |
 |---|---|
-| ![USBAnywhere v4.0.0 mTLS Pairing](docs/assets/captures/capture_05_mtls_pairing.png) | ![USBAnywhere v4.0.0 Linux GUI](docs/assets/captures/capture_06_linux_gui.png) |
+| ![USBAnywhere mTLS Pairing](docs/assets/captures/capture_05_mtls_pairing.png) | ![USBAnywhere v4.0.1 Linux GUI](docs/assets/captures/capture_06_linux_gui.png) |
 
 | SSH Linux / Raspberry Pi Wizard | VPN Peer Discovery (Tailscale / ZeroTier) |
 |---|---|
-| ![USBAnywhere v4.0.0 SSH Setup](docs/assets/captures/capture_02_ssh_dialog.png) | ![USBAnywhere v4.0.0 VPN Peers](docs/assets/captures/capture_03_vpn_dialog.png) |
+| ![USBAnywhere SSH Setup](docs/assets/captures/capture_02_ssh_dialog.png) | ![USBAnywhere VPN Peers](docs/assets/captures/capture_03_vpn_dialog.png) |
 
 > **Key highlights in v4.0.0**: Mutual TLS 1.3/1.2 pairing, unified Linux desktop GUI (Avalonia), native WHQL `usbip2_ude` drivers, 15 languages with 1-click EN↔System switch, and 1-click redacted diagnostics.
 

@@ -246,11 +246,11 @@ Para oficinas o laboratorios compartidos (por ejemplo, dongles USB de licencia u
 
 | Emparejamiento mTLS 1.3 (Puerto 3243) | Cliente/Servidor Linux (Avalonia GUI) |
 |---|---|
-| ![USBAnywhere v4.0.0 mTLS Pairing](assets/captures/capture_05_mtls_pairing.png) | ![USBAnywhere v4.0.0 Linux GUI](assets/captures/capture_06_linux_gui.png) |
+| ![USBAnywhere mTLS Pairing](assets/captures/capture_05_mtls_pairing.png) | ![USBAnywhere v4.0.1 Linux GUI](assets/captures/capture_06_linux_gui.png) |
 
 | Asistente SSH Linux / Raspberry Pi | Red VPN (Tailscale / ZeroTier) |
 |---|---|
-| ![USBAnywhere v4.0.0 SSH Setup](assets/captures/capture_02_ssh_dialog.png) | ![USBAnywhere v4.0.0 VPN Peers](assets/captures/capture_03_vpn_dialog.png) |
+| ![USBAnywhere SSH Setup](assets/captures/capture_02_ssh_dialog.png) | ![USBAnywhere VPN Peers](assets/captures/capture_03_vpn_dialog.png) |
 
 > **Novedades clave en v4.0.0**: Emparejamiento mutuo TLS 1.3/1.2, interfaz gráfica unificada para Linux (Avalonia), drivers nativos WHQL `usbip2_ude`, 15 idiomas con cambio rápido EN↔Sistema y diagnóstico en 1 clic sin fugas de red.
 

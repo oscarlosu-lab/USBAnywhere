@@ -258,11 +258,11 @@ For shared offices or lab setups (such as USB license dongles shared across work
 
 | mTLS 1.3 Mutual Pairing (Port 3243) | Linux Desktop GUI (Avalonia) |
 |---|---|
-| ![USBAnywhere v4.0.0 mTLS Pairing](assets/captures/capture_05_mtls_pairing.png) | ![USBAnywhere v4.0.0 Linux GUI](assets/captures/capture_06_linux_gui.png) |
+| ![USBAnywhere mTLS Pairing](assets/captures/capture_05_mtls_pairing.png) | ![USBAnywhere v4.0.1 Linux GUI](assets/captures/capture_06_linux_gui.png) |
 
 | SSH Linux / Raspberry Pi Wizard | VPN Peer Discovery (Tailscale / ZeroTier) |
 |---|---|
-| ![USBAnywhere v4.0.0 SSH Setup](assets/captures/capture_02_ssh_dialog.png) | ![USBAnywhere v4.0.0 VPN Peers](assets/captures/capture_03_vpn_dialog.png) |
+| ![USBAnywhere SSH Setup](assets/captures/capture_02_ssh_dialog.png) | ![USBAnywhere VPN Peers](assets/captures/capture_03_vpn_dialog.png) |
 
 > **Key highlights in v4.0.0**: Mutual TLS 1.3/1.2 pairing, unified Linux desktop GUI (Avalonia), native WHQL `usbip2_ude` drivers, 15 languages with 1-click EN↔System switch, and 1-click redacted diagnostics.
 
